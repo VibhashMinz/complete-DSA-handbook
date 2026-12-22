@@ -1,0 +1,6312 @@
+@@ 1.8 js
+function factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+@@ 1.8 py
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+@@ 1.8 java
+static long factorial(int n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+@@ 1.10 js
+function linearSearch(numbers, target) {
+  for (let i = 0; i < numbers.length; i++) {
+    if (numbers[i] === target) return i;
+  }
+  return -1;
+}
+@@ 1.10 py
+def linear_search(numbers, target):
+    for i, value in enumerate(numbers):
+        if value == target:
+            return i
+    return -1
+@@ 1.10 java
+static int linearSearch(int[] numbers, int target) {
+    for (int i = 0; i < numbers.length; i++) {
+        if (numbers[i] == target) return i;
+    }
+    return -1;
+}
+@@ 1.19 js
+function isPrime(n) {
+  if (n < 2) return false;
+  for (let i = 2; i <= Math.floor(n / i); i++) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+@@ 1.19 py
+def is_prime(n):
+    if n < 2:
+        return False
+    i = 2
+    while i <= n // i:
+        if n % i == 0:
+            return False
+        i += 1
+    return True
+@@ 1.19 java
+static boolean isPrime(int n) {
+    if (n < 2) return false;
+    for (int i = 2; i <= n / i; i++) {
+        if (n % i == 0) return false;
+    }
+    return true;
+}
+@@ 1.20 js
+function generateSubsets(a, i, current, result) {
+  if (i === a.length) {
+    result.push([...current]);
+    return;
+  }
+  current.push(a[i]);
+  generateSubsets(a, i + 1, current, result);
+  current.pop();
+  generateSubsets(a, i + 1, current, result);
+}
+@@ 1.20 py
+def generate_subsets(a, i, current, result):
+    if i == len(a):
+        result.append(current.copy())
+        return
+    current.append(a[i])
+    generate_subsets(a, i + 1, current, result)
+    current.pop()
+    generate_subsets(a, i + 1, current, result)
+@@ 1.20 java
+// import java.util.*;
+static void generateSubsets(int[] a, int i,
+        List<Integer> current, List<List<Integer>> result) {
+    if (i == a.length) {
+        result.add(new ArrayList<>(current));
+        return;
+    }
+    current.add(a[i]);
+    generateSubsets(a, i + 1, current, result);
+    current.remove(current.size() - 1);
+    generateSubsets(a, i + 1, current, result);
+}
+@@ 1.21 js
+function permutations(a, used, current, result) {
+  if (current.length === a.length) {
+    result.push([...current]);
+    return;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    current.push(a[i]);
+    permutations(a, used, current, result);
+    current.pop();
+    used[i] = false;
+  }
+}
+@@ 1.21 py
+def permutations(a, used, current, result):
+    if len(current) == len(a):
+        result.append(current.copy())
+        return
+    for i in range(len(a)):
+        if used[i]:
+            continue
+        used[i] = True
+        current.append(a[i])
+        permutations(a, used, current, result)
+        current.pop()
+        used[i] = False
+@@ 1.21 java
+// import java.util.*;
+static void permutations(int[] a, boolean[] used,
+        List<Integer> current, List<List<Integer>> result) {
+    if (current.size() == a.length) {
+        result.add(new ArrayList<>(current));
+        return;
+    }
+    for (int i = 0; i < a.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        current.add(a[i]);
+        permutations(a, used, current, result);
+        current.remove(current.size() - 1);
+        used[i] = false;
+    }
+}
+@@ 1.29 js
+function twoSumBruteForce(a, target) {
+  for (let i = 0; i < a.length; i++) {
+    for (let j = i + 1; j < a.length; j++) {
+      if (a[i] + a[j] === target) return [i, j];
+    }
+  }
+  return [];
+}
+@@ 1.29 py
+def two_sum_brute_force(a, target):
+    for i in range(len(a)):
+        for j in range(i + 1, len(a)):
+            if a[i] + a[j] == target:
+                return [i, j]
+    return []
+@@ 1.29 java
+static int[] twoSumBruteForce(int[] a, int target) {
+    for (int i = 0; i < a.length; i++) {
+        for (int j = i + 1; j < a.length; j++) {
+            if ((long) a[i] + a[j] == target)
+                return new int[]{i, j};
+        }
+    }
+    return new int[0];
+}
+@@ 1.30 js
+function twoSumWithSorting(a, target) {
+  const indexed = a.map((value, index) => [value, index]);
+  indexed.sort((x, y) => x[0] - y[0]);
+  let l = 0, r = indexed.length - 1;
+  while (l < r) {
+    const sum = indexed[l][0] + indexed[r][0];
+    if (sum === target) return [indexed[l][1], indexed[r][1]];
+    if (sum < target) l++;
+    else r--;
+  }
+  return [];
+}
+@@ 1.30 py
+def two_sum_with_sorting(a, target):
+    indexed = sorted((value, i) for i, value in enumerate(a))
+    l, r = 0, len(indexed) - 1
+    while l < r:
+        total = indexed[l][0] + indexed[r][0]
+        if total == target:
+            return [indexed[l][1], indexed[r][1]]
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+    return []
+@@ 1.30 java
+// import java.util.*;
+static int[] twoSumWithSorting(int[] a, int target) {
+    int[][] indexed = new int[a.length][2];
+    for (int i = 0; i < a.length; i++) {
+        indexed[i] = new int[]{a[i], i};
+    }
+    Arrays.sort(indexed, Comparator.comparingInt(x -> x[0]));
+    int l = 0, r = a.length - 1;
+    while (l < r) {
+        long sum = (long) indexed[l][0] + indexed[r][0];
+        if (sum == target) return new int[]{indexed[l][1], indexed[r][1]};
+        if (sum < target) l++;
+        else r--;
+    }
+    return new int[0];
+}
+@@ 1.31 js
+function twoSum(a, target) {
+  const seen = new Map();
+  for (let i = 0; i < a.length; i++) {
+    const complement = target - a[i];
+    if (seen.has(complement)) return [seen.get(complement), i];
+    seen.set(a[i], i);
+  }
+  return [];
+}
+@@ 1.31 py
+def two_sum(a, target):
+    seen = {}
+    for i, x in enumerate(a):
+        complement = target - x
+        if complement in seen:
+            return [seen[complement], i]
+        seen[x] = i
+    return []
+@@ 1.31 java
+// import java.util.*;
+static int[] twoSum(int[] a, int target) {
+    Map<Long, Integer> seen = new HashMap<>();
+    for (int i = 0; i < a.length; i++) {
+        long complement = (long) target - a[i];
+        if (seen.containsKey(complement))
+            return new int[]{seen.get(complement), i};
+        seen.put((long) a[i], i);
+    }
+    return new int[0];
+}
+@@ 2.6 js
+function frequencies(a) {
+  const counts = new Map();
+  for (const x of a) {
+    counts.set(x, (counts.get(x) ?? 0) + 1);
+  }
+  return counts;
+}
+@@ 2.6 py
+def frequencies(a):
+    counts = {}
+    for x in a:
+        counts[x] = counts.get(x, 0) + 1
+    return counts
+@@ 2.6 java
+// import java.util.*;
+static Map<Integer, Integer> frequencies(int[] a) {
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int x : a) {
+        counts.put(x, counts.getOrDefault(x, 0) + 1);
+    }
+    return counts;
+}
+@@ 2.10 js
+function buildPrefix(a) {
+  const p = Array(a.length + 1).fill(0);
+  for (let i = 0; i < a.length; i++) {
+    p[i + 1] = p[i] + a[i];
+  }
+  return p;
+}
+function rangeSum(p, l, r) {
+  if (l < 0 || r < l || r >= p.length - 1) throw new RangeError();
+  return p[r + 1] - p[l];
+}
+@@ 2.10 py
+def build_prefix(a):
+    p = [0] * (len(a) + 1)
+    for i, x in enumerate(a):
+        p[i + 1] = p[i] + x
+    return p
+
+def range_sum(p, l, r):
+    if l < 0 or r < l or r >= len(p) - 1:
+        raise ValueError("Invalid query")
+    return p[r + 1] - p[l]
+@@ 2.10 java
+static long[] buildPrefix(int[] a) {
+    long[] p = new long[a.length + 1];
+    for (int i = 0; i < a.length; i++) {
+        p[i + 1] = p[i] + a[i];
+    }
+    return p;
+}
+static long rangeSum(long[] p, int l, int r) {
+    if (l < 0 || r < l || r >= p.length - 1)
+        throw new IllegalArgumentException("Invalid query");
+    return p[r + 1] - p[l];
+}
+@@ 2.11 js
+function productExceptSelf(a) {
+  const out = Array(a.length).fill(1);
+  let left = 1, right = 1;
+  for (let i = 0; i < a.length; i++) {
+    out[i] = left;
+    left *= a[i];
+  }
+  for (let i = a.length - 1; i >= 0; i--) {
+    out[i] *= right;
+    right *= a[i];
+  }
+  return out;
+}
+@@ 2.11 py
+def product_except_self(a):
+    out = [1] * len(a)
+    left = right = 1
+    for i, x in enumerate(a):
+        out[i] = left
+        left *= x
+    for i in range(len(a) - 1, -1, -1):
+        out[i] *= right
+        right *= a[i]
+    return out
+@@ 2.11 java
+static long[] productExceptSelf(int[] a) {
+    long[] out = new long[a.length];
+    long left = 1, right = 1;
+    for (int i = 0; i < a.length; i++) {
+        out[i] = left;
+        left *= a[i];
+    }
+    for (int i = a.length - 1; i >= 0; i--) {
+        out[i] *= right;
+        right *= a[i];
+    }
+    return out;
+}
+@@ 2.12 js
+function countSubarrays(a, k) {
+  const freq = new Map([[0, 1]]);
+  let prefix = 0, answer = 0;
+  for (const x of a) {
+    prefix += x;
+    answer += freq.get(prefix - k) ?? 0;
+    freq.set(prefix, (freq.get(prefix) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.12 py
+def count_subarrays(a, k):
+    freq = {0: 1}
+    prefix = answer = 0
+    for x in a:
+        prefix += x
+        answer += freq.get(prefix - k, 0)
+        freq[prefix] = freq.get(prefix, 0) + 1
+    return answer
+@@ 2.12 java
+// import java.util.*;
+static long countSubarrays(int[] a, int k) {
+    Map<Long, Long> freq = new HashMap<>();
+    freq.put(0L, 1L);
+    long prefix = 0, answer = 0;
+    for (int x : a) {
+        prefix += x;
+        answer += freq.getOrDefault(prefix - k, 0L);
+        freq.put(prefix, freq.getOrDefault(prefix, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.13 js
+function longestExactSum(a, k) {
+  const first = new Map([[0, 0]]);
+  let sum = 0, best = 0;
+  for (let i = 0; i < a.length; i++) {
+    sum += a[i];
+    if (first.has(sum - k)) best = Math.max(best, i + 1 - first.get(sum - k));
+    if (!first.has(sum)) first.set(sum, i + 1);
+  }
+  return best;
+}
+@@ 2.13 py
+def longest_exact_sum(a, k):
+    first = {0: 0}
+    total = best = 0
+    for i, x in enumerate(a, 1):
+        total += x
+        if total - k in first:
+            best = max(best, i - first[total - k])
+        first.setdefault(total, i)
+    return best
+@@ 2.13 java
+// import java.util.*;
+static int longestExactSum(int[] a, int k) {
+    Map<Long, Integer> first = new HashMap<>();
+    first.put(0L, 0);
+    long sum = 0;
+    int best = 0;
+    for (int i = 0; i < a.length; i++) {
+        sum += a[i];
+        Integer start = first.get(sum - k);
+        if (start != null) best = Math.max(best, i + 1 - start);
+        first.putIfAbsent(sum, i + 1);
+    }
+    return best;
+}
+@@ 2.16 js
+function maxSubarray(a) {
+  if (!a.length) throw new Error("Empty array");
+  let ending = a[0], best = a[0];
+  for (let i = 1; i < a.length; i++) {
+    ending = Math.max(a[i], ending + a[i]);
+    best = Math.max(best, ending);
+  }
+  return best;
+}
+@@ 2.16 py
+def max_subarray(a):
+    if not a:
+        raise ValueError("Empty array")
+    ending = best = a[0]
+    for i in range(1, len(a)):
+        ending = max(a[i], ending + a[i])
+        best = max(best, ending)
+    return best
+@@ 2.16 java
+static long maxSubarray(int[] a) {
+    if (a.length == 0) throw new IllegalArgumentException();
+    long ending = a[0], best = a[0];
+    for (int i = 1; i < a.length; i++) {
+        ending = Math.max(a[i], ending + a[i]);
+        best = Math.max(best, ending);
+    }
+    return best;
+}
+@@ 2.19 js
+function firstMissingPositive(a) {
+  const n = a.length;
+  for (let i = 0; i < n; i++) {
+    while (a[i] >= 1 && a[i] <= n && a[a[i] - 1] !== a[i]) {
+      const home = a[i] - 1;
+      [a[i], a[home]] = [a[home], a[i]];
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (a[i] !== i + 1) return i + 1;
+  }
+  return n + 1;
+}
+@@ 2.19 py
+def first_missing_positive(a):
+    n = len(a)
+    for i in range(n):
+        while 1 <= a[i] <= n and a[a[i] - 1] != a[i]:
+            home = a[i] - 1
+            a[i], a[home] = a[home], a[i]
+    for i, x in enumerate(a):
+        if x != i + 1:
+            return i + 1
+    return n + 1
+@@ 2.19 java
+static int firstMissingPositive(int[] a) {
+    int n = a.length;
+    for (int i = 0; i < n; i++) {
+        while (a[i] >= 1 && a[i] <= n && a[a[i] - 1] != a[i]) {
+            int home = a[i] - 1, t = a[i];
+            a[i] = a[home];
+            a[home] = t;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        if (a[i] != i + 1) return i + 1;
+    }
+    return n + 1;
+}
+@@ 2.21 js
+function brute(a, k) {
+  let ans = 0;
+  for (let l = 0; l < a.length; l++) {
+    for (let r = l; r < a.length; r++) {
+      let sum = 0;
+      for (let i = l; i <= r; i++) sum += a[i];
+      if (sum === k) ans++;
+    }
+  }
+  return ans;
+}
+@@ 2.21 py
+def brute(a, k):
+    ans = 0
+    for l in range(len(a)):
+        for r in range(l, len(a)):
+            total = 0
+            for i in range(l, r + 1):
+                total += a[i]
+            if total == k:
+                ans += 1
+    return ans
+@@ 2.21 java
+static long brute(int[] a, int k) {
+    long ans = 0;
+    for (int l = 0; l < a.length; l++) {
+        for (int r = l; r < a.length; r++) {
+            long sum = 0;
+            for (int i = l; i <= r; i++) sum += a[i];
+            if (sum == k) ans++;
+        }
+    }
+    return ans;
+}
+@@ 2.22 js
+function better(a, k) {
+  let ans = 0;
+  for (let l = 0; l < a.length; l++) {
+    let sum = 0;
+    for (let r = l; r < a.length; r++) {
+      sum += a[r];
+      if (sum === k) ans++;
+    }
+  }
+  return ans;
+}
+@@ 2.22 py
+def better(a, k):
+    ans = 0
+    for l in range(len(a)):
+        total = 0
+        for r in range(l, len(a)):
+            total += a[r]
+            if total == k:
+                ans += 1
+    return ans
+@@ 2.22 java
+static long better(int[] a, int k) {
+    long ans = 0;
+    for (int l = 0; l < a.length; l++) {
+        long sum = 0;
+        for (int r = l; r < a.length; r++) {
+            sum += a[r];
+            if (sum == k) ans++;
+        }
+    }
+    return ans;
+}
+@@ 3.1 js
+function sortedTwoSum(a, target) {
+  let l = 0, r = a.length - 1;
+  while (l < r) {
+    const sum = a[l] + a[r];
+    if (sum === target) return [l, r];
+    if (sum < target) l++;
+    else r--;
+  }
+  return [];
+}
+@@ 3.1 py
+def sorted_two_sum(a, target):
+    l, r = 0, len(a) - 1
+    while l < r:
+        total = a[l] + a[r]
+        if total == target:
+            return [l, r]
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+    return []
+@@ 3.1 java
+static int[] sortedTwoSum(int[] a, int target) {
+    int l = 0, r = a.length - 1;
+    while (l < r) {
+        long sum = (long) a[l] + a[r];
+        if (sum == target) return new int[]{l, r};
+        if (sum < target) l++;
+        else r--;
+    }
+    return new int[0];
+}
+@@ 3.3 js
+function removeDuplicates(a) {
+  if (!a.length) return 0;
+  let write = 1;
+  for (let read = 1; read < a.length; read++) {
+    if (a[read] !== a[write - 1]) a[write++] = a[read];
+  }
+  return write;
+}
+@@ 3.3 py
+def remove_duplicates(a):
+    if not a:
+        return 0
+    write = 1
+    for read in range(1, len(a)):
+        if a[read] != a[write - 1]:
+            a[write] = a[read]
+            write += 1
+    return write
+@@ 3.3 java
+static int removeDuplicates(int[] a) {
+    if (a.length == 0) return 0;
+    int write = 1;
+    for (int read = 1; read < a.length; read++) {
+        if (a[read] != a[write - 1]) a[write++] = a[read];
+    }
+    return write;
+}
+@@ 3.4 js
+function mergeSorted(a, b) {
+  const out = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] <= b[j]) out.push(a[i++]);
+    else out.push(b[j++]);
+  }
+  while (i < a.length) out.push(a[i++]);
+  while (j < b.length) out.push(b[j++]);
+  return out;
+}
+@@ 3.4 py
+def merge_sorted(a, b):
+    out = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    while i < len(a):
+        out.append(a[i])
+        i += 1
+    while j < len(b):
+        out.append(b[j])
+        j += 1
+    return out
+@@ 3.4 java
+static int[] mergeSorted(int[] a, int[] b) {
+    int[] out = new int[a.length + b.length];
+    int i = 0, j = 0, w = 0;
+    while (i < a.length && j < b.length) {
+        if (a[i] <= b[j]) out[w++] = a[i++];
+        else out[w++] = b[j++];
+    }
+    while (i < a.length) out[w++] = a[i++];
+    while (j < b.length) out[w++] = b[j++];
+    return out;
+}
+@@ 3.5 js
+function sortColors(a) {
+  let low = 0, mid = 0, high = a.length - 1;
+  while (mid <= high) {
+    if (a[mid] === 0) {
+      [a[low], a[mid]] = [a[mid], a[low]];
+      low++;
+      mid++;
+    } else if (a[mid] === 1) {
+      mid++;
+    } else {
+      [a[mid], a[high]] = [a[high], a[mid]];
+      high--;
+    }
+  }
+}
+@@ 3.5 py
+def sort_colors(a):
+    low = mid = 0
+    high = len(a) - 1
+    while mid <= high:
+        if a[mid] == 0:
+            a[low], a[mid] = a[mid], a[low]
+            low += 1
+            mid += 1
+        elif a[mid] == 1:
+            mid += 1
+        else:
+            a[mid], a[high] = a[high], a[mid]
+            high -= 1
+@@ 3.5 java
+static void sortColors(int[] a) {
+    int low = 0, mid = 0, high = a.length - 1;
+    while (mid <= high) {
+        if (a[mid] == 0) {
+            int t = a[low];
+            a[low++] = a[mid];
+            a[mid++] = t;
+        } else if (a[mid] == 1) {
+            mid++;
+        } else {
+            int t = a[mid];
+            a[mid] = a[high];
+            a[high--] = t;
+        }
+    }
+}
+@@ 3.6 js
+function threeSum(a) {
+  const b = [...a].sort((x, y) => x - y), out = [];
+  for (let i = 0; i + 2 < b.length; i++) {
+    if (i && b[i] === b[i - 1]) continue;
+    if (b[i] > 0) break;
+    let l = i + 1, r = b.length - 1;
+    while (l < r) {
+      const sum = b[i] + b[l] + b[r];
+      if (sum < 0) l++;
+      else if (sum > 0) r--;
+      else {
+        out.push([b[i], b[l], b[r]]);
+        const x = b[l], y = b[r];
+        while (l < r && b[l] === x) l++;
+        while (l < r && b[r] === y) r--;
+      }
+    }
+  }
+  return out;
+}
+@@ 3.6 py
+def three_sum(a):
+    b = sorted(a)
+    out = []
+    for i in range(len(b) - 2):
+        if i and b[i] == b[i - 1]:
+            continue
+        if b[i] > 0:
+            break
+        l, r = i + 1, len(b) - 1
+        while l < r:
+            total = b[i] + b[l] + b[r]
+            if total < 0:
+                l += 1
+            elif total > 0:
+                r -= 1
+            else:
+                out.append([b[i], b[l], b[r]])
+                x, y = b[l], b[r]
+                while l < r and b[l] == x:
+                    l += 1
+                while l < r and b[r] == y:
+                    r -= 1
+    return out
+@@ 3.6 java
+// import java.util.*;
+static List<List<Integer>> threeSum(int[] a) {
+    int[] b = a.clone();
+    Arrays.sort(b);
+    List<List<Integer>> out = new ArrayList<>();
+    for (int i = 0; i + 2 < b.length; i++) {
+        if (i > 0 && b[i] == b[i - 1]) continue;
+        if (b[i] > 0) break;
+        int l = i + 1, r = b.length - 1;
+        while (l < r) {
+            long sum = (long) b[i] + b[l] + b[r];
+            if (sum < 0) l++;
+            else if (sum > 0) r--;
+            else {
+                out.add(Arrays.asList(b[i], b[l], b[r]));
+                int x = b[l], y = b[r];
+                while (l < r && b[l] == x) l++;
+                while (l < r && b[r] == y) r--;
+            }
+        }
+    }
+    return out;
+}
+@@ 3.7 js
+function maxArea(h) {
+  let l = 0, r = h.length - 1, best = 0;
+  while (l < r) {
+    best = Math.max(best, Math.min(h[l], h[r]) * (r - l));
+    if (h[l] <= h[r]) l++;
+    else r--;
+  }
+  return best;
+}
+@@ 3.7 py
+def max_area(h):
+    l, r, best = 0, len(h) - 1, 0
+    while l < r:
+        best = max(best, min(h[l], h[r]) * (r - l))
+        if h[l] <= h[r]:
+            l += 1
+        else:
+            r -= 1
+    return best
+@@ 3.7 java
+static long maxArea(int[] h) {
+    int l = 0, r = h.length - 1;
+    long best = 0;
+    while (l < r) {
+        best = Math.max(best, (long) Math.min(h[l], h[r]) * (r - l));
+        if (h[l] <= h[r]) l++;
+        else r--;
+    }
+    return best;
+}
+@@ 3.8 js
+function maxFixedSum(a, k) {
+  if (k <= 0 || k > a.length) throw new RangeError("Invalid k");
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += a[i];
+  let best = sum;
+  for (let r = k; r < a.length; r++) {
+    sum += a[r] - a[r - k];
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+@@ 3.8 py
+def max_fixed_sum(a, k):
+    if k <= 0 or k > len(a):
+        raise ValueError("Invalid k")
+    total = 0
+    for i in range(k):
+        total += a[i]
+    best = total
+    for r in range(k, len(a)):
+        total += a[r] - a[r - k]
+        best = max(best, total)
+    return best
+@@ 3.8 java
+static long maxFixedSum(int[] a, int k) {
+    if (k <= 0 || k > a.length) throw new IllegalArgumentException();
+    long sum = 0;
+    for (int i = 0; i < k; i++) sum += a[i];
+    long best = sum;
+    for (int r = k; r < a.length; r++) {
+        sum += (long) a[r] - a[r - k];
+        best = Math.max(best, sum);
+    }
+    return best;
+}
+@@ 3.10 js
+function longestAtMostSum(a, limit) {
+  // Requires nonnegative values and limit.
+  let l = 0, sum = 0, best = 0;
+  for (let r = 0; r < a.length; r++) {
+    sum += a[r];
+    while (sum > limit && l <= r) sum -= a[l++];
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@ 3.10 py
+def longest_at_most_sum(a, limit):
+    # Requires nonnegative values and limit.
+    l = total = best = 0
+    for r, x in enumerate(a):
+        total += x
+        while total > limit and l <= r:
+            total -= a[l]
+            l += 1
+        best = max(best, r - l + 1)
+    return best
+@@ 3.10 java
+static int longestAtMostSum(int[] a, long limit) {
+    // Requires nonnegative values and limit.
+    long sum = 0;
+    int l = 0, best = 0;
+    for (int r = 0; r < a.length; r++) {
+        sum += a[r];
+        while (sum > limit && l <= r) sum -= a[l++];
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+@@ 3.11 js
+function shortestAtLeastSum(a, target) {
+  if (target <= 0) throw new Error("Positive target required");
+  let l = 0, sum = 0, best = a.length + 1;
+  for (let r = 0; r < a.length; r++) {
+    sum += a[r];
+    while (sum >= target) {
+      best = Math.min(best, r - l + 1);
+      sum -= a[l++];
+    }
+  }
+  return best > a.length ? 0 : best;
+}
+@@ 3.11 py
+def shortest_at_least_sum(a, target):
+    if target <= 0:
+        raise ValueError("Positive target required")
+    l = total = 0
+    best = len(a) + 1
+    for r, x in enumerate(a):
+        total += x
+        while total >= target:
+            best = min(best, r - l + 1)
+            total -= a[l]
+            l += 1
+    return 0 if best > len(a) else best
+@@ 3.11 java
+static int shortestAtLeastSum(int[] a, long target) {
+    if (target <= 0) throw new IllegalArgumentException();
+    long sum = 0;
+    int l = 0, best = a.length + 1;
+    for (int r = 0; r < a.length; r++) {
+        sum += a[r];
+        while (sum >= target) {
+            best = Math.min(best, r - l + 1);
+            sum -= a[l++];
+        }
+    }
+    return best > a.length ? 0 : best;
+}
+@@ 3.14 js
+function longestUnique(s) {
+  const last = new Map();
+  let l = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    const c = s[r];
+    if (last.has(c)) l = Math.max(l, last.get(c) + 1);
+    last.set(c, r);
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@ 3.14 py
+def longest_unique(s):
+    # Python indexes Unicode code points (ASCII matches all four languages).
+    last = {}
+    l = best = 0
+    for r, c in enumerate(s):
+        l = max(l, last.get(c, -1) + 1)
+        last[c] = r
+        best = max(best, r - l + 1)
+    return best
+@@ 3.14 java
+// import java.util.*;
+static int longestUnique(String s) {
+    Map<Character, Integer> last = new HashMap<>();
+    int l = 0, best = 0;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        l = Math.max(l, last.getOrDefault(c, -1) + 1);
+        last.put(c, r);
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+@@ 3.15 js
+function windowMaximum(a, k) {
+  if (k <= 0 || k > a.length) throw new RangeError("Invalid k");
+  // Indexed deque: no Array.shift() or O(k) movement.
+  const dq = [], out = [];
+  let head = 0, tail = 0;
+  for (let r = 0; r < a.length; r++) {
+    while (head < tail && dq[head % k] <= r - k) head++;
+    while (head < tail && a[dq[(tail - 1) % k]] <= a[r]) tail--;
+    dq[tail % k] = r;
+    tail++;
+    if (r >= k - 1) out.push(a[dq[head % k]]);
+  }
+  return out;
+}
+@@ 3.15 py
+from collections import deque
+
+def window_maximum(a, k):
+    if k <= 0 or k > len(a):
+        raise ValueError("Invalid k")
+    dq, out = deque(), []
+    for r, x in enumerate(a):
+        while dq and dq[0] <= r - k:
+            dq.popleft()
+        while dq and a[dq[-1]] <= x:
+            dq.pop()
+        dq.append(r)
+        if r >= k - 1:
+            out.append(a[dq[0]])
+    return out
+@@ 3.15 java
+// import java.util.*;
+static int[] windowMaximum(int[] a, int k) {
+    if (k <= 0 || k > a.length) throw new IllegalArgumentException();
+    Deque<Integer> dq = new ArrayDeque<>();
+    int[] out = new int[a.length - k + 1];
+    for (int r = 0; r < a.length; r++) {
+        while (!dq.isEmpty() && dq.peekFirst() <= r - k) dq.removeFirst();
+        while (!dq.isEmpty() && a[dq.peekLast()] <= a[r]) dq.removeLast();
+        dq.addLast(r);
+        if (r >= k - 1) out[r - k + 1] = a[dq.peekFirst()];
+    }
+    return out;
+}
+@@ 3.17 js
+function bruteUnique(s) {
+  let best = 0;
+  for (let l = 0; l < s.length; l++) {
+    for (let r = l; r < s.length; r++) {
+      const seen = new Set();
+      let valid = true;
+      for (let i = l; i <= r; i++) {
+        if (seen.has(s[i])) { valid = false; break; }
+        seen.add(s[i]);
+      }
+      if (valid) best = Math.max(best, r - l + 1);
+    }
+  }
+  return best;
+}
+@@ 3.17 py
+def brute_unique(s):
+    best = 0
+    for l in range(len(s)):
+        for r in range(l, len(s)):
+            seen = set()
+            valid = True
+            for i in range(l, r + 1):
+                if s[i] in seen:
+                    valid = False
+                    break
+                seen.add(s[i])
+            if valid:
+                best = max(best, r - l + 1)
+    return best
+@@ 3.17 java
+// import java.util.*;
+static int bruteUnique(String s) {
+    int best = 0;
+    for (int l = 0; l < s.length(); l++) {
+        for (int r = l; r < s.length(); r++) {
+            Set<Character> seen = new HashSet<>();
+            boolean valid = true;
+            for (int i = l; i <= r; i++) {
+                if (!seen.add(s.charAt(i))) { valid = false; break; }
+            }
+            if (valid) best = Math.max(best, r - l + 1);
+        }
+    }
+    return best;
+}
+@@ 3.18 js
+function betterUnique(s) {
+  let best = 0;
+  for (let l = 0; l < s.length; l++) {
+    const seen = new Set();
+    for (let r = l; r < s.length; r++) {
+      if (seen.has(s[r])) break;
+      seen.add(s[r]);
+      best = Math.max(best, r - l + 1);
+    }
+  }
+  return best;
+}
+@@ 3.18 py
+def better_unique(s):
+    best = 0
+    for l in range(len(s)):
+        seen = set()
+        for r in range(l, len(s)):
+            if s[r] in seen:
+                break
+            seen.add(s[r])
+            best = max(best, r - l + 1)
+    return best
+@@ 3.18 java
+// import java.util.*;
+static int betterUnique(String s) {
+    int best = 0;
+    for (int l = 0; l < s.length(); l++) {
+        Set<Character> seen = new HashSet<>();
+        for (int r = l; r < s.length(); r++) {
+            if (!seen.add(s.charAt(r))) break;
+            best = Math.max(best, r - l + 1);
+        }
+    }
+    return best;
+}
+@@ 3.19 js
+function longestUniqueSet(s) {
+  const window = new Set();
+  let l = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    while (window.has(s[r])) window.delete(s[l++]);
+    window.add(s[r]);
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@ 3.19 py
+def longest_unique_set(s):
+    window = set()
+    l = best = 0
+    for r, c in enumerate(s):
+        while c in window:
+            window.remove(s[l])
+            l += 1
+        window.add(c)
+        best = max(best, r - l + 1)
+    return best
+@@ 3.19 java
+// import java.util.*;
+static int longestUniqueSet(String s) {
+    Set<Character> window = new HashSet<>();
+    int l = 0, best = 0;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        while (window.contains(c)) window.remove(s.charAt(l++));
+        window.add(c);
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+@@ 3.12 js
+function minCover(s, t) {
+  if (!t.length || t.length > s.length) return "";
+  const need = new Map(), have = new Map();
+  for (let i = 0; i < t.length; i++) {
+    need.set(t[i], (need.get(t[i]) ?? 0) + 1);
+  }
+  let l = 0, formed = 0, start = 0, best = s.length + 1;
+  for (let r = 0; r < s.length; r++) {
+    const c = s[r];
+    if (need.has(c)) {
+      have.set(c, (have.get(c) ?? 0) + 1);
+      if (have.get(c) === need.get(c)) formed++;
+    }
+    while (formed === need.size) {
+      if (r - l + 1 < best) { best = r - l + 1; start = l; }
+      const x = s[l++];
+      if (need.has(x)) {
+        if (have.get(x) === need.get(x)) formed--;
+        have.set(x, have.get(x) - 1);
+      }
+    }
+  }
+  return best > s.length ? "" : s.slice(start, start + best);
+}
+@@ 3.12 py
+from collections import Counter
+
+def min_cover(s, t):
+    if not t or len(t) > len(s):
+        return ""
+    need, have = Counter(t), Counter()
+    l = formed = start = 0
+    best = len(s) + 1
+    for r, c in enumerate(s):
+        if c in need:
+            have[c] += 1
+            if have[c] == need[c]:
+                formed += 1
+        while formed == len(need):
+            if r - l + 1 < best:
+                best, start = r - l + 1, l
+            x = s[l]
+            l += 1
+            if x in need:
+                if have[x] == need[x]:
+                    formed -= 1
+                have[x] -= 1
+    return "" if best > len(s) else s[start:start + best]
+@@ 3.12 java
+// import java.util.*;
+static String minCover(String s, String t) {
+    if (t.isEmpty() || t.length() > s.length()) return "";
+    Map<Character, Integer> need = new HashMap<>(), have = new HashMap<>();
+    for (char c : t.toCharArray()) need.merge(c, 1, Integer::sum);
+    int l = 0, formed = 0, start = 0, best = s.length() + 1;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        if (need.containsKey(c)) {
+            have.merge(c, 1, Integer::sum);
+            if (have.get(c).equals(need.get(c))) formed++;
+        }
+        while (formed == need.size()) {
+            if (r - l + 1 < best) { best = r - l + 1; start = l; }
+            char x = s.charAt(l++);
+            if (need.containsKey(x)) {
+                if (have.get(x).equals(need.get(x))) formed--;
+                have.merge(x, -1, Integer::sum);
+            }
+        }
+    }
+    return best > s.length() ? "" : s.substring(start, start + best);
+}
+@@ 3.13 js
+function atMostDistinct(a, k) {
+  if (k < 0) return 0;
+  const count = new Map();
+  let l = 0, answer = 0;
+  for (let r = 0; r < a.length; r++) {
+    count.set(a[r], (count.get(a[r]) ?? 0) + 1);
+    while (count.size > k) {
+      const x = a[l++], c = count.get(x) - 1;
+      if (c === 0) count.delete(x);
+      else count.set(x, c);
+    }
+    answer += r - l + 1;
+  }
+  return answer;
+}
+function exactlyDistinct(a, k) {
+  return atMostDistinct(a, k) - atMostDistinct(a, k - 1);
+}
+@@ 3.13 py
+def at_most_distinct(a, k):
+    if k < 0:
+        return 0
+    count = {}
+    l = answer = 0
+    for r, x in enumerate(a):
+        count[x] = count.get(x, 0) + 1
+        while len(count) > k:
+            y = a[l]
+            l += 1
+            count[y] -= 1
+            if count[y] == 0:
+                del count[y]
+        answer += r - l + 1
+    return answer
+
+def exactly_distinct(a, k):
+    return at_most_distinct(a, k) - at_most_distinct(a, k - 1)
+@@ 3.13 java
+// import java.util.*;
+static long atMostDistinct(int[] a, int k) {
+    if (k < 0) return 0;
+    Map<Integer, Integer> count = new HashMap<>();
+    int l = 0;
+    long answer = 0;
+    for (int r = 0; r < a.length; r++) {
+        count.merge(a[r], 1, Integer::sum);
+        while (count.size() > k) {
+            int x = a[l++], c = count.get(x) - 1;
+            if (c == 0) count.remove(x);
+            else count.put(x, c);
+        }
+        answer += r - l + 1;
+    }
+    return answer;
+}
+static long exactlyDistinct(int[] a, int k) {
+    return atMostDistinct(a, k) - atMostDistinct(a, k - 1);
+}
+@@ 1.2 js
+function calculateSum(numbers) {
+  let sum = 0;
+  for (const number of numbers) sum += number;
+  return sum;
+}
+function doubleNumbers(numbers) {
+  const result = [];
+  for (const number of numbers) result.push(number * 2);
+  return result;
+}
+@@ 1.2 py
+def calculate_sum(numbers):
+    total = 0
+    for number in numbers:
+        total += number
+    return total
+
+def double_numbers(numbers):
+    result = []
+    for number in numbers:
+        result.append(number * 2)
+    return result
+@@ 1.2 java
+static long calculateSum(int[] numbers) {
+    long sum = 0;
+    for (int number : numbers) sum += number;
+    return sum;
+}
+static long[] doubleNumbers(int[] numbers) {
+    long[] result = new long[numbers.length];
+    for (int i = 0; i < numbers.length; i++) result[i] = 2L * numbers[i];
+    return result;
+}
+@@ 1.5 js
+function findMaximum(numbers) {
+  if (!numbers.length) throw new Error("Empty array");
+  let maximum = numbers[0];
+  for (let i = 1; i < numbers.length; i++) {
+    if (numbers[i] > maximum) maximum = numbers[i];
+  }
+  return maximum;
+}
+@@ 1.5 py
+def find_maximum(numbers):
+    if not numbers:
+        raise ValueError("Empty array")
+    maximum = numbers[0]
+    for i in range(1, len(numbers)):
+        if numbers[i] > maximum:
+            maximum = numbers[i]
+    return maximum
+@@ 1.5 java
+static int findMaximum(int[] numbers) {
+    if (numbers.length == 0) throw new IllegalArgumentException();
+    int maximum = numbers[0];
+    for (int i = 1; i < numbers.length; i++) {
+        if (numbers[i] > maximum) maximum = numbers[i];
+    }
+    return maximum;
+}
+@@ 1.6 js
+function printPairs(numbers) {
+  for (let i = 0; i < numbers.length; i++) {
+    for (let j = 0; j < numbers.length; j++) {
+      console.log(numbers[i], numbers[j]);
+    }
+  }
+}
+@@ 1.6 py
+def print_pairs(numbers):
+    for i in range(len(numbers)):
+        for j in range(len(numbers)):
+            print(numbers[i], numbers[j])
+@@ 1.6 java
+static void printPairs(int[] numbers) {
+    for (int i = 0; i < numbers.length; i++) {
+        for (int j = 0; j < numbers.length; j++) {
+            System.out.println(numbers[i] + ", " + numbers[j]);
+        }
+    }
+}
+@@ 1.12 js
+function countHalvings(n) {
+  let count = 0;
+  while (n > 1) {
+    n = Math.floor(n / 2);
+    count++;
+  }
+  return count;
+}
+function countDoublings(n) {
+  let value = 1, count = 0;
+  while (value < n) {
+    value *= 2;
+    count++;
+  }
+  return count;
+}
+@@ 1.12 py
+def count_halvings(n):
+    count = 0
+    while n > 1:
+        n //= 2
+        count += 1
+    return count
+
+def count_doublings(n):
+    value, count = 1, 0
+    while value < n:
+        value *= 2
+        count += 1
+    return count
+@@ 1.12 java
+static int countHalvings(int n) {
+    int count = 0;
+    while (n > 1) {
+        n /= 2;
+        count++;
+    }
+    return count;
+}
+static int countDoublings(int n) {
+    long value = 1;
+    int count = 0;
+    while (value < n) {
+        value *= 2;
+        count++;
+    }
+    return count;
+}
+@@ 1.34 js
+const mid = left + Math.floor((right - left) / 2);
+@@ 1.34 py
+mid = left + (right - left) // 2
+@@ 1.34 java
+int mid = left + (right - left) / 2;
+@@ 2.5 js
+function uniqueInOrder(a) {
+  const seen = new Set(), result = [];
+  for (const x of a) {
+    if (!seen.has(x)) {
+      seen.add(x);
+      result.push(x);
+    }
+  }
+  return result;
+}
+function hasDuplicate(a) {
+  const seen = new Set();
+  for (const x of a) {
+    if (seen.has(x)) return true;
+    seen.add(x);
+  }
+  return false;
+}
+@@ 2.5 py
+def unique_in_order(a):
+    seen, result = set(), []
+    for x in a:
+        if x not in seen:
+            seen.add(x)
+            result.append(x)
+    return result
+
+def has_duplicate(a):
+    seen = set()
+    for x in a:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+@@ 2.5 java
+// import java.util.*;
+static List<Integer> uniqueInOrder(int[] a) {
+    Set<Integer> seen = new HashSet<>();
+    List<Integer> result = new ArrayList<>();
+    for (int x : a) if (seen.add(x)) result.add(x);
+    return result;
+}
+static boolean hasDuplicate(int[] a) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : a) if (!seen.add(x)) return true;
+    return false;
+}
+@@ 2.9 js
+function countPairs(a, target) {
+  const seen = new Map();
+  let answer = 0;
+  for (const x of a) {
+    answer += seen.get(target - x) ?? 0;
+    seen.set(x, (seen.get(x) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.9 py
+def count_pairs(a, target):
+    seen = {}
+    answer = 0
+    for x in a:
+        answer += seen.get(target - x, 0)
+        seen[x] = seen.get(x, 0) + 1
+    return answer
+@@ 2.9 java
+// import java.util.*;
+static long countPairs(int[] a, int target) {
+    Map<Long, Long> seen = new HashMap<>();
+    long answer = 0;
+    for (long x : a) {
+        answer += seen.getOrDefault(target - x, 0L);
+        seen.put(x, seen.getOrDefault(x, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.14 js
+function countDivisible(a, k) {
+  if (k <= 0) throw new Error("Positive k required");
+  const freq = new Map([[0, 1]]);
+  let rem = 0, answer = 0;
+  for (const x of a) {
+    rem = ((rem + x) % k + k) % k;
+    answer += freq.get(rem) ?? 0;
+    freq.set(rem, (freq.get(rem) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.14 py
+def count_divisible(a, k):
+    if k <= 0:
+        raise ValueError("Positive k required")
+    freq = {0: 1}
+    rem = answer = 0
+    for x in a:
+        rem = (rem + x) % k
+        answer += freq.get(rem, 0)
+        freq[rem] = freq.get(rem, 0) + 1
+    return answer
+@@ 2.14 java
+// import java.util.*;
+static long countDivisible(int[] a, int k) {
+    if (k <= 0) throw new IllegalArgumentException();
+    Map<Long, Long> freq = new HashMap<>();
+    freq.put(0L, 1L);
+    long rem = 0, answer = 0;
+    for (int x : a) {
+        rem = Math.floorMod(rem + x, (long) k);
+        answer += freq.getOrDefault(rem, 0L);
+        freq.put(rem, freq.getOrDefault(rem, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.15 js
+function countXor(a, k) {
+  // JavaScript bitwise operations are signed 32-bit.
+  const freq = new Map([[0, 1]]);
+  let x = 0, answer = 0;
+  for (const v of a) {
+    x ^= v;
+    answer += freq.get(x ^ k) ?? 0;
+    freq.set(x, (freq.get(x) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.15 py
+def count_xor(a, k):
+    freq = {0: 1}
+    x = answer = 0
+    for v in a:
+        x ^= v
+        answer += freq.get(x ^ k, 0)
+        freq[x] = freq.get(x, 0) + 1
+    return answer
+@@ 2.15 java
+// import java.util.*;
+static long countXor(int[] a, int k) {
+    Map<Integer, Long> freq = new HashMap<>();
+    freq.put(0, 1L);
+    int x = 0;
+    long answer = 0;
+    for (int v : a) {
+        x ^= v;
+        answer += freq.getOrDefault(x ^ k, 0L);
+        freq.put(x, freq.getOrDefault(x, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.20 js
+function longestConsecutive(a) {
+  const values = new Set(a);
+  let best = 0;
+  for (const x of values) {
+    if (values.has(x - 1)) continue;
+    let y = x, len = 1;
+    while (values.has(y + 1)) { y++; len++; }
+    best = Math.max(best, len);
+  }
+  return best;
+}
+@@ 2.20 py
+def longest_consecutive(a):
+    values = set(a)
+    best = 0
+    for x in values:
+        if x - 1 in values:
+            continue
+        y, length = x, 1
+        while y + 1 in values:
+            y += 1
+            length += 1
+        best = max(best, length)
+    return best
+@@ 2.20 java
+// import java.util.*;
+static int longestConsecutive(int[] a) {
+    Set<Long> values = new HashSet<>();
+    for (int x : a) values.add((long) x);
+    int best = 0;
+    for (long x : values) {
+        if (values.contains(x - 1)) continue;
+        long y = x;
+        int len = 1;
+        while (values.contains(y + 1)) { y++; len++; }
+        best = Math.max(best, len);
+    }
+    return best;
+}
+@@ 3.16 js
+function maxCircularFixedSum(a, k) {
+  const n = a.length;
+  if (k <= 0 || k > n) throw new RangeError("Invalid k");
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += a[i];
+  let best = sum;
+  for (let start = 1; start < n; start++) {
+    sum += a[(start + k - 1) % n] - a[start - 1];
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+@@ 3.16 py
+def max_circular_fixed_sum(a, k):
+    n = len(a)
+    if k <= 0 or k > n:
+        raise ValueError("Invalid k")
+    total = 0
+    for i in range(k):
+        total += a[i]
+    best = total
+    for start in range(1, n):
+        total += a[(start + k - 1) % n] - a[start - 1]
+        best = max(best, total)
+    return best
+@@ 3.16 java
+static long maxCircularFixedSum(int[] a, int k) {
+    int n = a.length;
+    if (k <= 0 || k > n) throw new IllegalArgumentException();
+    long sum = 0;
+    for (int i = 0; i < k; i++) sum += a[i];
+    long best = sum;
+    for (int start = 1; start < n; start++) {
+        sum += (long) a[(int)((start + (long) k - 1) % n)] - a[start - 1];
+        best = Math.max(best, sum);
+    }
+    return best;
+}
+@@ 4.1 js
+function binarySearch(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+@@ 4.1 py
+def binary_search(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+@@ 4.1 java
+static int binarySearch(int[] a, int target) {
+    int lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == target) return mid;
+        if (a[mid] < target) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+@@ 4.2 js
+function lowerBound(a, target) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] >= target) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+function upperBound(a, target) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] > target) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+@@ 4.2 py
+def lower_bound(a, target):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] >= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+def upper_bound(a, target):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] > target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+@@ 4.2 java
+static int lowerBound(int[] a, int target) {
+    int lo = 0, hi = a.length;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] >= target) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+static int upperBound(int[] a, int target) {
+    int lo = 0, hi = a.length;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > target) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+@@ 4.3 js
+// Uses lowerBound and upperBound from the previous example.
+function equalRange(a, target) {
+  const first = lowerBound(a, target);
+  if (first === a.length || a[first] !== target) return [-1, -1];
+  return [first, upperBound(a, target) - 1];
+}
+function frequency(a, target) {
+  return upperBound(a, target) - lowerBound(a, target);
+}
+@@ 4.3 py
+# Uses lower_bound and upper_bound from the previous example.
+def equal_range(a, target):
+    first = lower_bound(a, target)
+    if first == len(a) or a[first] != target:
+        return [-1, -1]
+    return [first, upper_bound(a, target) - 1]
+
+def frequency(a, target):
+    return upper_bound(a, target) - lower_bound(a, target)
+@@ 4.3 java
+// Uses lowerBound and upperBound from the previous example.
+static int[] equalRange(int[] a, int target) {
+    int first = lowerBound(a, target);
+    if (first == a.length || a[first] != target) return new int[]{-1, -1};
+    return new int[]{first, upperBound(a, target) - 1};
+}
+static int frequency(int[] a, int target) {
+    return upperBound(a, target) - lowerBound(a, target);
+}
+@@ 4.4 js
+function firstTrue(lo, hi, ok) {
+  // ok(hi) must be true; nonnegative safe integer bounds.
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (ok(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+function lastTrue(lo, hi, ok) {
+  // ok(lo) must be true.
+  while (lo < hi) {
+    const mid = lo + Math.ceil((hi - lo) / 2);
+    if (ok(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+@@ 4.4 py
+def first_true(lo, hi, ok):
+    # ok(hi) must be true.
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if ok(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+def last_true(lo, hi, ok):
+    # ok(lo) must be true.
+    while lo < hi:
+        mid = lo + (hi - lo + 1) // 2
+        if ok(mid):
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+@@ 4.4 java
+// import java.util.function.LongPredicate;
+static long firstTrue(long lo, long hi, LongPredicate ok) {
+    // Nonnegative bounds, ok(hi) must be true.
+    while (lo < hi) {
+        long mid = lo + (hi - lo) / 2;
+        if (ok.test(mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+static long lastTrue(long lo, long hi, LongPredicate ok) {
+    // Nonnegative bounds, ok(lo) must be true.
+    while (lo < hi) {
+        long diff = hi - lo;
+        long mid = lo + diff / 2 + diff % 2;
+        if (ok.test(mid)) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
+}
+@@ 4.5 js
+function searchRotated(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (a[m] === target) return m;
+    if (a[lo] <= a[m]) {
+      if (a[lo] <= target && target < a[m]) hi = m - 1;
+      else lo = m + 1;
+    } else {
+      if (a[m] < target && target <= a[hi]) lo = m + 1;
+      else hi = m - 1;
+    }
+  }
+  return -1;
+}
+@@ 4.5 py
+def search_rotated(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        m = lo + (hi - lo) // 2
+        if a[m] == target:
+            return m
+        if a[lo] <= a[m]:
+            if a[lo] <= target < a[m]:
+                hi = m - 1
+            else:
+                lo = m + 1
+        else:
+            if a[m] < target <= a[hi]:
+                lo = m + 1
+            else:
+                hi = m - 1
+    return -1
+@@ 4.5 java
+static int searchRotated(int[] a, int target) {
+    int lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] == target) return m;
+        if (a[lo] <= a[m]) {
+            if (a[lo] <= target && target < a[m]) hi = m - 1;
+            else lo = m + 1;
+        } else {
+            if (a[m] < target && target <= a[hi]) lo = m + 1;
+            else hi = m - 1;
+        }
+    }
+    return -1;
+}
+@@ 4.6 js
+function findRotatedMin(a) {
+  if (!a.length) throw new Error("Nonempty input required");
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (a[m] > a[hi]) lo = m + 1;
+    else if (a[m] < a[hi]) hi = m;
+    else hi--;
+  }
+  return a[lo];
+}
+@@ 4.6 py
+def find_rotated_min(a):
+    if not a:
+        raise ValueError("Nonempty input required")
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        m = lo + (hi - lo) // 2
+        if a[m] > a[hi]:
+            lo = m + 1
+        elif a[m] < a[hi]:
+            hi = m
+        else:
+            hi -= 1
+    return a[lo]
+@@ 4.6 java
+static int findRotatedMin(int[] a) {
+    if (a.length == 0) throw new IllegalArgumentException();
+    int lo = 0, hi = a.length - 1;
+    while (lo < hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] > a[hi]) lo = m + 1;
+        else if (a[m] < a[hi]) hi = m;
+        else hi--;
+    }
+    return a[lo];
+}
+@@ 4.7 js
+function findPeak(a) {
+  if (!a.length) return -1;
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (a[m] < a[m + 1]) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+@@ 4.7 py
+def find_peak(a):
+    if not a:
+        return -1
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        m = lo + (hi - lo) // 2
+        if a[m] < a[m + 1]:
+            lo = m + 1
+        else:
+            hi = m
+    return lo
+@@ 4.7 java
+static int findPeak(int[] a) {
+    if (a.length == 0) return -1;
+    int lo = 0, hi = a.length - 1;
+    while (lo < hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] < a[m + 1]) lo = m + 1;
+        else hi = m;
+    }
+    return lo;
+}
+@@ 4.8 js
+function integerSqrt(n) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new RangeError();
+  if (n < 2) return n;
+  let lo = 1, hi = Math.floor(n / 2) + 1;
+  while (lo < hi) {
+    const m = lo + Math.ceil((hi - lo) / 2);
+    if (m <= Math.floor(n / m)) lo = m;
+    else hi = m - 1;
+  }
+  return lo;
+}
+@@ 4.8 py
+def integer_sqrt(n):
+    if n < 0:
+        raise ValueError("Nonnegative n required")
+    if n < 2:
+        return n
+    lo, hi = 1, n // 2 + 1
+    while lo < hi:
+        m = lo + (hi - lo + 1) // 2
+        if m <= n // m:
+            lo = m
+        else:
+            hi = m - 1
+    return lo
+@@ 4.8 java
+static long integerSqrt(long n) {
+    if (n < 0) throw new IllegalArgumentException();
+    if (n < 2) return n;
+    long lo = 1, hi = n / 2 + 1;
+    while (lo < hi) {
+        long m = lo + (hi - lo + 1) / 2;
+        if (m <= n / m) lo = m;
+        else hi = m - 1;
+    }
+    return lo;
+}
+@@ 4.9 js
+function searchMatrix(a, target) {
+  if (!a.length || !a[0].length) return false;
+  const rows = a.length, cols = a[0].length;
+  let lo = 0, hi = rows * cols - 1;
+  while (lo <= hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    const value = a[Math.floor(m / cols)][m % cols];
+    if (value === target) return true;
+    if (value < target) lo = m + 1;
+    else hi = m - 1;
+  }
+  return false;
+}
+@@ 4.9 py
+def search_matrix(a, target):
+    if not a or not a[0]:
+        return False
+    rows, cols = len(a), len(a[0])
+    lo, hi = 0, rows * cols - 1
+    while lo <= hi:
+        m = lo + (hi - lo) // 2
+        value = a[m // cols][m % cols]
+        if value == target:
+            return True
+        if value < target:
+            lo = m + 1
+        else:
+            hi = m - 1
+    return False
+@@ 4.9 java
+static boolean searchMatrix(int[][] a, int target) {
+    if (a.length == 0 || a[0].length == 0) return false;
+    int cols = a[0].length;
+    long lo = 0, hi = (long) a.length * cols - 1;
+    while (lo <= hi) {
+        long m = lo + (hi - lo) / 2;
+        int value = a[(int) (m / cols)][(int) (m % cols)];
+        if (value == target) return true;
+        if (value < target) lo = m + 1;
+        else hi = m - 1;
+    }
+    return false;
+}
+@@ 4.10 js
+function splitArray(a, k) {
+  if (!a.length || k < 1 || k > a.length) throw new Error("Invalid k");
+  let lo = 0, hi = 0;
+  for (const x of a) { lo = Math.max(lo, x); hi += x; }
+  function feasible(cap) {
+    let groups = 1, sum = 0;
+    for (const x of a) {
+      if (sum + x > cap) { groups++; sum = 0; }
+      sum += x;
+      if (groups > k) return false;
+    }
+    return true;
+  }
+  while (lo < hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (feasible(m)) hi = m;
+    else lo = m + 1;
+  }
+  return lo;
+}
+@@ 4.10 py
+def split_array(a, k):
+    if not a or not 1 <= k <= len(a):
+        raise ValueError("Invalid k")
+    lo, hi = max(a), sum(a)
+    def feasible(cap):
+        groups, total = 1, 0
+        for x in a:
+            if total + x > cap:
+                groups += 1
+                total = 0
+            total += x
+            if groups > k:
+                return False
+        return True
+    while lo < hi:
+        m = lo + (hi - lo) // 2
+        if feasible(m):
+            hi = m
+        else:
+            lo = m + 1
+    return lo
+@@ 4.10 java
+static long splitArray(int[] a, int k) {
+    if (a.length == 0 || k < 1 || k > a.length)
+        throw new IllegalArgumentException();
+    long lo = 0, hi = 0;
+    for (int x : a) { lo = Math.max(lo, x); hi += x; }
+    while (lo < hi) {
+        long m = lo + (hi - lo) / 2;
+        int groups = 1;
+        long sum = 0;
+        for (int x : a) {
+            if (sum + x > m) { groups++; sum = 0; }
+            sum += x;
+            if (groups > k) break;
+        }
+        if (groups <= k) hi = m;
+        else lo = m + 1;
+    }
+    return lo;
+}
+@@ 4.11 js
+function maxMinDistance(positions, c) {
+  if (c < 2 || c > positions.length) throw new Error("Invalid c");
+  const a = [...positions].sort((x, y) => x - y);
+  let lo = 0, hi = a[a.length - 1] - a[0];
+  function feasible(gap) {
+    let count = 1, last = a[0];
+    for (let i = 1; i < a.length; i++) {
+      if (a[i] - last >= gap) {
+        count++;
+        last = a[i];
+        if (count >= c) return true;
+      }
+    }
+    return false;
+  }
+  while (lo < hi) {
+    const m = lo + Math.ceil((hi - lo) / 2);
+    if (feasible(m)) lo = m;
+    else hi = m - 1;
+  }
+  return lo;
+}
+@@ 4.11 py
+def max_min_distance(positions, c):
+    if not 2 <= c <= len(positions):
+        raise ValueError("Invalid c")
+    a = sorted(positions)
+    lo, hi = 0, a[-1] - a[0]
+    def feasible(gap):
+        count, last = 1, a[0]
+        for i in range(1, len(a)):
+            if a[i] - last >= gap:
+                count += 1
+                last = a[i]
+                if count >= c:
+                    return True
+        return False
+    while lo < hi:
+        m = lo + (hi - lo + 1) // 2
+        if feasible(m):
+            lo = m
+        else:
+            hi = m - 1
+    return lo
+@@ 4.11 java
+// import java.util.*;
+static long maxMinDistance(int[] positions, int c) {
+    if (c < 2 || c > positions.length) throw new IllegalArgumentException();
+    int[] a = positions.clone();
+    Arrays.sort(a);
+    long lo = 0, hi = (long) a[a.length - 1] - a[0];
+    while (lo < hi) {
+        long m = lo + (hi - lo + 1) / 2;
+        int count = 1, last = a[0];
+        for (int i = 1; i < a.length; i++) {
+            if ((long) a[i] - last >= m) {
+                count++;
+                last = a[i];
+                if (count >= c) break;
+            }
+        }
+        if (count >= c) lo = m;
+        else hi = m - 1;
+    }
+    return lo;
+}
+@@ 4.12 js
+function medianTwoSorted(a, b) {
+  if (a.length > b.length) return medianTwoSorted(b, a);
+  const m = a.length, n = b.length;
+  if (m + n === 0) throw new Error("Empty inputs");
+  let lo = 0, hi = m;
+  const half = Math.floor((m + n + 1) / 2);
+  while (lo <= hi) {
+    const i = lo + Math.floor((hi - lo) / 2), j = half - i;
+    const al = i === 0 ? -Infinity : a[i - 1];
+    const ar = i === m ? Infinity : a[i];
+    const bl = j === 0 ? -Infinity : b[j - 1];
+    const br = j === n ? Infinity : b[j];
+    if (al > br) hi = i - 1;
+    else if (bl > ar) lo = i + 1;
+    else {
+      const left = Math.max(al, bl);
+      if ((m + n) % 2) return left;
+      return left / 2 + Math.min(ar, br) / 2;
+    }
+  }
+  throw new Error("Arrays must be sorted");
+}
+@@ 4.12 py
+def median_two_sorted(a, b):
+    if len(a) > len(b):
+        return median_two_sorted(b, a)
+    m, n = len(a), len(b)
+    if m + n == 0:
+        raise ValueError("Empty inputs")
+    lo, hi = 0, m
+    half = (m + n + 1) // 2
+    while lo <= hi:
+        i = lo + (hi - lo) // 2
+        j = half - i
+        al = float("-inf") if i == 0 else a[i - 1]
+        ar = float("inf") if i == m else a[i]
+        bl = float("-inf") if j == 0 else b[j - 1]
+        br = float("inf") if j == n else b[j]
+        if al > br:
+            hi = i - 1
+        elif bl > ar:
+            lo = i + 1
+        else:
+            left = max(al, bl)
+            if (m + n) % 2:
+                return left
+            return left / 2 + min(ar, br) / 2
+    raise ValueError("Arrays must be sorted")
+@@ 4.12 java
+static double medianTwoSorted(int[] a, int[] b) {
+    if (a.length > b.length) return medianTwoSorted(b, a);
+    int m = a.length, n = b.length;
+    long total = (long) m + n;
+    if (total == 0) throw new IllegalArgumentException();
+    int lo = 0, hi = m, half = (int) ((total + 1) / 2);
+    while (lo <= hi) {
+        int i = lo + (hi - lo) / 2, j = half - i;
+        long al = i == 0 ? Long.MIN_VALUE : a[i - 1];
+        long ar = i == m ? Long.MAX_VALUE : a[i];
+        long bl = j == 0 ? Long.MIN_VALUE : b[j - 1];
+        long br = j == n ? Long.MAX_VALUE : b[j];
+        if (al > br) hi = i - 1;
+        else if (bl > ar) lo = i + 1;
+        else {
+            long left = Math.max(al, bl);
+            if (total % 2 == 1) return left;
+            return left / 2.0 + Math.min(ar, br) / 2.0;
+        }
+    }
+    throw new IllegalArgumentException("Arrays must be sorted");
+}
+@@ 4.13 js
+function minSpeedBrute(piles, h) {
+  if (!piles.length || h < piles.length) throw new Error("Invalid input");
+  let maxPile = 0;
+  for (const p of piles) {
+    if (p <= 0) throw new Error("Positive piles required");
+    maxPile = Math.max(maxPile, p);
+  }
+  for (let k = 1; k <= maxPile; k++) {
+    let hours = 0;
+    for (const p of piles) {
+      let remaining = p;
+      while (remaining > 0) {
+        remaining -= k;
+        hours++;
+      }
+    }
+    if (hours <= h) return k;
+  }
+  return maxPile;
+}
+@@ 4.13 py
+def min_speed_brute(piles, h):
+    if not piles or h < len(piles) or min(piles) <= 0:
+        raise ValueError("Invalid input")
+    max_pile = max(piles)
+    for k in range(1, max_pile + 1):
+        hours = 0
+        for p in piles:
+            remaining = p
+            while remaining > 0:
+                remaining -= k
+                hours += 1
+        if hours <= h:
+            return k
+    return max_pile
+@@ 4.13 java
+static int minSpeedBrute(int[] piles, long h) {
+    if (piles.length == 0 || h < piles.length) throw new IllegalArgumentException();
+    int maxPile = 0;
+    for (int p : piles) {
+        if (p <= 0) throw new IllegalArgumentException();
+        maxPile = Math.max(maxPile, p);
+    }
+    for (long k = 1; k <= maxPile; k++) {
+        long hours = 0;
+        for (int p : piles) {
+            long remaining = p;
+            while (remaining > 0) {
+                remaining -= k;
+                hours++;
+            }
+        }
+        if (hours <= h) return (int) k;
+    }
+    return maxPile;
+}
+@@ 4.14 js
+function minSpeedLinear(piles, h) {
+  if (!piles.length || h < piles.length) throw new Error("Invalid input");
+  let maxPile = 0;
+  for (const p of piles) {
+    if (p <= 0) throw new Error("Positive piles required");
+    maxPile = Math.max(maxPile, p);
+  }
+  for (let k = 1; k <= maxPile; k++) {
+    let hours = 0;
+    for (const p of piles) {
+      hours += 1 + Math.floor((p - 1) / k);
+      if (hours > h) break;
+    }
+    if (hours <= h) return k;
+  }
+  return maxPile;
+}
+@@ 4.14 py
+def min_speed_linear(piles, h):
+    if not piles or h < len(piles) or min(piles) <= 0:
+        raise ValueError("Invalid input")
+    max_pile = max(piles)
+    for k in range(1, max_pile + 1):
+        hours = 0
+        for p in piles:
+            hours += 1 + (p - 1) // k
+            if hours > h:
+                break
+        if hours <= h:
+            return k
+    return max_pile
+@@ 4.14 java
+static int minSpeedLinear(int[] piles, long h) {
+    if (piles.length == 0 || h < piles.length) throw new IllegalArgumentException();
+    int maxPile = 0;
+    for (int p : piles) {
+        if (p <= 0) throw new IllegalArgumentException();
+        maxPile = Math.max(maxPile, p);
+    }
+    for (long k = 1; k <= maxPile; k++) {
+        long hours = 0;
+        for (int p : piles) {
+            hours += 1 + (p - 1) / k;
+            if (hours > h) break;
+        }
+        if (hours <= h) return (int) k;
+    }
+    return maxPile;
+}
+@@ 4.15 js
+function minSpeed(piles, h) {
+  if (!piles.length || h < piles.length) throw new Error("Invalid input");
+  let lo = 1, hi = 0;
+  for (const p of piles) {
+    if (p <= 0) throw new Error("Positive piles required");
+    hi = Math.max(hi, p);
+  }
+  function feasible(speed) {
+    let hours = 0;
+    for (const p of piles) {
+      hours += 1 + Math.floor((p - 1) / speed);
+      if (hours > h) return false;
+    }
+    return true;
+  }
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (feasible(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+@@ 4.15 py
+def min_speed(piles, h):
+    if not piles or h < len(piles) or min(piles) <= 0:
+        raise ValueError("Invalid input")
+    lo, hi = 1, max(piles)
+    def feasible(speed):
+        hours = 0
+        for p in piles:
+            hours += 1 + (p - 1) // speed
+            if hours > h:
+                return False
+        return True
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if feasible(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+@@ 4.15 java
+static int minSpeed(int[] piles, long h) {
+    if (piles.length == 0 || h < piles.length) throw new IllegalArgumentException();
+    int lo = 1, hi = 0;
+    for (int p : piles) {
+        if (p <= 0) throw new IllegalArgumentException();
+        hi = Math.max(hi, p);
+    }
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        long hours = 0;
+        for (int p : piles) {
+            hours += 1L + (p - 1) / mid;
+            if (hours > h) break;
+        }
+        if (hours <= h) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+@@ 5.1 js
+class ListNode {
+  constructor(val, next = null) {
+    this.val = val;
+    this.next = next;
+  }
+}
+
+function buildList(values) {
+  const dummy = new ListNode(0);
+  let tail = dummy;
+  for (const value of values) {
+    tail.next = new ListNode(value);
+    tail = tail.next;
+  }
+  return dummy.next;
+}
+
+function toValues(head) {
+  const result = [];
+  for (let cur = head; cur !== null; cur = cur.next) {
+    result.push(cur.val);
+  }
+  return result;
+}
+@@ 5.1 py
+class ListNode:
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+def build_list(values):
+    dummy = tail = ListNode(0)
+    for value in values:
+        tail.next = ListNode(value)
+        tail = tail.next
+    return dummy.next
+
+def to_values(head):
+    result = []
+    cur = head
+    while cur is not None:
+        result.append(cur.val)
+        cur = cur.next
+    return result
+@@ 5.1 java
+// import java.util.*;
+static class ListNode {
+    int val;
+    ListNode next;
+    ListNode(int val) { this(val, null); }
+    ListNode(int val, ListNode next) {
+        this.val = val;
+        this.next = next;
+    }
+}
+
+static ListNode buildList(int[] values) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    for (int value : values) {
+        tail.next = new ListNode(value);
+        tail = tail.next;
+    }
+    return dummy.next;
+}
+
+static List<Integer> toValues(ListNode head) {
+    List<Integer> result = new ArrayList<>();
+    for (ListNode cur = head; cur != null; cur = cur.next) {
+        result.add(cur.val);
+    }
+    return result;
+}
+@@ 5.2 js
+function insertAfter(prev, value) {
+  const node = new ListNode(value, prev.next);
+  prev.next = node;
+  return node;
+}
+
+function removeValue(head, value) {
+  const dummy = new ListNode(0, head);
+  let prev = dummy;
+  while (prev.next !== null) {
+    const node = prev.next;
+    if (node.val === value) prev.next = node.next;
+    else prev = node;
+  }
+  return dummy.next;
+}
+@@ 5.2 py
+def insert_after(prev, value):
+    node = ListNode(value, prev.next)
+    prev.next = node
+    return node
+
+def remove_value(head, value):
+    dummy = ListNode(0, head)
+    prev = dummy
+    while prev.next is not None:
+        node = prev.next
+        if node.val == value:
+            prev.next = node.next
+        else:
+            prev = node
+    return dummy.next
+@@ 5.2 java
+static ListNode insertAfter(ListNode prev, int value) {
+    ListNode node = new ListNode(value, prev.next);
+    prev.next = node;
+    return node;
+}
+
+static ListNode removeValue(ListNode head, int value) {
+    ListNode dummy = new ListNode(0, head), prev = dummy;
+    while (prev.next != null) {
+        ListNode node = prev.next;
+        if (node.val == value) prev.next = node.next;
+        else prev = node;
+    }
+    return dummy.next;
+}
+@@ 5.3 js
+function middleNode(head) {
+  let slow = head, fast = head;
+  while (fast !== null && fast.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  return slow;
+}
+@@ 5.3 py
+def middle_node(head):
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+@@ 5.3 java
+static ListNode middleNode(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    return slow;
+}
+@@ 5.4 js
+function detectCycle(head) {
+  let slow = head, fast = head;
+  while (fast !== null && fast.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) {
+      let entry = head;
+      while (entry !== slow) {
+        entry = entry.next;
+        slow = slow.next;
+      }
+      return entry;
+    }
+  }
+  return null;
+}
+@@ 5.4 py
+def detect_cycle(head):
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            entry = head
+            while entry is not slow:
+                entry = entry.next
+                slow = slow.next
+            return entry
+    return None
+@@ 5.4 java
+static ListNode detectCycle(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+        if (slow == fast) {
+            ListNode entry = head;
+            while (entry != slow) {
+                entry = entry.next;
+                slow = slow.next;
+            }
+            return entry;
+        }
+    }
+    return null;
+}
+@@ 5.5 js
+function removeNthFromEnd(head, n) {
+  if (!Number.isInteger(n) || n <= 0) throw new RangeError("Invalid n");
+  const dummy = new ListNode(0, head);
+  let fast = dummy, slow = dummy;
+  for (let i = 0; i < n; i++) {
+    if (fast.next === null) throw new RangeError("n exceeds length");
+    fast = fast.next;
+  }
+  while (fast.next !== null) {
+    fast = fast.next;
+    slow = slow.next;
+  }
+  slow.next = slow.next.next;
+  return dummy.next;
+}
+@@ 5.5 py
+def remove_nth_from_end(head, n):
+    if n <= 0:
+        raise ValueError("Positive n required")
+    dummy = ListNode(0, head)
+    fast = slow = dummy
+    for _ in range(n):
+        if fast.next is None:
+            raise ValueError("n exceeds length")
+        fast = fast.next
+    while fast.next is not None:
+        fast = fast.next
+        slow = slow.next
+    slow.next = slow.next.next
+    return dummy.next
+@@ 5.5 java
+static ListNode removeNthFromEnd(ListNode head, int n) {
+    if (n <= 0) throw new IllegalArgumentException();
+    ListNode dummy = new ListNode(0, head), fast = dummy, slow = dummy;
+    for (int i = 0; i < n; i++) {
+        if (fast.next == null) throw new IllegalArgumentException();
+        fast = fast.next;
+    }
+    while (fast.next != null) {
+        fast = fast.next;
+        slow = slow.next;
+    }
+    slow.next = slow.next.next;
+    return dummy.next;
+}
+@@ 5.6 js
+function mergeTwoLists(a, b) {
+  const dummy = new ListNode(0);
+  let tail = dummy;
+  while (a !== null && b !== null) {
+    if (a.val <= b.val) {
+      tail.next = a;
+      a = a.next;
+    } else {
+      tail.next = b;
+      b = b.next;
+    }
+    tail = tail.next;
+  }
+  tail.next = a ?? b;
+  return dummy.next;
+}
+@@ 5.6 py
+def merge_two_lists(a, b):
+    dummy = tail = ListNode(0)
+    while a is not None and b is not None:
+        if a.val <= b.val:
+            tail.next = a
+            a = a.next
+        else:
+            tail.next = b
+            b = b.next
+        tail = tail.next
+    tail.next = a if a is not None else b
+    return dummy.next
+@@ 5.6 java
+static ListNode mergeTwoLists(ListNode a, ListNode b) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    while (a != null && b != null) {
+        if (a.val <= b.val) {
+            tail.next = a;
+            a = a.next;
+        } else {
+            tail.next = b;
+            b = b.next;
+        }
+        tail = tail.next;
+    }
+    tail.next = a != null ? a : b;
+    return dummy.next;
+}
+@@ 5.7 js
+function getIntersectionNode(a, b) {
+  let p = a, q = b;
+  while (p !== q) {
+    p = p === null ? b : p.next;
+    q = q === null ? a : q.next;
+  }
+  return p;
+}
+@@ 5.7 py
+def get_intersection_node(a, b):
+    p, q = a, b
+    while p is not q:
+        p = b if p is None else p.next
+        q = a if q is None else q.next
+    return p
+@@ 5.7 java
+static ListNode getIntersectionNode(ListNode a, ListNode b) {
+    ListNode p = a, q = b;
+    while (p != q) {
+        p = p == null ? b : p.next;
+        q = q == null ? a : q.next;
+    }
+    return p;
+}
+@@ 5.8 js
+function addTwoNumbers(a, b) {
+  const dummy = new ListNode(0);
+  let tail = dummy, carry = 0;
+  while (a !== null || b !== null || carry !== 0) {
+    const sum = (a?.val ?? 0) + (b?.val ?? 0) + carry;
+    carry = Math.floor(sum / 10);
+    tail.next = new ListNode(sum % 10);
+    tail = tail.next;
+    a = a?.next ?? null;
+    b = b?.next ?? null;
+  }
+  return dummy.next ?? new ListNode(0);
+}
+@@ 5.8 py
+def add_two_numbers(a, b):
+    dummy = tail = ListNode(0)
+    carry = 0
+    while a is not None or b is not None or carry:
+        total = (a.val if a else 0) + (b.val if b else 0) + carry
+        carry, digit = divmod(total, 10)
+        tail.next = ListNode(digit)
+        tail = tail.next
+        a = a.next if a is not None else None
+        b = b.next if b is not None else None
+    return dummy.next if dummy.next is not None else ListNode(0)
+@@ 5.8 java
+static ListNode addTwoNumbers(ListNode a, ListNode b) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    int carry = 0;
+    while (a != null || b != null || carry != 0) {
+        int sum = (a == null ? 0 : a.val) + (b == null ? 0 : b.val) + carry;
+        carry = sum / 10;
+        tail.next = new ListNode(sum % 10);
+        tail = tail.next;
+        a = a == null ? null : a.next;
+        b = b == null ? null : b.next;
+    }
+    return dummy.next != null ? dummy.next : new ListNode(0);
+}
+@@ 5.9 js
+function reverseBetween(head, left, right) {
+  // Requires 1 <= left <= right <= length.
+  if (left === right) return head;
+  const dummy = new ListNode(0, head);
+  let before = dummy;
+  for (let i = 1; i < left; i++) before = before.next;
+  const cur = before.next;
+  for (let i = 0; i < right - left; i++) {
+    const moving = cur.next;
+    cur.next = moving.next;
+    moving.next = before.next;
+    before.next = moving;
+  }
+  return dummy.next;
+}
+@@ 5.9 py
+def reverse_between(head, left, right):
+    # Requires 1 <= left <= right <= length.
+    if left == right:
+        return head
+    dummy = ListNode(0, head)
+    before = dummy
+    for _ in range(left - 1):
+        before = before.next
+    cur = before.next
+    for _ in range(right - left):
+        moving = cur.next
+        cur.next = moving.next
+        moving.next = before.next
+        before.next = moving
+    return dummy.next
+@@ 5.9 java
+static ListNode reverseBetween(ListNode head, int left, int right) {
+    // Requires valid 1-indexed boundaries.
+    if (left == right) return head;
+    ListNode dummy = new ListNode(0, head), before = dummy;
+    for (int i = 1; i < left; i++) before = before.next;
+    ListNode cur = before.next;
+    for (int i = 0; i < right - left; i++) {
+        ListNode moving = cur.next;
+        cur.next = moving.next;
+        moving.next = before.next;
+        before.next = moving;
+    }
+    return dummy.next;
+}
+@@ 5.10 js
+// Uses reverseList from section 5.
+function reorderList(head) {
+  if (head === null || head.next === null) return;
+  let slow = head, fast = head;
+  while (fast.next !== null && fast.next.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  let b = reverseList(slow.next), a = head;
+  slow.next = null;
+  while (b !== null) {
+    const nextA = a.next, nextB = b.next;
+    a.next = b;
+    b.next = nextA;
+    a = nextA;
+    b = nextB;
+  }
+}
+
+function isPalindrome(head) {
+  if (head === null || head.next === null) return true;
+  let slow = head, fast = head;
+  while (fast.next !== null && fast.next.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  const reversed = reverseList(slow.next);
+  let a = head, b = reversed, same = true;
+  while (b !== null) {
+    if (a.val !== b.val) same = false;
+    a = a.next;
+    b = b.next;
+  }
+  slow.next = reverseList(reversed);
+  return same;
+}
+@@ 5.10 py
+# Uses reverse_list from section 5.
+def reorder_list(head):
+    if head is None or head.next is None:
+        return
+    slow = fast = head
+    while fast.next is not None and fast.next.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    b = reverse_list(slow.next)
+    slow.next = None
+    a = head
+    while b is not None:
+        next_a, next_b = a.next, b.next
+        a.next = b
+        b.next = next_a
+        a, b = next_a, next_b
+
+def is_palindrome(head):
+    if head is None or head.next is None:
+        return True
+    slow = fast = head
+    while fast.next is not None and fast.next.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    reversed_head = reverse_list(slow.next)
+    a, b, same = head, reversed_head, True
+    while b is not None:
+        if a.val != b.val:
+            same = False
+        a, b = a.next, b.next
+    slow.next = reverse_list(reversed_head)
+    return same
+@@ 5.10 java
+// Uses reverseList from section 5.
+static void reorderList(ListNode head) {
+    if (head == null || head.next == null) return;
+    ListNode slow = head, fast = head;
+    while (fast.next != null && fast.next.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    ListNode b = reverseList(slow.next), a = head;
+    slow.next = null;
+    while (b != null) {
+        ListNode nextA = a.next, nextB = b.next;
+        a.next = b;
+        b.next = nextA;
+        a = nextA;
+        b = nextB;
+    }
+}
+
+static boolean isPalindrome(ListNode head) {
+    if (head == null || head.next == null) return true;
+    ListNode slow = head, fast = head;
+    while (fast.next != null && fast.next.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    ListNode reversed = reverseList(slow.next);
+    ListNode a = head, b = reversed;
+    boolean same = true;
+    while (b != null) {
+        if (a.val != b.val) same = false;
+        a = a.next;
+        b = b.next;
+    }
+    slow.next = reverseList(reversed);
+    return same;
+}
+@@ 5.11 js
+function reverseKGroup(head, k) {
+  if (!Number.isInteger(k) || k <= 0) throw new RangeError("Invalid k");
+  const dummy = new ListNode(0, head);
+  let groupPrev = dummy;
+  while (true) {
+    let kth = groupPrev;
+    for (let i = 0; i < k && kth !== null; i++) kth = kth.next;
+    if (kth === null) break;
+    const groupNext = kth.next;
+    let prev = groupNext, cur = groupPrev.next;
+    while (cur !== groupNext) {
+      const next = cur.next;
+      cur.next = prev;
+      prev = cur;
+      cur = next;
+    }
+    const oldHead = groupPrev.next;
+    groupPrev.next = kth;
+    groupPrev = oldHead;
+  }
+  return dummy.next;
+}
+@@ 5.11 py
+def reverse_k_group(head, k):
+    if k <= 0:
+        raise ValueError("Positive k required")
+    dummy = ListNode(0, head)
+    group_prev = dummy
+    while True:
+        kth = group_prev
+        for _ in range(k):
+            kth = kth.next
+            if kth is None:
+                break
+        if kth is None:
+            break
+        group_next = kth.next
+        prev, cur = group_next, group_prev.next
+        while cur is not group_next:
+            next_node = cur.next
+            cur.next = prev
+            prev, cur = cur, next_node
+        old_head = group_prev.next
+        group_prev.next = kth
+        group_prev = old_head
+    return dummy.next
+@@ 5.11 java
+static ListNode reverseKGroup(ListNode head, int k) {
+    if (k <= 0) throw new IllegalArgumentException();
+    ListNode dummy = new ListNode(0, head), groupPrev = dummy;
+    while (true) {
+        ListNode kth = groupPrev;
+        for (int i = 0; i < k && kth != null; i++) kth = kth.next;
+        if (kth == null) break;
+        ListNode groupNext = kth.next, prev = groupNext, cur = groupPrev.next;
+        while (cur != groupNext) {
+            ListNode next = cur.next;
+            cur.next = prev;
+            prev = cur;
+            cur = next;
+        }
+        ListNode oldHead = groupPrev.next;
+        groupPrev.next = kth;
+        groupPrev = oldHead;
+    }
+    return dummy.next;
+}
+@@ 5.12 js
+class RandomNode {
+  constructor(val) {
+    this.val = val;
+    this.next = this.random = null;
+  }
+}
+function copyRandomList(head) {
+  const copies = new Map();
+  for (let cur = head; cur !== null; cur = cur.next) {
+    copies.set(cur, new RandomNode(cur.val));
+  }
+  for (let cur = head; cur !== null; cur = cur.next) {
+    const node = copies.get(cur);
+    node.next = copies.get(cur.next) ?? null;
+    node.random = copies.get(cur.random) ?? null;
+  }
+  return copies.get(head) ?? null;
+}
+@@ 5.12 py
+class RandomNode:
+    def __init__(self, val):
+        self.val = val
+        self.next = self.random = None
+
+def copy_random_list(head):
+    copies = {}
+    cur = head
+    while cur is not None:
+        copies[cur] = RandomNode(cur.val)
+        cur = cur.next
+    cur = head
+    while cur is not None:
+        node = copies[cur]
+        node.next = copies.get(cur.next)
+        node.random = copies.get(cur.random)
+        cur = cur.next
+    return copies.get(head)
+@@ 5.12 java
+// import java.util.*;
+static class RandomNode {
+    int val;
+    RandomNode next, random;
+    RandomNode(int val) { this.val = val; }
+}
+static RandomNode copyRandomList(RandomNode head) {
+    Map<RandomNode, RandomNode> copies = new IdentityHashMap<>();
+    for (RandomNode cur = head; cur != null; cur = cur.next) {
+        copies.put(cur, new RandomNode(cur.val));
+    }
+    for (RandomNode cur = head; cur != null; cur = cur.next) {
+        RandomNode node = copies.get(cur);
+        node.next = copies.get(cur.next);
+        node.random = copies.get(cur.random);
+    }
+    return copies.get(head);
+}
+@@ 5.13 js
+class DNode {
+  constructor(key, value) {
+    this.key = key;
+    this.value = value;
+    this.prev = this.next = null;
+  }
+}
+class LRUCache {
+  constructor(capacity) {
+    if (!Number.isInteger(capacity) || capacity < 0) throw new RangeError();
+    this.capacity = capacity;
+    this.map = new Map();
+    this.head = new DNode(0, 0);
+    this.tail = new DNode(0, 0);
+    this.head.next = this.tail;
+    this.tail.prev = this.head;
+  }
+  unlink(node) {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+    node.prev = node.next = null;
+  }
+  addFront(node) {
+    node.prev = this.head;
+    node.next = this.head.next;
+    this.head.next.prev = node;
+    this.head.next = node;
+  }
+  get(key) {
+    if (!this.map.has(key)) return -1;
+    const node = this.map.get(key);
+    this.unlink(node);
+    this.addFront(node);
+    return node.value;
+  }
+  put(key, value) {
+    if (this.capacity === 0) return;
+    if (this.map.has(key)) {
+      const node = this.map.get(key);
+      node.value = value;
+      this.unlink(node);
+      this.addFront(node);
+      return;
+    }
+    const fresh = new DNode(key, value);
+    this.map.set(key, fresh);
+    this.addFront(fresh);
+    if (this.map.size > this.capacity) {
+      const victim = this.tail.prev;
+      this.unlink(victim);
+      this.map.delete(victim.key);
+    }
+  }
+}
+@@ 5.13 py
+class DNode:
+    def __init__(self, key, value):
+        self.key, self.value = key, value
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        if capacity < 0:
+            raise ValueError("Nonnegative capacity")
+        self.capacity = capacity
+        self.map = {}
+        self.head, self.tail = DNode(0, 0), DNode(0, 0)
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def unlink(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+        node.prev = node.next = None
+
+    def add_front(self, node):
+        node.prev = self.head
+        node.next = self.head.next
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        node = self.map.get(key)
+        if node is None:
+            return -1
+        self.unlink(node)
+        self.add_front(node)
+        return node.value
+
+    def put(self, key, value):
+        if self.capacity == 0:
+            return
+        node = self.map.get(key)
+        if node is not None:
+            node.value = value
+            self.unlink(node)
+            self.add_front(node)
+            return
+        fresh = DNode(key, value)
+        self.map[key] = fresh
+        self.add_front(fresh)
+        if len(self.map) > self.capacity:
+            victim = self.tail.prev
+            self.unlink(victim)
+            del self.map[victim.key]
+@@ 5.13 java
+// import java.util.*;
+static class DNode {
+    int key, value;
+    DNode prev, next;
+    DNode(int key, int value) { this.key = key; this.value = value; }
+}
+static class LRUCache {
+    final int capacity;
+    final Map<Integer,DNode> map = new HashMap<>();
+    final DNode head = new DNode(0,0), tail = new DNode(0,0);
+
+    LRUCache(int capacity) {
+        if (capacity < 0) throw new IllegalArgumentException();
+        this.capacity = capacity;
+        head.next = tail;
+        tail.prev = head;
+    }
+    void unlink(DNode node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+        node.prev = node.next = null;
+    }
+    void addFront(DNode node) {
+        node.prev = head;
+        node.next = head.next;
+        head.next.prev = node;
+        head.next = node;
+    }
+    int get(int key) {
+        DNode node = map.get(key);
+        if (node == null) return -1;
+        unlink(node);
+        addFront(node);
+        return node.value;
+    }
+    void put(int key, int value) {
+        if (capacity == 0) return;
+        DNode node = map.get(key);
+        if (node != null) {
+            node.value = value;
+            unlink(node);
+            addFront(node);
+            return;
+        }
+        DNode fresh = new DNode(key, value);
+        map.put(key, fresh);
+        addFront(fresh);
+        if (map.size() > capacity) {
+            DNode victim = tail.prev;
+            unlink(victim);
+            map.remove(victim.key);
+        }
+    }
+}
+@@ 5.14 js
+function reverseWithArray(head) {
+  const nodes = [];
+  for (let cur = head; cur !== null; cur = cur.next) nodes.push(cur);
+  if (!nodes.length) return null;
+  for (let i = nodes.length - 1; i > 0; i--) {
+    nodes[i].next = nodes[i - 1];
+  }
+  nodes[0].next = null;
+  return nodes[nodes.length - 1];
+}
+@@ 5.14 py
+def reverse_with_array(head):
+    nodes = []
+    cur = head
+    while cur is not None:
+        nodes.append(cur)
+        cur = cur.next
+    if not nodes:
+        return None
+    for i in range(len(nodes) - 1, 0, -1):
+        nodes[i].next = nodes[i - 1]
+    nodes[0].next = None
+    return nodes[-1]
+@@ 5.14 java
+// import java.util.*;
+static ListNode reverseWithArray(ListNode head) {
+    List<ListNode> nodes = new ArrayList<>();
+    for (ListNode cur = head; cur != null; cur = cur.next) nodes.add(cur);
+    if (nodes.isEmpty()) return null;
+    for (int i = nodes.size() - 1; i > 0; i--) {
+        nodes.get(i).next = nodes.get(i - 1);
+    }
+    nodes.get(0).next = null;
+    return nodes.get(nodes.size() - 1);
+}
+@@ 5.15 js
+function reverseRecursive(head) {
+  if (head === null || head.next === null) return head;
+  const next = head.next;
+  const newHead = reverseRecursive(next);
+  next.next = head;
+  head.next = null;
+  return newHead;
+}
+@@ 5.15 py
+def reverse_recursive(head):
+    if head is None or head.next is None:
+        return head
+    next_node = head.next
+    new_head = reverse_recursive(next_node)
+    next_node.next = head
+    head.next = None
+    return new_head
+@@ 5.15 java
+static ListNode reverseRecursive(ListNode head) {
+    if (head == null || head.next == null) return head;
+    ListNode next = head.next;
+    ListNode newHead = reverseRecursive(next);
+    next.next = head;
+    head.next = null;
+    return newHead;
+}
+@@ 5.16 js
+function reverseList(head) {
+  let prev = null, cur = head;
+  while (cur !== null) {
+    const next = cur.next; // Preserve the remaining chain.
+    cur.next = prev;       // Reverse one edge.
+    prev = cur;
+    cur = next;
+  }
+  return prev;
+}
+@@ 5.16 py
+def reverse_list(head):
+    prev, cur = None, head
+    while cur is not None:
+        next_node = cur.next  # Preserve remaining chain.
+        cur.next = prev
+        prev, cur = cur, next_node
+    return prev
+@@ 5.16 java
+static ListNode reverseList(ListNode head) {
+    ListNode prev = null, cur = head;
+    while (cur != null) {
+        ListNode next = cur.next; // Preserve remaining chain.
+        cur.next = prev;
+        prev = cur;
+        cur = next;
+    }
+    return prev;
+}
+@@ 6.1 js
+class Stack {
+  constructor() { this.data = []; }
+  get isEmpty() { return this.data.length === 0; }
+  get size() { return this.data.length; }
+  push(value) { this.data.push(value); }
+  pop() {
+    if (this.isEmpty) throw new Error("Empty stack");
+    return this.data.pop();
+  }
+  top() {
+    if (this.isEmpty) throw new Error("Empty stack");
+    return this.data[this.data.length - 1];
+  }
+}
+@@ 6.1 py
+class Stack:
+    def __init__(self):
+        self.data = []
+    def is_empty(self):
+        return not self.data
+    def size(self):
+        return len(self.data)
+    def push(self, value):
+        self.data.append(value)
+    def pop(self):
+        if self.is_empty():
+            raise IndexError("Empty stack")
+        return self.data.pop()
+    def top(self):
+        if self.is_empty():
+            raise IndexError("Empty stack")
+        return self.data[-1]
+@@ 6.1 java
+// import java.util.*;
+static class Stack<T> {
+    private final List<T> data = new ArrayList<>();
+    boolean isEmpty() { return data.isEmpty(); }
+    int size() { return data.size(); }
+    void push(T value) { data.add(value); }
+    T pop() {
+        if (isEmpty()) throw new NoSuchElementException();
+        return data.remove(data.size() - 1);
+    }
+    T top() {
+        if (isEmpty()) throw new NoSuchElementException();
+        return data.get(data.size() - 1);
+    }
+}
+@@ 6.2 js
+class RingQueue {
+  constructor(capacity) {
+    if (!Number.isInteger(capacity) || capacity <= 0) throw new RangeError();
+    this.buffer = new Array(capacity).fill(null);
+    this.head = this.size = 0;
+  }
+  get isEmpty() { return this.size === 0; }
+  enqueue(x) {
+    if (this.size === this.buffer.length) throw new Error("Queue full");
+    this.buffer[(this.head + this.size) % this.buffer.length] = x;
+    this.size++;
+  }
+  dequeue() {
+    if (this.isEmpty) throw new Error("Queue empty");
+    const value = this.buffer[this.head];
+    this.buffer[this.head] = null;
+    this.head = (this.head + 1) % this.buffer.length;
+    this.size--;
+    return value;
+  }
+  front() {
+    if (this.isEmpty) throw new Error("Queue empty");
+    return this.buffer[this.head];
+  }
+}
+@@ 6.2 py
+class RingQueue:
+    def __init__(self, capacity):
+        if capacity <= 0:
+            raise ValueError("Positive capacity required")
+        self.buffer = [None] * capacity
+        self.head = self.size = 0
+    def is_empty(self):
+        return self.size == 0
+    def enqueue(self, x):
+        if self.size == len(self.buffer):
+            raise OverflowError("Queue full")
+        self.buffer[(self.head + self.size) % len(self.buffer)] = x
+        self.size += 1
+    def dequeue(self):
+        if self.is_empty():
+            raise IndexError("Queue empty")
+        value = self.buffer[self.head]
+        self.buffer[self.head] = None
+        self.head = (self.head + 1) % len(self.buffer)
+        self.size -= 1
+        return value
+    def front(self):
+        if self.is_empty():
+            raise IndexError("Queue empty")
+        return self.buffer[self.head]
+@@ 6.2 java
+static class RingQueue {
+    private final int[] buffer;
+    private int head = 0, size = 0;
+    RingQueue(int capacity) {
+        if (capacity <= 0) throw new IllegalArgumentException();
+        buffer = new int[capacity];
+    }
+    boolean isEmpty() { return size == 0; }
+    void enqueue(int x) {
+        if (size == buffer.length) throw new IllegalStateException("Queue full");
+        buffer[(int) (((long) head + size) % buffer.length)] = x;
+        size++;
+    }
+    int dequeue() {
+        if (isEmpty()) throw new IllegalStateException("Queue empty");
+        int value = buffer[head];
+        buffer[head] = 0;
+        head = (head + 1) % buffer.length;
+        size--;
+        return value;
+    }
+    int front() {
+        if (isEmpty()) throw new IllegalStateException("Queue empty");
+        return buffer[head];
+    }
+}
+@@ 6.3 js
+class TwoStackQueue {
+  constructor() { this.input = []; this.output = []; }
+  get isEmpty() { return !this.input.length && !this.output.length; }
+  enqueue(x) { this.input.push(x); }
+  prepare() {
+    if (!this.output.length) {
+      while (this.input.length) this.output.push(this.input.pop());
+    }
+    if (!this.output.length) throw new Error("Queue empty");
+  }
+  dequeue() { this.prepare(); return this.output.pop(); }
+  front() { this.prepare(); return this.output[this.output.length - 1]; }
+}
+@@ 6.3 py
+class TwoStackQueue:
+    def __init__(self):
+        self.input, self.output = [], []
+    def is_empty(self):
+        return not self.input and not self.output
+    def enqueue(self, x):
+        self.input.append(x)
+    def prepare(self):
+        if not self.output:
+            while self.input:
+                self.output.append(self.input.pop())
+        if not self.output:
+            raise IndexError("Queue empty")
+    def dequeue(self):
+        self.prepare()
+        return self.output.pop()
+    def front(self):
+        self.prepare()
+        return self.output[-1]
+@@ 6.3 java
+// import java.util.*;
+static class TwoStackQueue {
+    private final Deque<Integer> input = new ArrayDeque<>(), output = new ArrayDeque<>();
+    boolean isEmpty() { return input.isEmpty() && output.isEmpty(); }
+    void enqueue(int x) { input.push(x); }
+    void prepare() {
+        if (output.isEmpty()) {
+            while (!input.isEmpty()) output.push(input.pop());
+        }
+        if (output.isEmpty()) throw new NoSuchElementException();
+    }
+    int dequeue() { prepare(); return output.pop(); }
+    int front() { prepare(); return output.peek(); }
+}
+@@ 6.4 js
+class MinStack {
+  constructor() { this.values = []; this.mins = []; }
+  push(x) {
+    this.values.push(x);
+    this.mins.push(this.mins.length ? Math.min(x, this.mins.at(-1)) : x);
+  }
+  pop() {
+    if (!this.values.length) throw new Error("Empty stack");
+    this.mins.pop();
+    return this.values.pop();
+  }
+  top() {
+    if (!this.values.length) throw new Error("Empty stack");
+    return this.values.at(-1);
+  }
+  getMin() {
+    if (!this.mins.length) throw new Error("Empty stack");
+    return this.mins.at(-1);
+  }
+}
+@@ 6.4 py
+class MinStack:
+    def __init__(self):
+        self.values, self.mins = [], []
+    def push(self, x):
+        self.values.append(x)
+        self.mins.append(min(x, self.mins[-1]) if self.mins else x)
+    def pop(self):
+        if not self.values:
+            raise IndexError("Empty stack")
+        self.mins.pop()
+        return self.values.pop()
+    def top(self):
+        if not self.values:
+            raise IndexError("Empty stack")
+        return self.values[-1]
+    def get_min(self):
+        if not self.mins:
+            raise IndexError("Empty stack")
+        return self.mins[-1]
+@@ 6.4 java
+// import java.util.*;
+static class MinStack {
+    private final Deque<Integer> values = new ArrayDeque<>(), mins = new ArrayDeque<>();
+    void push(int x) {
+        values.push(x);
+        mins.push(mins.isEmpty() ? x : Math.min(x, mins.peek()));
+    }
+    int pop() {
+        if (values.isEmpty()) throw new NoSuchElementException();
+        mins.pop();
+        return values.pop();
+    }
+    int top() {
+        if (values.isEmpty()) throw new NoSuchElementException();
+        return values.peek();
+    }
+    int getMin() {
+        if (mins.isEmpty()) throw new NoSuchElementException();
+        return mins.peek();
+    }
+}
+@@ 6.5 js
+function validBrackets(s) {
+  const stack = [];
+  const pairs = new Map([[')', '('], [']', '['], ['}', '{']]);
+  for (const c of s) {
+    if (c === '(' || c === '[' || c === '{') stack.push(c);
+    else if (!pairs.has(c) || !stack.length || stack.pop() !== pairs.get(c)) return false;
+  }
+  return stack.length === 0;
+}
+@@ 6.5 py
+def valid_brackets(s):
+    stack = []
+    pairs = {')': '(', ']': '[', '}': '{'}
+    for c in s:
+        if c in "([{":
+            stack.append(c)
+        elif c not in pairs or not stack or stack.pop() != pairs[c]:
+            return False
+    return not stack
+@@ 6.5 java
+// import java.util.*;
+static boolean validBrackets(String s) {
+    Deque<Character> stack = new ArrayDeque<>();
+    for (int i = 0; i < s.length(); i++) {
+        char c = s.charAt(i);
+        if (c == '(' || c == '[' || c == '{') stack.push(c);
+        else {
+            if (stack.isEmpty()) return false;
+            char top = stack.pop();
+            if (!((c == ')' && top == '(') ||
+                  (c == ']' && top == '[') ||
+                  (c == '}' && top == '{'))) return false;
+        }
+    }
+    return stack.isEmpty();
+}
+@@ 6.6 js
+function evalRPN(tokens) {
+  const stack = [];
+  for (const token of tokens) {
+    if (['+', '-', '*', '/'].includes(token)) {
+      if (stack.length < 2) throw new Error("Missing operand");
+      const b = stack.pop(), a = stack.pop();
+      if (token === '+') stack.push(a + b);
+      else if (token === '-') stack.push(a - b);
+      else if (token === '*') stack.push(a * b);
+      else {
+        if (b === 0) throw new Error("Division by zero");
+        stack.push(Math.trunc(a / b));
+      }
+    } else {
+      if (!/^[+-]?\d+$/.test(token)) throw new Error("Invalid token");
+      const x = Number(token);
+      if (!Number.isSafeInteger(x)) throw new RangeError("Unsafe integer");
+      stack.push(x);
+    }
+  }
+  if (stack.length !== 1) throw new Error("Invalid expression");
+  return stack[0];
+}
+@@ 6.6 py
+def eval_rpn(tokens):
+    stack = []
+    for token in tokens:
+        if token in {"+", "-", "*", "/"}:
+            if len(stack) < 2:
+                raise ValueError("Missing operand")
+            b, a = stack.pop(), stack.pop()
+            if token == "+":
+                stack.append(a + b)
+            elif token == "-":
+                stack.append(a - b)
+            elif token == "*":
+                stack.append(a * b)
+            else:
+                if b == 0:
+                    raise ZeroDivisionError()
+                q = abs(a) // abs(b)
+                stack.append(-q if (a < 0) != (b < 0) else q)
+        else:
+            stack.append(int(token))
+    if len(stack) != 1:
+        raise ValueError("Invalid expression")
+    return stack[0]
+@@ 6.6 java
+// import java.util.*;
+static long evalRPN(String[] tokens) {
+    Deque<Long> stack = new ArrayDeque<>();
+    for (String token : tokens) {
+        if (token.equals("+") || token.equals("-") ||
+            token.equals("*") || token.equals("/")) {
+            if (stack.size() < 2) throw new IllegalArgumentException();
+            long b = stack.pop(), a = stack.pop();
+            switch (token) {
+                case "+": stack.push(a + b); break;
+                case "-": stack.push(a - b); break;
+                case "*": stack.push(a * b); break;
+                default:
+                    if (b == 0) throw new ArithmeticException();
+                    stack.push(a / b);
+            }
+        } else stack.push(Long.parseLong(token));
+    }
+    if (stack.size() != 1) throw new IllegalArgumentException();
+    return stack.pop();
+}
+@@ 6.7 js
+function decodeString(s) {
+  const prefixes = [], counts = [];
+  let current = "", count = 0;
+  for (const c of s) {
+    if (c >= '0' && c <= '9') count = count * 10 + Number(c);
+    else if (c === '[') {
+      prefixes.push(current);
+      counts.push(count);
+      current = "";
+      count = 0;
+    } else if (c === ']') {
+      const times = counts.pop();
+      current = prefixes.pop() + current.repeat(times);
+    } else current += c;
+  }
+  return current;
+}
+@@ 6.7 py
+def decode_string(s):
+    prefixes, counts = [], []
+    current, count = [], 0
+    for c in s:
+        if '0' <= c <= '9':
+            count = count * 10 + ord(c) - ord('0')
+        elif c == '[':
+            prefixes.append(current)
+            counts.append(count)
+            current, count = [], 0
+        elif c == ']':
+            part = ''.join(current) * counts.pop()
+            current = prefixes.pop()
+            current.append(part)
+        else:
+            current.append(c)
+    return ''.join(current)
+@@ 6.7 java
+// import java.util.*;
+static String decodeString(String s) {
+    Deque<StringBuilder> prefixes = new ArrayDeque<>();
+    Deque<Integer> counts = new ArrayDeque<>();
+    StringBuilder current = new StringBuilder();
+    int count = 0;
+    for (char c : s.toCharArray()) {
+        if (c >= '0' && c <= '9') count = count * 10 + c - '0';
+        else if (c == '[') {
+            prefixes.push(current);
+            counts.push(count);
+            current = new StringBuilder();
+            count = 0;
+        } else if (c == ']') {
+            int times = counts.pop();
+            String part = current.toString();
+            current = prefixes.pop();
+            for (int j = 0; j < times; j++) current.append(part);
+        } else current.append(c);
+    }
+    return current.toString();
+}
+@@ 6.8 js
+function nextGreaterIndices(a) {
+  const out = Array(a.length).fill(-1), stack = [];
+  for (let i = 0; i < a.length; i++) {
+    while (stack.length && a[stack.at(-1)] < a[i]) {
+      out[stack.pop()] = i;
+    }
+    stack.push(i);
+  }
+  return out;
+}
+function dailyTemperatures(a) {
+  return nextGreaterIndices(a).map((j, i) => j < 0 ? 0 : j - i);
+}
+@@ 6.8 py
+def next_greater_indices(a):
+    out, stack = [-1] * len(a), []
+    for i, x in enumerate(a):
+        while stack and a[stack[-1]] < x:
+            out[stack.pop()] = i
+        stack.append(i)
+    return out
+
+def daily_temperatures(a):
+    return [0 if j < 0 else j - i for i, j in enumerate(next_greater_indices(a))]
+@@ 6.8 java
+// import java.util.*;
+static int[] nextGreaterIndices(int[] a) {
+    int[] out = new int[a.length];
+    Arrays.fill(out, -1);
+    Deque<Integer> stack = new ArrayDeque<>();
+    for (int i = 0; i < a.length; i++) {
+        while (!stack.isEmpty() && a[stack.peek()] < a[i]) {
+            out[stack.pop()] = i;
+        }
+        stack.push(i);
+    }
+    return out;
+}
+static int[] dailyTemperatures(int[] a) {
+    int[] next = nextGreaterIndices(a);
+    for (int i = 0; i < next.length; i++) next[i] = next[i] < 0 ? 0 : next[i] - i;
+    return next;
+}
+@@ 6.9 js
+class StockSpanner {
+  constructor() { this.prices = []; this.spans = []; }
+  next(price) {
+    let span = 1;
+    while (this.prices.length && this.prices.at(-1) <= price) {
+      this.prices.pop();
+      span += this.spans.pop();
+    }
+    this.prices.push(price);
+    this.spans.push(span);
+    return span;
+  }
+}
+@@ 6.9 py
+class StockSpanner:
+    def __init__(self):
+        self.stack = []
+    def next(self, price):
+        span = 1
+        while self.stack and self.stack[-1][0] <= price:
+            span += self.stack.pop()[1]
+        self.stack.append((price, span))
+        return span
+@@ 6.9 java
+// import java.util.*;
+static class StockSpanner {
+    private final Deque<Integer> prices = new ArrayDeque<>(), spans = new ArrayDeque<>();
+    int next(int price) {
+        int span = 1;
+        while (!prices.isEmpty() && prices.peek() <= price) {
+            prices.pop();
+            span += spans.pop();
+        }
+        prices.push(price);
+        spans.push(span);
+        return span;
+    }
+}
+@@ 6.10 js
+function removeKDigits(num, k) {
+  if (!Number.isInteger(k) || k < 0 || k > num.length) throw new RangeError();
+  const stack = [];
+  for (const c of num) {
+    while (k > 0 && stack.length && stack.at(-1) > c) {
+      stack.pop();
+      k--;
+    }
+    stack.push(c);
+  }
+  while (k > 0) { stack.pop(); k--; }
+  let start = 0;
+  while (start < stack.length && stack[start] === '0') start++;
+  return start === stack.length ? "0" : stack.slice(start).join("");
+}
+@@ 6.10 py
+def remove_k_digits(num, k):
+    if not 0 <= k <= len(num):
+        raise ValueError("Invalid k")
+    stack = []
+    for c in num:
+        while k > 0 and stack and stack[-1] > c:
+            stack.pop()
+            k -= 1
+        stack.append(c)
+    while k > 0:
+        stack.pop()
+        k -= 1
+    start = 0
+    while start < len(stack) and stack[start] == '0':
+        start += 1
+    return ''.join(stack[start:]) or '0'
+@@ 6.10 java
+static String removeKDigits(String num, int k) {
+    if (k < 0 || k > num.length()) throw new IllegalArgumentException();
+    StringBuilder stack = new StringBuilder();
+    for (int i = 0; i < num.length(); i++) {
+        char c = num.charAt(i);
+        while (k > 0 && stack.length() > 0 &&
+               stack.charAt(stack.length()-1) > c) {
+            stack.setLength(stack.length()-1);
+            k--;
+        }
+        stack.append(c);
+    }
+    while (k > 0) { stack.setLength(stack.length()-1); k--; }
+    int start = 0;
+    while (start < stack.length() && stack.charAt(start) == '0') start++;
+    return start == stack.length() ? "0" : stack.substring(start);
+}
+@@ 6.11 js
+function windowMaximum(a, k) {
+  if (!Number.isInteger(k) || k <= 0 || k > a.length) throw new RangeError();
+  const dq = new Array(k), out = [];
+  let head = 0, size = 0;
+  for (let r = 0; r < a.length; r++) {
+    while (size && dq[head] <= r-k) {
+      head = (head+1) % k;
+      size--;
+    }
+    while (size && a[dq[(head+size-1)%k]] <= a[r]) size--;
+    dq[(head+size)%k] = r;
+    size++;
+    if (r >= k-1) out.push(a[dq[head]]);
+  }
+  return out;
+}
+@@ 6.11 py
+from collections import deque
+
+def window_maximum(a, k):
+    if k <= 0 or k > len(a):
+        raise ValueError("Invalid k")
+    dq, out = deque(), []
+    for r, x in enumerate(a):
+        while dq and dq[0] <= r-k:
+            dq.popleft()
+        while dq and a[dq[-1]] <= x:
+            dq.pop()
+        dq.append(r)
+        if r >= k-1:
+            out.append(a[dq[0]])
+    return out
+@@ 6.11 java
+// import java.util.*;
+static int[] windowMaximum(int[] a, int k) {
+    if (k <= 0 || k > a.length) throw new IllegalArgumentException();
+    Deque<Integer> dq = new ArrayDeque<>();
+    int[] out = new int[a.length-k+1];
+    for (int r = 0; r < a.length; r++) {
+        while (!dq.isEmpty() && dq.peekFirst() <= r-k) dq.removeFirst();
+        while (!dq.isEmpty() && a[dq.peekLast()] <= a[r]) dq.removeLast();
+        dq.addLast(r);
+        if (r >= k-1) out[r-k+1] = a[dq.peekFirst()];
+    }
+    return out;
+}
+@@ 6.12 js
+function shortestSubarray(a, k) {
+  if (k <= 0) throw new RangeError("Positive k required");
+  const n = a.length, p = Array(n+1).fill(0);
+  for (let i = 0; i < n; i++) p[i+1] = p[i] + a[i];
+  const dq = new Array(n+1);
+  let head = 0, tail = 0, best = n+1;
+  for (let j = 0; j <= n; j++) {
+    while (head < tail && p[j]-p[dq[head]] >= k) {
+      best = Math.min(best, j-dq[head++]);
+    }
+    while (head < tail && p[dq[tail-1]] >= p[j]) tail--;
+    dq[tail++] = j;
+  }
+  return best === n+1 ? -1 : best;
+}
+@@ 6.12 py
+from collections import deque
+
+def shortest_subarray(a, k):
+    if k <= 0:
+        raise ValueError("Positive k required")
+    n = len(a)
+    p = [0] * (n+1)
+    for i, x in enumerate(a):
+        p[i+1] = p[i] + x
+    dq, best = deque(), n+1
+    for j in range(n+1):
+        while dq and p[j]-p[dq[0]] >= k:
+            best = min(best, j-dq.popleft())
+        while dq and p[dq[-1]] >= p[j]:
+            dq.pop()
+        dq.append(j)
+    return -1 if best == n+1 else best
+@@ 6.12 java
+// import java.util.*;
+static int shortestSubarray(int[] a, long k) {
+    if (k <= 0) throw new IllegalArgumentException();
+    int n = a.length;
+    long[] p = new long[n+1];
+    for (int i = 0; i < n; i++) p[i+1] = p[i] + a[i];
+    Deque<Integer> dq = new ArrayDeque<>();
+    int best = n+1;
+    for (int j = 0; j <= n; j++) {
+        while (!dq.isEmpty() && p[j]-p[dq.peekFirst()] >= k) {
+            best = Math.min(best, j-dq.removeFirst());
+        }
+        while (!dq.isEmpty() && p[dq.peekLast()] >= p[j]) dq.removeLast();
+        dq.addLast(j);
+    }
+    return best == n+1 ? -1 : best;
+}
+@@ 6.13 js
+// Uses largestRectangleArea from section 5.
+function maximalRectangle(matrix) {
+  if (!matrix.length || !matrix[0].length) return 0;
+  const cols = matrix[0].length, heights = Array(cols).fill(0);
+  let best = 0;
+  for (const row of matrix) {
+    if (row.length !== cols) throw new Error("Rectangular matrix required");
+    for (let c = 0; c < cols; c++) heights[c] = row[c] === 1 ? heights[c]+1 : 0;
+    best = Math.max(best, largestRectangleArea(heights));
+  }
+  return best;
+}
+@@ 6.13 py
+# Uses largest_rectangle_area from section 5.
+def maximal_rectangle(matrix):
+    if not matrix or not matrix[0]:
+        return 0
+    cols = len(matrix[0])
+    heights = [0] * cols
+    best = 0
+    for row in matrix:
+        if len(row) != cols:
+            raise ValueError("Rectangular matrix required")
+        for c in range(cols):
+            heights[c] = heights[c] + 1 if row[c] == 1 else 0
+        best = max(best, largest_rectangle_area(heights))
+    return best
+@@ 6.13 java
+// Uses largestRectangleArea from section 5.
+static long maximalRectangle(int[][] matrix) {
+    if (matrix.length == 0 || matrix[0].length == 0) return 0;
+    int cols = matrix[0].length;
+    int[] heights = new int[cols];
+    long best = 0;
+    for (int[] row : matrix) {
+        if (row.length != cols) throw new IllegalArgumentException();
+        for (int c = 0; c < cols; c++) heights[c] = row[c] == 1 ? heights[c]+1 : 0;
+        best = Math.max(best, largestRectangleArea(heights));
+    }
+    return best;
+}
+@@ 6.18 js
+function histogramBrute(h) {
+  let best = 0;
+  for (let l = 0; l < h.length; l++) {
+    for (let r = l; r < h.length; r++) {
+      let minHeight = h[l];
+      for (let i = l; i <= r; i++) minHeight = Math.min(minHeight, h[i]);
+      best = Math.max(best, minHeight * (r-l+1));
+    }
+  }
+  return best;
+}
+@@ 6.18 py
+def histogram_brute(h):
+    best = 0
+    for l in range(len(h)):
+        for r in range(l, len(h)):
+            min_height = h[l]
+            for i in range(l, r+1):
+                min_height = min(min_height, h[i])
+            best = max(best, min_height * (r-l+1))
+    return best
+@@ 6.18 java
+static long histogramBrute(int[] h) {
+    long best = 0;
+    for (int l = 0; l < h.length; l++) {
+        for (int r = l; r < h.length; r++) {
+            int minHeight = h[l];
+            for (int i = l; i <= r; i++) minHeight = Math.min(minHeight, h[i]);
+            best = Math.max(best, (long) minHeight * (r-l+1));
+        }
+    }
+    return best;
+}
+@@ 6.19 js
+function histogramBetter(h) {
+  let best = 0;
+  for (let l = 0; l < h.length; l++) {
+    let minHeight = h[l];
+    for (let r = l; r < h.length; r++) {
+      minHeight = Math.min(minHeight, h[r]);
+      best = Math.max(best, minHeight * (r-l+1));
+    }
+  }
+  return best;
+}
+@@ 6.19 py
+def histogram_better(h):
+    best = 0
+    for l in range(len(h)):
+        min_height = h[l]
+        for r in range(l, len(h)):
+            min_height = min(min_height, h[r])
+            best = max(best, min_height * (r-l+1))
+    return best
+@@ 6.19 java
+static long histogramBetter(int[] h) {
+    long best = 0;
+    for (int l = 0; l < h.length; l++) {
+        int minHeight = h[l];
+        for (int r = l; r < h.length; r++) {
+            minHeight = Math.min(minHeight, h[r]);
+            best = Math.max(best, (long) minHeight * (r-l+1));
+        }
+    }
+    return best;
+}
+@@ 6.20 js
+function largestRectangleArea(h) {
+  const stack = [];
+  let best = 0;
+  for (let i = 0; i <= h.length; i++) {
+    const current = i === h.length ? 0 : h[i];
+    while (stack.length && h[stack.at(-1)] > current) {
+      const height = h[stack.pop()];
+      const left = stack.length ? stack.at(-1) : -1;
+      const width = i-left-1;
+      best = Math.max(best, height * width);
+    }
+    if (i < h.length) stack.push(i);
+  }
+  return best;
+}
+@@ 6.20 py
+def largest_rectangle_area(h):
+    stack = []
+    best = 0
+    for i in range(len(h)+1):
+        current = 0 if i == len(h) else h[i]
+        while stack and h[stack[-1]] > current:
+            height = h[stack.pop()]
+            left = stack[-1] if stack else -1
+            width = i-left-1
+            best = max(best, height * width)
+        if i < len(h):
+            stack.append(i)
+    return best
+@@ 6.20 java
+// import java.util.*;
+static long largestRectangleArea(int[] h) {
+    Deque<Integer> stack = new ArrayDeque<>();
+    long best = 0;
+    for (int i = 0; i <= h.length; i++) {
+        int current = i == h.length ? 0 : h[i];
+        while (!stack.isEmpty() && h[stack.peek()] > current) {
+            int height = h[stack.pop()];
+            int left = stack.isEmpty() ? -1 : stack.peek();
+            int width = i-left-1;
+            best = Math.max(best, (long) height * width);
+        }
+        if (i < h.length) stack.push(i);
+    }
+    return best;
+}
+@@ 6.14 js
+// Uses RingQueue from section 4.2.
+class QueueStack {
+  constructor(capacity) { this.q = new RingQueue(capacity); }
+  push(x) {
+    const oldSize = this.q.size;
+    this.q.enqueue(x);
+    for (let i = 0; i < oldSize; i++) this.q.enqueue(this.q.dequeue());
+  }
+  pop() { return this.q.dequeue(); }
+  top() { return this.q.front(); }
+  get isEmpty() { return this.q.isEmpty; }
+}
+@@ 6.14 py
+from collections import deque
+
+class QueueStack:
+    def __init__(self, capacity):
+        if capacity <= 0:
+            raise ValueError("Positive capacity required")
+        self.q = deque()
+        self.capacity = capacity
+    def push(self, x):
+        if len(self.q) == self.capacity:
+            raise OverflowError("Stack full")
+        old_size = len(self.q)
+        self.q.append(x)
+        for _ in range(old_size):
+            self.q.append(self.q.popleft())
+    def pop(self):
+        return self.q.popleft()
+    def top(self):
+        return self.q[0]
+    def is_empty(self):
+        return not self.q
+@@ 6.14 java
+// import java.util.*;
+static class QueueStack {
+    final Queue<Integer> q = new ArrayDeque<>();
+    final int capacity;
+    QueueStack(int capacity) {
+        if (capacity <= 0) throw new IllegalArgumentException();
+        this.capacity = capacity;
+    }
+    void push(int x) {
+        int oldSize = q.size();
+        if (oldSize == capacity) throw new IllegalStateException("Stack full");
+        q.add(x);
+        for (int i = 0; i < oldSize; i++) q.add(q.remove());
+    }
+    int pop() { return q.remove(); }
+    int top() { return q.element(); }
+    boolean isEmpty() { return q.isEmpty(); }
+}
+@@ 6.15 js
+function circularNextGreater(a) {
+  const n = a.length, stack = [], out = Array(n).fill(-1);
+  for (let t = 0; t < 2*n; t++) {
+    const i = t % n;
+    while (stack.length && a[stack.at(-1)] < a[i]) out[stack.pop()] = a[i];
+    if (t < n) stack.push(i);
+  }
+  return out;
+}
+@@ 6.15 py
+def circular_next_greater(a):
+    n = len(a)
+    out, stack = [-1] * n, []
+    for t in range(2*n):
+        i = t % n
+        while stack and a[stack[-1]] < a[i]:
+            out[stack.pop()] = a[i]
+        if t < n:
+            stack.append(i)
+    return out
+@@ 6.15 java
+// import java.util.*;
+static int[] circularNextGreater(int[] a) {
+    int n = a.length;
+    int[] out = new int[n];
+    Arrays.fill(out, -1);
+    Deque<Integer> stack = new ArrayDeque<>();
+    for (long t = 0; t < 2L*n; t++) {
+        int i = (int) (t % n);
+        while (!stack.isEmpty() && a[stack.peek()] < a[i]) out[stack.pop()] = a[i];
+        if (t < n) stack.push(i);
+    }
+    return out;
+}
+@@ 6.16 js
+function sumSubarrayMins(a) {
+  const stack = [];
+  let total = 0;
+  for (let i = 0; i <= a.length; i++) {
+    while (stack.length && (i === a.length || a[stack.at(-1)] > a[i])) {
+      const j = stack.pop(), left = stack.length ? stack.at(-1) : -1;
+      total += a[j] * (j-left) * (i-j);
+    }
+    if (i < a.length) stack.push(i);
+  }
+  return total;
+}
+@@ 6.16 py
+def sum_subarray_mins(a):
+    stack, total = [], 0
+    for i in range(len(a)+1):
+        while stack and (i == len(a) or a[stack[-1]] > a[i]):
+            j = stack.pop()
+            left = stack[-1] if stack else -1
+            total += a[j] * (j-left) * (i-j)
+        if i < len(a):
+            stack.append(i)
+    return total
+@@ 6.16 java
+// import java.util.*;
+static long sumSubarrayMins(int[] a) {
+    Deque<Integer> stack = new ArrayDeque<>();
+    long total = 0;
+    for (int i = 0; i <= a.length; i++) {
+        while (!stack.isEmpty() && (i == a.length || a[stack.peek()] > a[i])) {
+            int j = stack.pop(), left = stack.isEmpty() ? -1 : stack.peek();
+            total += (long) a[j] * (j-left) * (i-j);
+        }
+        if (i < a.length) stack.push(i);
+    }
+    return total;
+}
+@@ 6.17 js
+function trapRain(h) {
+  const stack = [];
+  let water = 0;
+  for (let r = 0; r < h.length; r++) {
+    while (stack.length && h[r] > h[stack.at(-1)]) {
+      const bottom = stack.pop();
+      if (!stack.length) break;
+      const l = stack.at(-1);
+      water += (r-l-1) * (Math.min(h[l], h[r])-h[bottom]);
+    }
+    stack.push(r);
+  }
+  return water;
+}
+@@ 6.17 py
+def trap_rain(h):
+    stack, water = [], 0
+    for r, x in enumerate(h):
+        while stack and x > h[stack[-1]]:
+            bottom = stack.pop()
+            if not stack:
+                break
+            l = stack[-1]
+            water += (r-l-1) * (min(h[l], x)-h[bottom])
+        stack.append(r)
+    return water
+@@ 6.17 java
+// import java.util.*;
+static long trapRain(int[] h) {
+    Deque<Integer> stack = new ArrayDeque<>();
+    long water = 0;
+    for (int r = 0; r < h.length; r++) {
+        while (!stack.isEmpty() && h[r] > h[stack.peek()]) {
+            int bottom = stack.pop();
+            if (stack.isEmpty()) break;
+            int l = stack.peek();
+            water += (long) (r-l-1) * (Math.min(h[l],h[r])-h[bottom]);
+        }
+        stack.push(r);
+    }
+    return water;
+}
+@@ 7.1 js
+function sumFrom(a, i) {
+  if (i === a.length) return 0;
+  return a[i] + sumFrom(a, i + 1);
+}
+@@ 7.1 py
+def sum_from(a, i):
+    if i == len(a):
+        return 0
+    return a[i] + sum_from(a, i + 1)
+@@ 7.1 java
+static long sumFrom(int[] a, int i) {
+    if (i == a.length) return 0;
+    return a[i] + sumFrom(a, i + 1);
+}
+@@ 7.2 js
+function fastPow(x, n) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new RangeError();
+  if (n === 0) return 1;
+  const half = fastPow(x, Math.floor(n / 2));
+  return n % 2 === 0 ? half * half : x * half * half;
+}
+@@ 7.2 py
+def fast_pow(x, n):
+    if n < 0:
+        raise ValueError("Nonnegative exponent required")
+    if n == 0:
+        return 1
+    half = fast_pow(x, n // 2)
+    return half * half if n % 2 == 0 else x * half * half
+@@ 7.2 java
+static double fastPow(double x, int n) {
+    if (n < 0) throw new IllegalArgumentException();
+    if (n == 0) return 1;
+    double half = fastPow(x, n / 2);
+    return n % 2 == 0 ? half * half : x * half * half;
+}
+@@ 7.3 js
+function mergeSort(a) {
+  const temp = Array(a.length).fill(0);
+  function sort(l, r) {
+    if (r - l <= 1) return;
+    const m = l + Math.floor((r - l) / 2);
+    sort(l, m);
+    sort(m, r);
+    let i = l, j = m, k = l;
+    while (i < m && j < r) temp[k++] = a[i] <= a[j] ? a[i++] : a[j++];
+    while (i < m) temp[k++] = a[i++];
+    while (j < r) temp[k++] = a[j++];
+    for (let p = l; p < r; p++) a[p] = temp[p];
+  }
+  sort(0, a.length);
+}
+@@ 7.3 py
+def merge_sort(a):
+    temp = [0] * len(a)
+    def sort(l, r):
+        if r - l <= 1:
+            return
+        m = l + (r - l) // 2
+        sort(l, m)
+        sort(m, r)
+        i, j, k = l, m, l
+        while i < m and j < r:
+            if a[i] <= a[j]:
+                temp[k] = a[i]
+                i += 1
+            else:
+                temp[k] = a[j]
+                j += 1
+            k += 1
+        while i < m:
+            temp[k] = a[i]
+            i += 1
+            k += 1
+        while j < r:
+            temp[k] = a[j]
+            j += 1
+            k += 1
+        for p in range(l, r):
+            a[p] = temp[p]
+    sort(0, len(a))
+@@ 7.3 java
+static void mergeSort(int[] a) {
+    sortRange(a, new int[a.length], 0, a.length);
+}
+static void sortRange(int[] a, int[] temp, int l, int r) {
+    if (r - l <= 1) return;
+    int m = l + (r - l) / 2;
+    sortRange(a, temp, l, m);
+    sortRange(a, temp, m, r);
+    int i = l, j = m, k = l;
+    while (i < m && j < r) temp[k++] = a[i] <= a[j] ? a[i++] : a[j++];
+    while (i < m) temp[k++] = a[i++];
+    while (j < r) temp[k++] = a[j++];
+    for (int p = l; p < r; p++) a[p] = temp[p];
+}
+@@ 7.4 js
+function fibMemo(n) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new RangeError();
+  const memo = new Map([[0, 0], [1, 1]]);
+  function fib(k) {
+    if (memo.has(k)) return memo.get(k);
+    const value = fib(k - 1) + fib(k - 2);
+    memo.set(k, value);
+    return value;
+  }
+  return fib(n);
+}
+@@ 7.4 py
+def fib_memo(n):
+    if n < 0:
+        raise ValueError("Nonnegative n required")
+    memo = {0: 0, 1: 1}
+    def fib(k):
+        if k in memo:
+            return memo[k]
+        memo[k] = fib(k-1) + fib(k-2)
+        return memo[k]
+    return fib(n)
+@@ 7.4 java
+// import java.util.*;
+static long fibMemo(int n) {
+    if (n < 0) throw new IllegalArgumentException();
+    Map<Integer, Long> memo = new HashMap<>();
+    memo.put(0, 0L);
+    memo.put(1, 1L);
+    return fib(n, memo);
+}
+static long fib(int k, Map<Integer, Long> memo) {
+    if (memo.containsKey(k)) return memo.get(k);
+    long value = fib(k-1, memo) + fib(k-2, memo);
+    memo.put(k, value);
+    return value;
+}
+@@ 7.5 js
+function subsets(a) {
+  const out = [], path = [];
+  function dfs(i) {
+    if (i === a.length) {
+      out.push([...path]);
+      return;
+    }
+    path.push(a[i]);
+    dfs(i + 1);
+    path.pop();
+    dfs(i + 1);
+  }
+  dfs(0);
+  return out;
+}
+@@ 7.5 py
+def subsets(a):
+    out, path = [], []
+    def dfs(i):
+        if i == len(a):
+            out.append(path.copy())
+            return
+        path.append(a[i])
+        dfs(i + 1)
+        path.pop()
+        dfs(i + 1)
+    dfs(0)
+    return out
+@@ 7.5 java
+// import java.util.*;
+static List<List<Integer>> subsets(int[] a) {
+    List<List<Integer>> out = new ArrayList<>();
+    subsetDfs(a, 0, new ArrayList<>(), out);
+    return out;
+}
+static void subsetDfs(int[] a, int i, List<Integer> path, List<List<Integer>> out) {
+    if (i == a.length) {
+        out.add(new ArrayList<>(path));
+        return;
+    }
+    path.add(a[i]);
+    subsetDfs(a, i+1, path, out);
+    path.remove(path.size()-1);
+    subsetDfs(a, i+1, path, out);
+}
+@@ 7.6 js
+function subsetsUnique(a) {
+  const b = [...a].sort((x,y)=>x-y), out = [], path = [];
+  function dfs(start) {
+    out.push([...path]);
+    for (let i = start; i < b.length; i++) {
+      if (i > start && b[i] === b[i-1]) continue;
+      path.push(b[i]);
+      dfs(i+1);
+      path.pop();
+    }
+  }
+  dfs(0);
+  return out;
+}
+@@ 7.6 py
+def subsets_unique(a):
+    b = sorted(a)
+    out, path = [], []
+    def dfs(start):
+        out.append(path.copy())
+        for i in range(start, len(b)):
+            if i > start and b[i] == b[i-1]:
+                continue
+            path.append(b[i])
+            dfs(i+1)
+            path.pop()
+    dfs(0)
+    return out
+@@ 7.6 java
+// import java.util.*;
+static List<List<Integer>> subsetsUnique(int[] a) {
+    int[] b = a.clone();
+    Arrays.sort(b);
+    List<List<Integer>> out = new ArrayList<>();
+    uniqueSubsetDfs(b, 0, new ArrayList<>(), out);
+    return out;
+}
+static void uniqueSubsetDfs(int[] b, int start, List<Integer> path, List<List<Integer>> out) {
+    out.add(new ArrayList<>(path));
+    for (int i=start; i<b.length; i++) {
+        if (i>start && b[i]==b[i-1]) continue;
+        path.add(b[i]);
+        uniqueSubsetDfs(b, i+1, path, out);
+        path.remove(path.size()-1);
+    }
+}
+@@ 7.7 js
+function combine(n, k) {
+  if (n < 0 || k < 0 || k > n) return [];
+  const out = [], path = [];
+  function dfs(start) {
+    const need = k-path.length;
+    if (!need) { out.push([...path]); return; }
+    for (let x=start; x<=n-need+1; x++) {
+      path.push(x);
+      dfs(x+1);
+      path.pop();
+    }
+  }
+  dfs(1);
+  return out;
+}
+@@ 7.7 py
+def combine(n, k):
+    if n < 0 or k < 0 or k > n:
+        return []
+    out, path = [], []
+    def dfs(start):
+        need = k - len(path)
+        if need == 0:
+            out.append(path.copy())
+            return
+        for x in range(start, n-need+2):
+            path.append(x)
+            dfs(x+1)
+            path.pop()
+    dfs(1)
+    return out
+@@ 7.7 java
+// import java.util.*;
+static List<List<Integer>> combine(int n, int k) {
+    List<List<Integer>> out = new ArrayList<>();
+    if (n < 0 || k < 0 || k > n) return out;
+    combineDfs(n, k, 1, new ArrayList<>(), out);
+    return out;
+}
+static void combineDfs(int n, int k, int start, List<Integer> path, List<List<Integer>> out) {
+    int need = k-path.size();
+    if (need==0) { out.add(new ArrayList<>(path)); return; }
+    for (int x=start; x<=n-need+1; x++) {
+        path.add(x);
+        combineDfs(n,k,x+1,path,out);
+        path.remove(path.size()-1);
+    }
+}
+@@ 7.8 js
+function combinationSum(a, target) {
+  if (target < 0 || a.some(x=>x<=0)) throw new RangeError();
+  const b=[...new Set(a)].sort((x,y)=>x-y), out=[], path=[];
+  function dfs(start, remaining) {
+    if (!remaining) { out.push([...path]); return; }
+    for (let i=start;i<b.length;i++) {
+      if (b[i]>remaining) break;
+      path.push(b[i]);
+      dfs(i,remaining-b[i]);
+      path.pop();
+    }
+  }
+  dfs(0,target);
+  return out;
+}
+@@ 7.8 py
+def combination_sum(a, target):
+    if target < 0 or any(x <= 0 for x in a):
+        raise ValueError("Positive candidates required")
+    b = sorted(set(a))
+    out, path = [], []
+    def dfs(start, remaining):
+        if remaining == 0:
+            out.append(path.copy())
+            return
+        for i in range(start, len(b)):
+            if b[i] > remaining:
+                break
+            path.append(b[i])
+            dfs(i, remaining-b[i])
+            path.pop()
+    dfs(0,target)
+    return out
+@@ 7.8 java
+// import java.util.*;
+static List<List<Integer>> combinationSum(int[] a, int target) {
+    if (target < 0) throw new IllegalArgumentException();
+    for (int x:a) if (x<=0) throw new IllegalArgumentException();
+    int[] b=Arrays.stream(a).distinct().sorted().toArray();
+    List<List<Integer>> out=new ArrayList<>();
+    sumDfs(b,0,target,new ArrayList<>(),out);
+    return out;
+}
+static void sumDfs(int[] b,int start,int remaining,List<Integer> path,List<List<Integer>> out) {
+    if (remaining==0) {out.add(new ArrayList<>(path));return;}
+    for(int i=start;i<b.length;i++){
+        if(b[i]>remaining) break;
+        path.add(b[i]);
+        sumDfs(b,i,remaining-b[i],path,out);
+        path.remove(path.size()-1);
+    }
+}
+@@ 7.9 js
+function permutations(a) {
+  const used=Array(a.length).fill(false), path=[],out=[];
+  function dfs() {
+    if(path.length===a.length){out.push([...path]);return;}
+    for(let i=0;i<a.length;i++){
+      if(used[i]) continue;
+      used[i]=true;
+      path.push(a[i]);
+      dfs();
+      path.pop();
+      used[i]=false;
+    }
+  }
+  dfs();
+  return out;
+}
+@@ 7.9 py
+def permutations(a):
+    used=[False]*len(a)
+    path,out=[],[]
+    def dfs():
+        if len(path)==len(a):
+            out.append(path.copy())
+            return
+        for i,x in enumerate(a):
+            if used[i]:
+                continue
+            used[i]=True
+            path.append(x)
+            dfs()
+            path.pop()
+            used[i]=False
+    dfs()
+    return out
+@@ 7.9 java
+// import java.util.*;
+static List<List<Integer>> permutations(int[] a) {
+    List<List<Integer>> out=new ArrayList<>();
+    permDfs(a,new boolean[a.length],new ArrayList<>(),out);
+    return out;
+}
+static void permDfs(int[] a,boolean[] used,List<Integer> path,List<List<Integer>> out) {
+    if(path.size()==a.length){out.add(new ArrayList<>(path));return;}
+    for(int i=0;i<a.length;i++){
+        if(used[i]) continue;
+        used[i]=true;path.add(a[i]);
+        permDfs(a,used,path,out);
+        path.remove(path.size()-1);used[i]=false;
+    }
+}
+@@ 7.10 js
+function permuteUnique(a) {
+  const b=[...a].sort((x,y)=>x-y),used=Array(a.length).fill(false),path=[],out=[];
+  function dfs() {
+    if(path.length===b.length){out.push([...path]);return;}
+    for(let i=0;i<b.length;i++){
+      if(used[i]||(i>0&&b[i]===b[i-1]&&!used[i-1])) continue;
+      used[i]=true;path.push(b[i]);
+      dfs();
+      path.pop();used[i]=false;
+    }
+  }
+  dfs();
+  return out;
+}
+@@ 7.10 py
+def permute_unique(a):
+    b=sorted(a)
+    used=[False]*len(b)
+    path,out=[],[]
+    def dfs():
+        if len(path)==len(b):
+            out.append(path.copy())
+            return
+        for i,x in enumerate(b):
+            if used[i] or (i>0 and x==b[i-1] and not used[i-1]):
+                continue
+            used[i]=True
+            path.append(x)
+            dfs()
+            path.pop()
+            used[i]=False
+    dfs()
+    return out
+@@ 7.10 java
+// import java.util.*;
+static List<List<Integer>> permuteUnique(int[] a) {
+    int[] b=a.clone();Arrays.sort(b);
+    List<List<Integer>> out=new ArrayList<>();
+    uniquePermDfs(b,new boolean[b.length],new ArrayList<>(),out);
+    return out;
+}
+static void uniquePermDfs(int[] b,boolean[] used,List<Integer> path,List<List<Integer>> out) {
+    if(path.size()==b.length){out.add(new ArrayList<>(path));return;}
+    for(int i=0;i<b.length;i++){
+        if(used[i]||(i>0&&b[i]==b[i-1]&&!used[i-1]))continue;
+        used[i]=true;path.add(b[i]);
+        uniquePermDfs(b,used,path,out);
+        path.remove(path.size()-1);used[i]=false;
+    }
+}
+@@ 7.11 js
+function palindromePartitions(s) {
+  const out=[],path=[];
+  function palindrome(l,r) {
+    while(l<r)if(s[l++]!==s[r--])return false;
+    return true;
+  }
+  function dfs(start) {
+    if(start===s.length){out.push([...path]);return;}
+    for(let end=start;end<s.length;end++){
+      if(!palindrome(start,end))continue;
+      path.push(s.slice(start,end+1));
+      dfs(end+1);
+      path.pop();
+    }
+  }
+  dfs(0);
+  return out;
+}
+@@ 7.11 py
+def palindrome_partitions(s):
+    out,path=[],[]
+    def palindrome(l,r):
+        while l<r:
+            if s[l]!=s[r]:
+                return False
+            l+=1
+            r-=1
+        return True
+    def dfs(start):
+        if start==len(s):
+            out.append(path.copy())
+            return
+        for end in range(start,len(s)):
+            if not palindrome(start,end):
+                continue
+            path.append(s[start:end+1])
+            dfs(end+1)
+            path.pop()
+    dfs(0)
+    return out
+@@ 7.11 java
+// import java.util.*;
+static List<List<String>> palindromePartitions(String s) {
+    List<List<String>> out=new ArrayList<>();
+    partitionDfs(s,0,new ArrayList<>(),out);
+    return out;
+}
+static boolean palindrome(String s,int l,int r){
+    while(l<r)if(s.charAt(l++)!=s.charAt(r--))return false;
+    return true;
+}
+static void partitionDfs(String s,int start,List<String> path,List<List<String>> out){
+    if(start==s.length()){out.add(new ArrayList<>(path));return;}
+    for(int end=start;end<s.length();end++){
+        if(!palindrome(s,start,end))continue;
+        path.add(s.substring(start,end+1));
+        partitionDfs(s,end+1,path,out);
+        path.remove(path.size()-1);
+    }
+}
+@@ 7.12 js
+function wordExists(board,word) {
+  if(!word.length)return true;
+  if(!board.length||!board[0].length)return false;
+  const rows=board.length,cols=board[0].length;
+  const used=Array.from({length:rows},()=>Array(cols).fill(false));
+  function dfs(r,c,i){
+    if(r<0||r>=rows||c<0||c>=cols||used[r][c]||board[r][c]!==word[i])return false;
+    if(i===word.length-1)return true;
+    used[r][c]=true;
+    const found=dfs(r+1,c,i+1)||dfs(r-1,c,i+1)||dfs(r,c+1,i+1)||dfs(r,c-1,i+1);
+    used[r][c]=false;
+    return found;
+  }
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)
+    if(dfs(r,c,0))return true;
+  return false;
+}
+@@ 7.12 py
+def word_exists(board,word):
+    if not word:
+        return True
+    if not board or not board[0]:
+        return False
+    rows,cols=len(board),len(board[0])
+    used=[[False]*cols for _ in range(rows)]
+    def dfs(r,c,i):
+        if not (0<=r<rows and 0<=c<cols) or used[r][c] or board[r][c]!=word[i]:
+            return False
+        if i==len(word)-1:
+            return True
+        used[r][c]=True
+        found=dfs(r+1,c,i+1) or dfs(r-1,c,i+1) or dfs(r,c+1,i+1) or dfs(r,c-1,i+1)
+        used[r][c]=False
+        return found
+    for r in range(rows):
+        for c in range(cols):
+            if dfs(r,c,0):
+                return True
+    return False
+@@ 7.12 java
+static boolean wordExists(char[][] board,String word) {
+    if(word.isEmpty())return true;
+    if(board.length==0||board[0].length==0)return false;
+    boolean[][] used=new boolean[board.length][board[0].length];
+    for(int r=0;r<board.length;r++)for(int c=0;c<board[0].length;c++)
+        if(wordDfs(board,word,used,r,c,0))return true;
+    return false;
+}
+static boolean wordDfs(char[][] b,String word,boolean[][] used,int r,int c,int i){
+    if(r<0||r>=b.length||c<0||c>=b[0].length||used[r][c]||b[r][c]!=word.charAt(i))return false;
+    if(i==word.length()-1)return true;
+    used[r][c]=true;
+    boolean found=wordDfs(b,word,used,r+1,c,i+1)||wordDfs(b,word,used,r-1,c,i+1)
+        ||wordDfs(b,word,used,r,c+1,i+1)||wordDfs(b,word,used,r,c-1,i+1);
+    used[r][c]=false;
+    return found;
+}
+@@ 7.13 js
+function solveSudoku(board) {
+  function legal(r,c,x) {
+    for(let j=0;j<9;j++){
+      if(board[r][j]===x||board[j][c]===x)return false;
+      if(board[Math.floor(r/3)*3+Math.floor(j/3)][Math.floor(c/3)*3+j%3]===x)return false;
+    }
+    return true;
+  }
+  function dfs(){
+    for(let r=0;r<9;r++)for(let c=0;c<9;c++){
+      if(board[r][c]!=='.')continue;
+      for(let d=1;d<=9;d++){
+        const x=String(d);
+        if(!legal(r,c,x))continue;
+        board[r][c]=x;
+        if(dfs())return true;
+        board[r][c]='.';
+      }
+      return false;
+    }
+    return true;
+  }
+  return dfs();
+}
+@@ 7.13 py
+def solve_sudoku(board):
+    def legal(r,c,x):
+        for j in range(9):
+            if board[r][j]==x or board[j][c]==x:
+                return False
+            if board[(r//3)*3+j//3][(c//3)*3+j%3]==x:
+                return False
+        return True
+    def dfs():
+        for r in range(9):
+            for c in range(9):
+                if board[r][c]!='.':
+                    continue
+                for d in range(1,10):
+                    x=str(d)
+                    if not legal(r,c,x):
+                        continue
+                    board[r][c]=x
+                    if dfs():
+                        return True
+                    board[r][c]='.'
+                return False
+        return True
+    return dfs()
+@@ 7.13 java
+static boolean solveSudoku(char[][] board) {
+    for(int r=0;r<9;r++)for(int c=0;c<9;c++){
+        if(board[r][c]!='.')continue;
+        for(char x='1';x<='9';x++){
+            if(!legalSudoku(board,r,c,x))continue;
+            board[r][c]=x;
+            if(solveSudoku(board))return true;
+            board[r][c]='.';
+        }
+        return false;
+    }
+    return true;
+}
+static boolean legalSudoku(char[][] b,int r,int c,char x){
+    for(int j=0;j<9;j++){
+        if(b[r][j]==x||b[j][c]==x)return false;
+        if(b[(r/3)*3+j/3][(c/3)*3+j%3]==x)return false;
+    }
+    return true;
+}
+@@ 7.14 js
+// Small nonnegative bounded masks only.
+const hasBit = (mask,i) => (mask & (1<<i))!==0;
+const setBit = (mask,i) => mask | (1<<i);
+const clearBit = (mask,i) => mask & ~(1<<i);
+const toggleBit = (mask,i) => mask ^ (1<<i);
+const isPowerOfTwo = x => x>0 && (x & (x-1))===0;
+function popcount(x){
+  if(!Number.isInteger(x)||x<0||x>0x7fffffff)throw new RangeError();
+  let count=0;
+  while(x!==0){x &= x-1;count++;}
+  return count;
+}
+@@ 7.14 py
+def has_bit(mask,i): return (mask & (1<<i)) != 0
+def set_bit(mask,i): return mask | (1<<i)
+def clear_bit(mask,i): return mask & ~(1<<i)
+def toggle_bit(mask,i): return mask ^ (1<<i)
+def is_power_of_two(x): return x>0 and (x & (x-1))==0
+def popcount(x):
+    if x<0:
+        raise ValueError("Nonnegative mask required")
+    count=0
+    while x:
+        x &= x-1
+        count+=1
+    return count
+@@ 7.14 java
+static boolean hasBit(int mask,int i){return (mask & (1<<i))!=0;}
+static int setBit(int mask,int i){return mask | (1<<i);}
+static int clearBit(int mask,int i){return mask & ~(1<<i);}
+static int toggleBit(int mask,int i){return mask ^ (1<<i);}
+static boolean isPowerOfTwo(int x){return x>0 && (x & (x-1))==0;}
+static int popcount(int x){
+    if(x<0)throw new IllegalArgumentException();
+    int count=0;
+    while(x!=0){x &= x-1;count++;}
+    return count;
+}
+@@ 7.15 js
+function twoSingles(a) {
+  let mixed=0;
+  for(const x of a)mixed ^= x;
+  const bit=mixed & -mixed;
+  let u=0,v=0;
+  for(const x of a) {
+    if((x & bit)===0)u ^= x;
+    else v ^= x;
+  }
+  return [u,v];
+}
+@@ 7.15 py
+def two_singles(a):
+    mixed=0
+    for x in a:
+        mixed ^= x
+    bit=mixed & -mixed
+    u=v=0
+    for x in a:
+        if (x & bit)==0:
+            u ^= x
+        else:
+            v ^= x
+    return [u,v]
+@@ 7.15 java
+static int[] twoSingles(int[] a) {
+    int mixed=0;
+    for(int x:a)mixed ^= x;
+    int bit=mixed & -mixed,u=0,v=0;
+    for(int x:a){
+        if((x & bit)==0)u ^= x;
+        else v ^= x;
+    }
+    return new int[]{u,v};
+}
+@@ 7.16 js
+function subsetsByMask(a) {
+  if(a.length>20)throw new RangeError();
+  const out=[];
+  for(let mask=0;mask<(1<<a.length);mask++){
+    const path=[];
+    for(let i=0;i<a.length;i++)if((mask & (1<<i))!==0)path.push(a[i]);
+    out.push(path);
+  }
+  return out;
+}
+function submasks(mask){
+  if(!Number.isInteger(mask)||mask<0||mask>=(1<<20))throw new RangeError();
+  const out=[];
+  for(let s=mask;;s=(s-1)&mask){
+    out.push(s);
+    if(s===0)break;
+  }
+  return out;
+}
+@@ 7.16 py
+def subsets_by_mask(a):
+    if len(a)>20:
+        raise ValueError("Use at most 20 items")
+    out=[]
+    for mask in range(1<<len(a)):
+        out.append([x for i,x in enumerate(a) if mask & (1<<i)])
+    return out
+
+def submasks(mask):
+    if not 0<=mask<(1<<20):
+        raise ValueError("20-bit mask required")
+    out=[]
+    s=mask
+    while True:
+        out.append(s)
+        if s==0:
+            break
+        s=(s-1)&mask
+    return out
+@@ 7.16 java
+// import java.util.*;
+static List<List<Integer>> subsetsByMask(int[] a){
+    if(a.length>20)throw new IllegalArgumentException();
+    List<List<Integer>> out=new ArrayList<>();
+    for(int mask=0;mask<(1<<a.length);mask++){
+        List<Integer> path=new ArrayList<>();
+        for(int i=0;i<a.length;i++)if((mask & (1<<i))!=0)path.add(a[i]);
+        out.add(path);
+    }
+    return out;
+}
+static List<Integer> submasks(int mask){
+    if(mask<0||mask>=(1<<20))throw new IllegalArgumentException();
+    List<Integer> out=new ArrayList<>();
+    for(int s=mask;;s=(s-1)&mask){
+        out.add(s);
+        if(s==0)break;
+    }
+    return out;
+}
+@@ 7.17 js
+function subsetSumMITM(a,target){
+  if(a.length>40)throw new RangeError();
+  function sums(start,end){
+    const out=[0];
+    for(let i=start;i<end;i++){
+      const size=out.length;
+      for(let j=0;j<size;j++)out.push(out[j]+a[i]);
+    }
+    return out;
+  }
+  const m=Math.floor(a.length/2);
+  const left=sums(0,m),right=sums(m,a.length).sort((x,y)=>x-y);
+  for(const x of left){
+    let lo=0,hi=right.length-1;
+    const wanted=target-x;
+    while(lo<=hi){
+      const mid=lo+Math.floor((hi-lo)/2);
+      if(right[mid]===wanted)return true;
+      if(right[mid]<wanted)lo=mid+1;
+      else hi=mid-1;
+    }
+  }
+  return false;
+}
+@@ 7.17 py
+def subset_sum_mitm(a,target):
+    if len(a)>40:
+        raise ValueError("n<=40 required")
+    def sums(start,end):
+        out=[0]
+        for i in range(start,end):
+            size=len(out)
+            for j in range(size):
+                out.append(out[j]+a[i])
+        return out
+    m=len(a)//2
+    left=sums(0,m)
+    right=sorted(sums(m,len(a)))
+    for x in left:
+        lo,hi=0,len(right)-1
+        wanted=target-x
+        while lo<=hi:
+            mid=lo+(hi-lo)//2
+            if right[mid]==wanted:
+                return True
+            if right[mid]<wanted:
+                lo=mid+1
+            else:
+                hi=mid-1
+    return False
+@@ 7.17 java
+// import java.util.*;
+static boolean subsetSumMITM(int[] a,long target){
+    if(a.length>40)throw new IllegalArgumentException();
+    int m=a.length/2;
+    long[] left=halfSums(a,0,m),right=halfSums(a,m,a.length);
+    Arrays.sort(right);
+    for(long x:left)if(Arrays.binarySearch(right,target-x)>=0)return true;
+    return false;
+}
+static long[] halfSums(int[] a,int start,int end){
+    long[] out=new long[1<<(end-start)];
+    int size=1;
+    for(int i=start;i<end;i++){
+        for(int j=0;j<size;j++)out[size+j]=out[j]+a[i];
+        size*=2;
+    }
+    return out;
+}
+@@ 7.18 js
+function countQueensBrute(n){
+  if(!Number.isInteger(n)||n<1||n>15)throw new RangeError();
+  const path=Array(n).fill(0);
+  let count=0;
+  function dfs(row){
+    if(row===n){
+      for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)
+        if(path[i]===path[j]||Math.abs(path[i]-path[j])===j-i)return;
+      count++;
+      return;
+    }
+    for(let c=0;c<n;c++){path[row]=c;dfs(row+1);}
+  }
+  dfs(0);
+  return count;
+}
+@@ 7.18 py
+def count_queens_brute(n):
+    if not 1<=n<=15:
+        raise ValueError("1<=n<=15 required")
+    path=[0]*n
+    def dfs(row):
+        if row==n:
+            for i in range(n):
+                for j in range(i+1,n):
+                    if path[i]==path[j] or abs(path[i]-path[j])==j-i:
+                        return 0
+            return 1
+        count=0
+        for c in range(n):
+            path[row]=c
+            count+=dfs(row+1)
+        return count
+    return dfs(0)
+@@ 7.18 java
+static int countQueensBrute(int n){
+    if(n<1||n>15)throw new IllegalArgumentException();
+    return bruteQueensDfs(new int[n],0);
+}
+static int bruteQueensDfs(int[] path,int row){
+    int n=path.length;
+    if(row==n){
+        for(int i=0;i<n;i++)for(int j=i+1;j<n;j++)
+            if(path[i]==path[j]||Math.abs(path[i]-path[j])==j-i)return 0;
+        return 1;
+    }
+    int count=0;
+    for(int c=0;c<n;c++){path[row]=c;count+=bruteQueensDfs(path,row+1);}
+    return count;
+}
+@@ 7.19 js
+function countQueensSets(n){
+  if(!Number.isInteger(n)||n<1||n>15)throw new RangeError();
+  const cols=Array(n).fill(false),d1=Array(2*n-1).fill(false),d2=Array(2*n-1).fill(false);
+  function dfs(row){
+    if(row===n)return 1;
+    let count=0;
+    for(let c=0;c<n;c++){
+      const x=row-c+n-1,y=row+c;
+      if(cols[c]||d1[x]||d2[y])continue;
+      cols[c]=d1[x]=d2[y]=true;
+      count+=dfs(row+1);
+      cols[c]=d1[x]=d2[y]=false;
+    }
+    return count;
+  }
+  return dfs(0);
+}
+@@ 7.19 py
+def count_queens_sets(n):
+    if not 1<=n<=15:
+        raise ValueError("1<=n<=15 required")
+    cols=[False]*n
+    d1,d2=[False]*(2*n-1),[False]*(2*n-1)
+    def dfs(row):
+        if row==n:
+            return 1
+        count=0
+        for c in range(n):
+            x,y=row-c+n-1,row+c
+            if cols[c] or d1[x] or d2[y]:
+                continue
+            cols[c]=d1[x]=d2[y]=True
+            count+=dfs(row+1)
+            cols[c]=d1[x]=d2[y]=False
+        return count
+    return dfs(0)
+@@ 7.19 java
+static int countQueensSets(int n){
+    if(n<1||n>15)throw new IllegalArgumentException();
+    return queensDfs(0,new boolean[n],new boolean[2*n-1],new boolean[2*n-1]);
+}
+static int queensDfs(int row,boolean[] cols,boolean[] d1,boolean[] d2){
+    int n=cols.length;
+    if(row==n)return 1;
+    int count=0;
+    for(int c=0;c<n;c++){
+        int x=row-c+n-1,y=row+c;
+        if(cols[c]||d1[x]||d2[y])continue;
+        cols[c]=d1[x]=d2[y]=true;
+        count+=queensDfs(row+1,cols,d1,d2);
+        cols[c]=d1[x]=d2[y]=false;
+    }
+    return count;
+}
+@@ 7.20 js
+function countNQueens(n){
+  if(!Number.isInteger(n)||n<1||n>15)throw new RangeError();
+  const full=(1<<n)-1;
+  function dfs(cols,d1,d2){
+    if(cols===full)return 1;
+    let available=full & ~(cols|d1|d2),count=0;
+    while(available){
+      const bit=available & -available;
+      available ^= bit;
+      count+=dfs(cols|bit,((d1|bit)<<1)&full,(d2|bit)>>>1);
+    }
+    return count;
+  }
+  return dfs(0,0,0);
+}
+@@ 7.20 py
+def count_n_queens(n):
+    if not 1<=n<=15:
+        raise ValueError("1<=n<=15 required")
+    full=(1<<n)-1
+    def dfs(cols,d1,d2):
+        if cols==full:
+            return 1
+        available=full & ~(cols|d1|d2)
+        count=0
+        while available:
+            bit=available & -available
+            available ^= bit
+            count+=dfs(cols|bit,((d1|bit)<<1)&full,(d2|bit)>>1)
+        return count
+    return dfs(0,0,0)
+@@ 7.20 java
+static int countNQueens(int n){
+    if(n<1||n>15)throw new IllegalArgumentException();
+    return queensMaskDfs(0,0,0,(1<<n)-1);
+}
+static int queensMaskDfs(int cols,int d1,int d2,int full){
+    if(cols==full)return 1;
+    int available=full & ~(cols|d1|d2),count=0;
+    while(available!=0){
+        int bit=available & -available;
+        available ^= bit;
+        count+=queensMaskDfs(cols|bit,((d1|bit)<<1)&full,(d2|bit)>>>1,full);
+    }
+    return count;
+}
+@@ 8.1 js
+class TreeNode {
+  constructor(val, left = null, right = null) {
+    this.val = val;
+    this.left = left;
+    this.right = right;
+  }
+}
+function buildTreeLevel(values) {
+  if (!values.length || values[0] == null) return null;
+  const root = new TreeNode(values[0]), q = [root];
+  let head = 0, i = 1;
+  while (head < q.length && i < values.length) {
+    const node = q[head++];
+    const l = values[i++];
+    if (l != null) {
+      node.left = new TreeNode(l);
+      q.push(node.left);
+    }
+    if (i < values.length) {
+      const r = values[i++];
+      if (r != null) {
+        node.right = new TreeNode(r);
+        q.push(node.right);
+      }
+    }
+  }
+  return root;
+}
+@@ 8.1 py
+from collections import deque
+
+class TreeNode:
+    def __init__(self, val, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+def build_tree_level(values):
+    if not values or values[0] is None:
+        return None
+    root = TreeNode(values[0])
+    q = deque([root])
+    i = 1
+    while q and i < len(values):
+        node = q.popleft()
+        l = values[i]
+        i += 1
+        if l is not None:
+            node.left = TreeNode(l)
+            q.append(node.left)
+        if i < len(values):
+            r = values[i]
+            i += 1
+            if r is not None:
+                node.right = TreeNode(r)
+                q.append(node.right)
+    return root
+@@ 8.1 java
+// import java.util.*;
+static class TreeNode {
+    int val;
+    TreeNode left, right;
+    TreeNode(int val) { this(val, null, null); }
+    TreeNode(int val, TreeNode left, TreeNode right) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+static TreeNode buildTreeLevel(Integer[] values) {
+    if (values.length == 0 || values[0] == null) return null;
+    TreeNode root = new TreeNode(values[0]);
+    Deque<TreeNode> q = new ArrayDeque<>();
+    q.add(root);
+    int i = 1;
+    while (!q.isEmpty() && i < values.length) {
+        TreeNode node = q.removeFirst();
+        Integer l = values[i++];
+        if (l != null) {
+            node.left = new TreeNode(l);
+            q.addLast(node.left);
+        }
+        if (i < values.length) {
+            Integer r = values[i++];
+            if (r != null) {
+                node.right = new TreeNode(r);
+                q.addLast(node.right);
+            }
+        }
+    }
+    return root;
+}
+@@ 8.2 js
+function traverse(root, order) {
+  if (!['pre','in','post'].includes(order)) throw new Error("Invalid order");
+  const out = [];
+  function dfs(node) {
+    if (node === null) return;
+    if (order === 'pre') out.push(node.val);
+    dfs(node.left);
+    if (order === 'in') out.push(node.val);
+    dfs(node.right);
+    if (order === 'post') out.push(node.val);
+  }
+  dfs(root);
+  return out;
+}
+@@ 8.2 py
+def traverse(root, order):
+    if order not in ('pre','in','post'):
+        raise ValueError("Invalid order")
+    out = []
+    def dfs(node):
+        if node is None:
+            return
+        if order == 'pre':
+            out.append(node.val)
+        dfs(node.left)
+        if order == 'in':
+            out.append(node.val)
+        dfs(node.right)
+        if order == 'post':
+            out.append(node.val)
+    dfs(root)
+    return out
+@@ 8.2 java
+// import java.util.*;
+static List<Integer> traverse(TreeNode root, String order) {
+    if (!List.of("pre","in","post").contains(order)) throw new IllegalArgumentException();
+    List<Integer> out = new ArrayList<>();
+    traverseDfs(root, order, out);
+    return out;
+}
+static void traverseDfs(TreeNode node, String order, List<Integer> out) {
+    if (node == null) return;
+    if (order.equals("pre")) out.add(node.val);
+    traverseDfs(node.left, order, out);
+    if (order.equals("in")) out.add(node.val);
+    traverseDfs(node.right, order, out);
+    if (order.equals("post")) out.add(node.val);
+}
+@@ 8.3 js
+function preorderIter(root) {
+  if (root === null) return [];
+  const stack=[root], out=[];
+  while (stack.length) {
+    const node=stack.pop();
+    out.push(node.val);
+    if (node.right) stack.push(node.right);
+    if (node.left) stack.push(node.left);
+  }
+  return out;
+}
+function inorderIter(root) {
+  const stack=[],out=[];
+  let cur=root;
+  while (cur || stack.length) {
+    while (cur) {stack.push(cur);cur=cur.left;}
+    const node=stack.pop();
+    out.push(node.val);
+    cur=node.right;
+  }
+  return out;
+}
+function postorderIter(root) {
+  if (root === null) return [];
+  const stack=[[root,false]],out=[];
+  while (stack.length) {
+    const [node,visited]=stack.pop();
+    if (visited) out.push(node.val);
+    else {
+      stack.push([node,true]);
+      if (node.right) stack.push([node.right,false]);
+      if (node.left) stack.push([node.left,false]);
+    }
+  }
+  return out;
+}
+@@ 8.3 py
+def preorder_iter(root):
+    if root is None:
+        return []
+    stack,out=[root],[]
+    while stack:
+        node=stack.pop()
+        out.append(node.val)
+        if node.right is not None:
+            stack.append(node.right)
+        if node.left is not None:
+            stack.append(node.left)
+    return out
+
+def inorder_iter(root):
+    stack,out=[],[]
+    cur=root
+    while cur is not None or stack:
+        while cur is not None:
+            stack.append(cur)
+            cur=cur.left
+        node=stack.pop()
+        out.append(node.val)
+        cur=node.right
+    return out
+
+def postorder_iter(root):
+    if root is None:
+        return []
+    stack,out=[(root,False)],[]
+    while stack:
+        node,visited=stack.pop()
+        if visited:
+            out.append(node.val)
+        else:
+            stack.append((node,True))
+            if node.right is not None:
+                stack.append((node.right,False))
+            if node.left is not None:
+                stack.append((node.left,False))
+    return out
+@@ 8.3 java
+// import java.util.*;
+static List<Integer> preorderIter(TreeNode root) {
+    List<Integer> out=new ArrayList<>();
+    if(root==null)return out;
+    Deque<TreeNode> stack=new ArrayDeque<>();
+    stack.push(root);
+    while(!stack.isEmpty()){
+        TreeNode node=stack.pop();
+        out.add(node.val);
+        if(node.right!=null)stack.push(node.right);
+        if(node.left!=null)stack.push(node.left);
+    }
+    return out;
+}
+static List<Integer> inorderIter(TreeNode root) {
+    List<Integer> out=new ArrayList<>();
+    Deque<TreeNode> stack=new ArrayDeque<>();
+    TreeNode cur=root;
+    while(cur!=null||!stack.isEmpty()){
+        while(cur!=null){stack.push(cur);cur=cur.left;}
+        TreeNode node=stack.pop();
+        out.add(node.val);
+        cur=node.right;
+    }
+    return out;
+}
+static class Frame {
+    TreeNode node;boolean visited;
+    Frame(TreeNode node,boolean visited){this.node=node;this.visited=visited;}
+}
+static List<Integer> postorderIter(TreeNode root){
+    List<Integer> out=new ArrayList<>();
+    if(root==null)return out;
+    Deque<Frame> stack=new ArrayDeque<>();
+    stack.push(new Frame(root,false));
+    while(!stack.isEmpty()){
+        Frame f=stack.pop();TreeNode node=f.node;
+        if(f.visited)out.add(node.val);
+        else {
+            stack.push(new Frame(node,true));
+            if(node.right!=null)stack.push(new Frame(node.right,false));
+            if(node.left!=null)stack.push(new Frame(node.left,false));
+        }
+    }
+    return out;
+}
+@@ 8.4 js
+function levelOrder(root) {
+  if(root===null)return [];
+  // Indexed queue avoids Array.shift; retains O(n) entries.
+  const q=[root],out=[];
+  let head=0;
+  while(head<q.length){
+    const size=q.length-head,level=[];
+    for(let i=0;i<size;i++){
+      const node=q[head++];
+      level.push(node.val);
+      if(node.left)q.push(node.left);
+      if(node.right)q.push(node.right);
+    }
+    out.push(level);
+  }
+  return out;
+}
+function rightSideView(root){
+  return levelOrder(root).map(level=>level[level.length-1]);
+}
+@@ 8.4 py
+from collections import deque
+def level_order(root):
+    if root is None:
+        return []
+    q,out=deque([root]),[]
+    while q:
+        size=len(q)
+        level=[]
+        for _ in range(size):
+            node=q.popleft()
+            level.append(node.val)
+            if node.left is not None:
+                q.append(node.left)
+            if node.right is not None:
+                q.append(node.right)
+        out.append(level)
+    return out
+
+def right_side_view(root):
+    return [level[-1] for level in level_order(root)]
+@@ 8.4 java
+// import java.util.*;
+static List<List<Integer>> levelOrder(TreeNode root){
+    List<List<Integer>> out=new ArrayList<>();
+    if(root==null)return out;
+    Deque<TreeNode> q=new ArrayDeque<>();
+    q.addLast(root);
+    while(!q.isEmpty()){
+        int size=q.size();
+        List<Integer> level=new ArrayList<>();
+        for(int i=0;i<size;i++){
+            TreeNode node=q.removeFirst();
+            level.add(node.val);
+            if(node.left!=null)q.addLast(node.left);
+            if(node.right!=null)q.addLast(node.right);
+        }
+        out.add(level);
+    }
+    return out;
+}
+static List<Integer> rightSideView(TreeNode root){
+    List<Integer> out=new ArrayList<>();
+    for(List<Integer> level:levelOrder(root))out.add(level.get(level.size()-1));
+    return out;
+}
+@@ 8.5 js
+function maxDepth(root){
+  if(!root)return 0;
+  return 1+Math.max(maxDepth(root.left),maxDepth(root.right));
+}
+function countNodes(root){
+  return root===null?0:1+countNodes(root.left)+countNodes(root.right);
+}
+function isBalanced(root){
+  function height(node){
+    if(!node)return 0;
+    const l=height(node.left);
+    if(l<0)return -1;
+    const r=height(node.right);
+    if(r<0||Math.abs(l-r)>1)return -1;
+    return 1+Math.max(l,r);
+  }
+  return height(root)>=0;
+}
+@@ 8.5 py
+def max_depth(root):
+    if root is None:
+        return 0
+    return 1+max(max_depth(root.left),max_depth(root.right))
+
+def count_nodes(root):
+    return 0 if root is None else 1+count_nodes(root.left)+count_nodes(root.right)
+
+def is_balanced(root):
+    def height(node):
+        if node is None:
+            return 0
+        l=height(node.left)
+        if l<0:
+            return -1
+        r=height(node.right)
+        if r<0 or abs(l-r)>1:
+            return -1
+        return 1+max(l,r)
+    return height(root)>=0
+@@ 8.5 java
+static int maxDepth(TreeNode root){
+    if(root==null)return 0;
+    return 1+Math.max(maxDepth(root.left),maxDepth(root.right));
+}
+static int countNodes(TreeNode root){
+    return root==null?0:1+countNodes(root.left)+countNodes(root.right);
+}
+static boolean isBalanced(TreeNode root){return balancedHeight(root)>=0;}
+static int balancedHeight(TreeNode node){
+    if(node==null)return 0;
+    int l=balancedHeight(node.left);
+    if(l<0)return -1;
+    int r=balancedHeight(node.right);
+    if(r<0||Math.abs(l-r)>1)return -1;
+    return 1+Math.max(l,r);
+}
+@@ 8.6 js
+function hasPathSum(root,target){
+  if(!root)return false;
+  const remaining=target-root.val;
+  if(!root.left&&!root.right)return remaining===0;
+  return hasPathSum(root.left,remaining)||hasPathSum(root.right,remaining);
+}
+function pathSum(root,target){
+  const path=[],out=[];
+  function dfs(node,remaining){
+    if(!node)return;
+    path.push(node.val);
+    remaining-=node.val;
+    if(!node.left&&!node.right&&remaining===0)out.push([...path]);
+    else {dfs(node.left,remaining);dfs(node.right,remaining);}
+    path.pop();
+  }
+  dfs(root,target);
+  return out;
+}
+@@ 8.6 py
+def has_path_sum(root,target):
+    if root is None:
+        return False
+    remaining=target-root.val
+    if root.left is None and root.right is None:
+        return remaining==0
+    return has_path_sum(root.left,remaining) or has_path_sum(root.right,remaining)
+
+def path_sum(root,target):
+    path,out=[],[]
+    def dfs(node,remaining):
+        if node is None:
+            return
+        path.append(node.val)
+        remaining-=node.val
+        if node.left is None and node.right is None and remaining==0:
+            out.append(path.copy())
+        else:
+            dfs(node.left,remaining)
+            dfs(node.right,remaining)
+        path.pop()
+    dfs(root,target)
+    return out
+@@ 8.6 java
+// import java.util.*;
+static boolean hasPathSum(TreeNode root,long target){
+    if(root==null)return false;
+    long remaining=target-root.val;
+    if(root.left==null&&root.right==null)return remaining==0;
+    return hasPathSum(root.left,remaining)||hasPathSum(root.right,remaining);
+}
+static List<List<Integer>> pathSum(TreeNode root,long target){
+    List<List<Integer>> out=new ArrayList<>();
+    pathDfs(root,target,new ArrayList<>(),out);
+    return out;
+}
+static void pathDfs(TreeNode node,long remaining,List<Integer> path,List<List<Integer>> out){
+    if(node==null)return;
+    path.add(node.val);remaining-=node.val;
+    if(node.left==null&&node.right==null&&remaining==0)out.add(new ArrayList<>(path));
+    else {pathDfs(node.left,remaining,path,out);pathDfs(node.right,remaining,path,out);}
+    path.remove(path.size()-1);
+}
+@@ 8.7 js
+function countDownwardPaths(root,target){
+  const freq=new Map([[0,1]]);
+  function dfs(node,prefix){
+    if(!node)return 0;
+    prefix+=node.val;
+    let count=freq.get(prefix-target)??0;
+    freq.set(prefix,(freq.get(prefix)??0)+1);
+    count+=dfs(node.left,prefix)+dfs(node.right,prefix);
+    const left=freq.get(prefix)-1;
+    if(left===0)freq.delete(prefix);else freq.set(prefix,left);
+    return count;
+  }
+  return dfs(root,0);
+}
+@@ 8.7 py
+def count_downward_paths(root,target):
+    freq={0:1}
+    def dfs(node,prefix):
+        if node is None:
+            return 0
+        prefix+=node.val
+        count=freq.get(prefix-target,0)
+        freq[prefix]=freq.get(prefix,0)+1
+        count+=dfs(node.left,prefix)+dfs(node.right,prefix)
+        freq[prefix]-=1
+        if freq[prefix]==0:
+            del freq[prefix]
+        return count
+    return dfs(root,0)
+@@ 8.7 java
+// import java.util.*;
+static long countDownwardPaths(TreeNode root,long target){
+    Map<Long,Integer> freq=new HashMap<>();
+    freq.put(0L,1);
+    return prefixDfs(root,target,0L,freq);
+}
+static long prefixDfs(TreeNode node,long target,long prefix,Map<Long,Integer> freq){
+    if(node==null)return 0;
+    prefix+=node.val;
+    long count=freq.getOrDefault(prefix-target,0);
+    freq.merge(prefix,1,Integer::sum);
+    count+=prefixDfs(node.left,target,prefix,freq)+prefixDfs(node.right,target,prefix,freq);
+    int left=freq.get(prefix)-1;
+    if(left==0)freq.remove(prefix);else freq.put(prefix,left);
+    return count;
+}
+@@ 8.8 js
+function sameTree(a,b){
+  if(!a||!b)return a===b;
+  return a.val===b.val&&sameTree(a.left,b.left)&&sameTree(a.right,b.right);
+}
+function isSymmetric(root){
+  function mirror(a,b){
+    if(!a||!b)return a===b;
+    return a.val===b.val&&mirror(a.left,b.right)&&mirror(a.right,b.left);
+  }
+  return root===null||mirror(root.left,root.right);
+}
+function invertTree(root){
+  if(!root)return null;
+  const l=invertTree(root.left),r=invertTree(root.right);
+  root.left=r;root.right=l;
+  return root;
+}
+@@ 8.8 py
+def same_tree(a,b):
+    if a is None or b is None:
+        return a is b
+    return a.val==b.val and same_tree(a.left,b.left) and same_tree(a.right,b.right)
+
+def is_symmetric(root):
+    def mirror(a,b):
+        if a is None or b is None:
+            return a is b
+        return a.val==b.val and mirror(a.left,b.right) and mirror(a.right,b.left)
+    return root is None or mirror(root.left,root.right)
+
+def invert_tree(root):
+    if root is None:
+        return None
+    l,r=invert_tree(root.left),invert_tree(root.right)
+    root.left,root.right=r,l
+    return root
+@@ 8.8 java
+static boolean sameTree(TreeNode a,TreeNode b){
+    if(a==null||b==null)return a==b;
+    return a.val==b.val&&sameTree(a.left,b.left)&&sameTree(a.right,b.right);
+}
+static boolean isSymmetric(TreeNode root){
+    return root==null||mirror(root.left,root.right);
+}
+static boolean mirror(TreeNode a,TreeNode b){
+    if(a==null||b==null)return a==b;
+    return a.val==b.val&&mirror(a.left,b.right)&&mirror(a.right,b.left);
+}
+static TreeNode invertTree(TreeNode root){
+    if(root==null)return null;
+    TreeNode l=invertTree(root.left),r=invertTree(root.right);
+    root.left=r;root.right=l;
+    return root;
+}
+@@ 8.9 js
+function lowestCommonAncestor(root,p,q){
+  if(root===null||root===p||root===q)return root;
+  const l=lowestCommonAncestor(root.left,p,q),r=lowestCommonAncestor(root.right,p,q);
+  if(l&&r)return root;
+  return l??r;
+}
+@@ 8.9 py
+def lowest_common_ancestor(root,p,q):
+    if root is None or root is p or root is q:
+        return root
+    l=lowest_common_ancestor(root.left,p,q)
+    r=lowest_common_ancestor(root.right,p,q)
+    if l is not None and r is not None:
+        return root
+    return l if l is not None else r
+@@ 8.9 java
+static TreeNode lowestCommonAncestor(TreeNode root,TreeNode p,TreeNode q){
+    if(root==null||root==p||root==q)return root;
+    TreeNode l=lowestCommonAncestor(root.left,p,q),r=lowestCommonAncestor(root.right,p,q);
+    if(l!=null&&r!=null)return root;
+    return l!=null?l:r;
+}
+@@ 8.10 js
+function searchBST(root,key){
+  let cur=root;
+  while(cur){
+    if(cur.val===key)return cur;
+    cur=key<cur.val?cur.left:cur.right;
+  }
+  return null;
+}
+function insertBST(root,key){
+  if(!root)return new TreeNode(key);
+  if(key<root.val)root.left=insertBST(root.left,key);
+  else if(key>root.val)root.right=insertBST(root.right,key);
+  return root;
+}
+function deleteBST(root,key){
+  if(!root)return null;
+  if(key<root.val)root.left=deleteBST(root.left,key);
+  else if(key>root.val)root.right=deleteBST(root.right,key);
+  else {
+    if(!root.left)return root.right;
+    if(!root.right)return root.left;
+    let successor=root.right;
+    while(successor.left)successor=successor.left;
+    root.val=successor.val;
+    root.right=deleteBST(root.right,successor.val);
+  }
+  return root;
+}
+@@ 8.10 py
+def search_bst(root,key):
+    cur=root
+    while cur is not None:
+        if cur.val==key:
+            return cur
+        cur=cur.left if key<cur.val else cur.right
+    return None
+
+def insert_bst(root,key):
+    if root is None:
+        return TreeNode(key)
+    if key<root.val:
+        root.left=insert_bst(root.left,key)
+    elif key>root.val:
+        root.right=insert_bst(root.right,key)
+    return root
+
+def delete_bst(root,key):
+    if root is None:
+        return None
+    if key<root.val:
+        root.left=delete_bst(root.left,key)
+    elif key>root.val:
+        root.right=delete_bst(root.right,key)
+    else:
+        if root.left is None:
+            return root.right
+        if root.right is None:
+            return root.left
+        successor=root.right
+        while successor.left is not None:
+            successor=successor.left
+        root.val=successor.val
+        root.right=delete_bst(root.right,successor.val)
+    return root
+@@ 8.10 java
+static TreeNode searchBST(TreeNode root,int key){
+    TreeNode cur=root;
+    while(cur!=null){
+        if(cur.val==key)return cur;
+        cur=key<cur.val?cur.left:cur.right;
+    }
+    return null;
+}
+static TreeNode insertBST(TreeNode root,int key){
+    if(root==null)return new TreeNode(key);
+    if(key<root.val)root.left=insertBST(root.left,key);
+    else if(key>root.val)root.right=insertBST(root.right,key);
+    return root;
+}
+static TreeNode deleteBST(TreeNode root,int key){
+    if(root==null)return null;
+    if(key<root.val)root.left=deleteBST(root.left,key);
+    else if(key>root.val)root.right=deleteBST(root.right,key);
+    else {
+        if(root.left==null)return root.right;
+        if(root.right==null)return root.left;
+        TreeNode successor=root.right;
+        while(successor.left!=null)successor=successor.left;
+        root.val=successor.val;
+        root.right=deleteBST(root.right,successor.val);
+    }
+    return root;
+}
+@@ 8.11 js
+function validateBST(root){
+  function valid(node,lo,hi){
+    if(!node)return true;
+    if((lo!==null&&node.val<=lo)||(hi!==null&&node.val>=hi))return false;
+    return valid(node.left,lo,node.val)&&valid(node.right,node.val,hi);
+  }
+  return valid(root,null,null);
+}
+@@ 8.11 py
+def validate_bst(root):
+    def valid(node,lo,hi):
+        if node is None:
+            return True
+        if (lo is not None and node.val<=lo) or (hi is not None and node.val>=hi):
+            return False
+        return valid(node.left,lo,node.val) and valid(node.right,node.val,hi)
+    return valid(root,None,None)
+@@ 8.11 java
+static boolean validateBST(TreeNode root){
+    return validBST(root,null,null);
+}
+static boolean validBST(TreeNode node,Integer lo,Integer hi){
+    if(node==null)return true;
+    if((lo!=null&&node.val<=lo)||(hi!=null&&node.val>=hi))return false;
+    return validBST(node.left,lo,node.val)&&validBST(node.right,node.val,hi);
+}
+@@ 8.12 js
+function kthSmallest(root,k){
+  if(!Number.isInteger(k)||k<=0)throw new RangeError();
+  const stack=[];
+  let cur=root;
+  while(cur||stack.length){
+    while(cur){stack.push(cur);cur=cur.left;}
+    const node=stack.pop();
+    if(--k===0)return node.val;
+    cur=node.right;
+  }
+  throw new RangeError("k exceeds size");
+}
+@@ 8.12 py
+def kth_smallest(root,k):
+    if k<=0:
+        raise ValueError("Positive k required")
+    stack=[]
+    cur=root
+    while cur is not None or stack:
+        while cur is not None:
+            stack.append(cur)
+            cur=cur.left
+        node=stack.pop()
+        k-=1
+        if k==0:
+            return node.val
+        cur=node.right
+    raise IndexError("k exceeds size")
+@@ 8.12 java
+// import java.util.*;
+static int kthSmallest(TreeNode root,int k){
+    if(k<=0)throw new IllegalArgumentException();
+    Deque<TreeNode> stack=new ArrayDeque<>();
+    TreeNode cur=root;
+    while(cur!=null||!stack.isEmpty()){
+        while(cur!=null){stack.push(cur);cur=cur.left;}
+        TreeNode node=stack.pop();
+        if(--k==0)return node.val;
+        cur=node.right;
+    }
+    throw new IllegalArgumentException("k exceeds size");
+}
+@@ 8.13 js
+function lcaBST(root,p,q){
+  let cur=root;
+  while(cur){
+    if(p<cur.val&&q<cur.val)cur=cur.left;
+    else if(p>cur.val&&q>cur.val)cur=cur.right;
+    else return cur;
+  }
+  return null;
+}
+@@ 8.13 py
+def lca_bst(root,p,q):
+    cur=root
+    while cur is not None:
+        if p<cur.val and q<cur.val:
+            cur=cur.left
+        elif p>cur.val and q>cur.val:
+            cur=cur.right
+        else:
+            return cur
+    return None
+@@ 8.13 java
+static TreeNode lcaBST(TreeNode root,int p,int q){
+    TreeNode cur=root;
+    while(cur!=null){
+        if(p<cur.val&&q<cur.val)cur=cur.left;
+        else if(p>cur.val&&q>cur.val)cur=cur.right;
+        else return cur;
+    }
+    return null;
+}
+@@ 8.14 js
+function buildFromPreIn(pre,ino){
+  if(pre.length!==ino.length)throw new Error("Length mismatch");
+  const index=new Map();
+  ino.forEach((v,i)=>{if(index.has(v))throw new Error("Duplicate value");index.set(v,i);});
+  let p=0;
+  function build(l,r){
+    if(l>=r)return null;
+    if(p>=pre.length)throw new Error("Invalid traversals");
+    const value=pre[p++],mid=index.get(value);
+    if(mid===undefined||mid<l||mid>=r)throw new Error("Invalid traversals");
+    return new TreeNode(value,build(l,mid),build(mid+1,r));
+  }
+  const root=build(0,ino.length);
+  if(p!==pre.length)throw new Error("Invalid traversals");
+  return root;
+}
+@@ 8.14 py
+def build_from_pre_in(pre,ino):
+    if len(pre)!=len(ino):
+        raise ValueError("Length mismatch")
+    index={}
+    for i,v in enumerate(ino):
+        if v in index:
+            raise ValueError("Duplicate value")
+        index[v]=i
+    p=0
+    def build(l,r):
+        nonlocal p
+        if l>=r:
+            return None
+        if p>=len(pre):
+            raise ValueError("Invalid traversals")
+        value=pre[p]
+        p+=1
+        mid=index.get(value)
+        if mid is None or not l<=mid<r:
+            raise ValueError("Invalid traversals")
+        return TreeNode(value,build(l,mid),build(mid+1,r))
+    root=build(0,len(ino))
+    if p!=len(pre):
+        raise ValueError("Invalid traversals")
+    return root
+@@ 8.14 java
+// import java.util.*;
+static TreeNode buildFromPreIn(int[] pre,int[] ino){
+    if(pre.length!=ino.length)throw new IllegalArgumentException();
+    Map<Integer,Integer> index=new HashMap<>();
+    for(int i=0;i<ino.length;i++)if(index.put(ino[i],i)!=null)throw new IllegalArgumentException("Duplicate value");
+    int[] p={0};
+    TreeNode root=buildRange(pre,index,p,0,ino.length);
+    if(p[0]!=pre.length)throw new IllegalArgumentException("Invalid traversals");
+    return root;
+}
+static TreeNode buildRange(int[] pre,Map<Integer,Integer> index,int[] p,int l,int r){
+    if(l>=r)return null;
+    if(p[0]>=pre.length)throw new IllegalArgumentException();
+    int value=pre[p[0]++];
+    Integer mid=index.get(value);
+    if(mid==null||mid<l||mid>=r)throw new IllegalArgumentException("Invalid traversals");
+    return new TreeNode(value,buildRange(pre,index,p,l,mid),buildRange(pre,index,p,mid+1,r));
+}
+@@ 8.15 js
+function serialize(root){
+  const tokens=[];
+  function dfs(node){
+    if(!node){tokens.push('#');return;}
+    tokens.push(String(node.val));dfs(node.left);dfs(node.right);
+  }
+  dfs(root);return tokens.join(',');
+}
+function deserialize(data){
+  const tokens=data.split(',');
+  let i=0;
+  function read(){
+    if(i>=tokens.length)throw new Error("Truncated tree");
+    const t=tokens[i++];
+    if(t==='#')return null;
+    if(!/^-?\d+$/.test(t)||!Number.isSafeInteger(Number(t)))throw new Error("Invalid token");
+    const node=new TreeNode(Number(t));
+    node.left=read();node.right=read();
+    return node;
+  }
+  const root=read();
+  if(i!==tokens.length)throw new Error("Extra tokens");
+  return root;
+}
+@@ 8.15 py
+import re
+def serialize(root):
+    tokens=[]
+    def dfs(node):
+        if node is None:
+            tokens.append('#')
+            return
+        tokens.append(str(node.val))
+        dfs(node.left)
+        dfs(node.right)
+    dfs(root)
+    return ','.join(tokens)
+
+def deserialize(data):
+    tokens=data.split(',')
+    i=0
+    def read():
+        nonlocal i
+        if i>=len(tokens):
+            raise ValueError("Truncated tree")
+        t=tokens[i]
+        i+=1
+        if t=='#':
+            return None
+        if re.fullmatch(r'-?[0-9]+',t) is None:
+            raise ValueError("Invalid token")
+        node=TreeNode(int(t))
+        node.left=read()
+        node.right=read()
+        return node
+    root=read()
+    if i!=len(tokens):
+        raise ValueError("Extra tokens")
+    return root
+@@ 8.15 java
+// import java.util.*;
+static String serialize(TreeNode root){
+    List<String> tokens=new ArrayList<>();
+    encode(root,tokens);
+    return String.join(",",tokens);
+}
+static void encode(TreeNode node,List<String> tokens){
+    if(node==null){tokens.add("#");return;}
+    tokens.add(Integer.toString(node.val));encode(node.left,tokens);encode(node.right,tokens);
+}
+static TreeNode deserialize(String data){
+    String[] tokens=data.split(",",-1);
+    int[] i={0};
+    TreeNode root=readNode(tokens,i);
+    if(i[0]!=tokens.length)throw new IllegalArgumentException("Extra tokens");
+    return root;
+}
+static TreeNode readNode(String[] tokens,int[] i){
+    if(i[0]>=tokens.length)throw new IllegalArgumentException("Truncated tree");
+    String t=tokens[i[0]++];
+    if(t.equals("#"))return null;
+    if(!t.matches("-?[0-9]+"))throw new IllegalArgumentException("Invalid token");
+    TreeNode node=new TreeNode(Integer.parseInt(t));
+    node.left=readNode(tokens,i);node.right=readNode(tokens,i);
+    return node;
+}
+@@ 8.16 js
+function maxPathSum(root){
+  if(!root)throw new Error("Nonempty tree required");
+  let best=root.val;
+  function dfs(node){
+    if(!node)return 0;
+    const l=Math.max(0,dfs(node.left)),r=Math.max(0,dfs(node.right));
+    best=Math.max(best,node.val+l+r);
+    return node.val+Math.max(l,r);
+  }
+  dfs(root);return best;
+}
+@@ 8.16 py
+def max_path_sum(root):
+    if root is None:
+        raise ValueError("Nonempty tree required")
+    best=root.val
+    def dfs(node):
+        nonlocal best
+        if node is None:
+            return 0
+        l,r=max(0,dfs(node.left)),max(0,dfs(node.right))
+        best=max(best,node.val+l+r)
+        return node.val+max(l,r)
+    dfs(root)
+    return best
+@@ 8.16 java
+static long maxPathSum(TreeNode root){
+    if(root==null)throw new IllegalArgumentException();
+    long[] best={root.val};
+    maxGain(root,best);
+    return best[0];
+}
+static long maxGain(TreeNode node,long[] best){
+    if(node==null)return 0;
+    long l=Math.max(0,maxGain(node.left,best)),r=Math.max(0,maxGain(node.right,best));
+    best[0]=Math.max(best[0],node.val+l+r);
+    return node.val+Math.max(l,r);
+}
+@@ 8.17 js
+function flatten(root){
+  let prev=null;
+  function dfs(node){
+    if(!node)return;
+    dfs(node.right);
+    dfs(node.left);
+    node.right=prev;
+    node.left=null;
+    prev=node;
+  }
+  dfs(root);
+}
+@@ 8.17 py
+def flatten(root):
+    prev=None
+    def dfs(node):
+        nonlocal prev
+        if node is None:
+            return
+        dfs(node.right)
+        dfs(node.left)
+        node.right=prev
+        node.left=None
+        prev=node
+    dfs(root)
+@@ 8.17 java
+static void flatten(TreeNode root){
+    flattenSuffix(root,new TreeNode[]{null});
+}
+static void flattenSuffix(TreeNode node,TreeNode[] prev){
+    if(node==null)return;
+    flattenSuffix(node.right,prev);
+    flattenSuffix(node.left,prev);
+    node.right=prev[0];
+    node.left=null;
+    prev[0]=node;
+}
+@@ 8.18 js
+function diameterBrute(root){
+  function height(node){
+    return node?1+Math.max(height(node.left),height(node.right)):0;
+  }
+  function dfs(node){
+    if(!node)return 0;
+    return Math.max(height(node.left)+height(node.right),dfs(node.left),dfs(node.right));
+  }
+  return dfs(root);
+}
+@@ 8.18 py
+def diameter_brute(root):
+    def height(node):
+        return 0 if node is None else 1+max(height(node.left),height(node.right))
+    def dfs(node):
+        if node is None:
+            return 0
+        return max(height(node.left)+height(node.right),dfs(node.left),dfs(node.right))
+    return dfs(root)
+@@ 8.18 java
+static int diameterBrute(TreeNode root){
+    if(root==null)return 0;
+    return Math.max(bruteHeight(root.left)+bruteHeight(root.right),
+        Math.max(diameterBrute(root.left),diameterBrute(root.right)));
+}
+static int bruteHeight(TreeNode node){
+    return node==null?0:1+Math.max(bruteHeight(node.left),bruteHeight(node.right));
+}
+@@ 8.19 js
+function diameterMemo(root){
+  const heights=new Map();
+  function height(node){
+    if(!node)return 0;
+    if(heights.has(node))return heights.get(node);
+    const value=1+Math.max(height(node.left),height(node.right));
+    heights.set(node,value);return value;
+  }
+  height(root);
+  let best=0;
+  function scan(node){
+    if(!node)return;
+    best=Math.max(best,(heights.get(node.left)??0)+(heights.get(node.right)??0));
+    scan(node.left);scan(node.right);
+  }
+  scan(root);return best;
+}
+@@ 8.19 py
+def diameter_memo(root):
+    heights={}
+    def height(node):
+        if node is None:
+            return 0
+        if node in heights:
+            return heights[node]
+        heights[node]=1+max(height(node.left),height(node.right))
+        return heights[node]
+    height(root)
+    best=0
+    def scan(node):
+        nonlocal best
+        if node is None:
+            return
+        best=max(best,heights.get(node.left,0)+heights.get(node.right,0))
+        scan(node.left)
+        scan(node.right)
+    scan(root)
+    return best
+@@ 8.19 java
+// import java.util.*;
+static int diameterMemo(TreeNode root){
+    Map<TreeNode,Integer> heights=new IdentityHashMap<>();
+    memoHeight(root,heights);
+    return scanDiameter(root,heights);
+}
+static int memoHeight(TreeNode node,Map<TreeNode,Integer> heights){
+    if(node==null)return 0;
+    if(heights.containsKey(node))return heights.get(node);
+    int h=1+Math.max(memoHeight(node.left,heights),memoHeight(node.right,heights));
+    heights.put(node,h);return h;
+}
+static int scanDiameter(TreeNode node,Map<TreeNode,Integer> heights){
+    if(node==null)return 0;
+    int through=heights.getOrDefault(node.left,0)+heights.getOrDefault(node.right,0);
+    return Math.max(through,Math.max(scanDiameter(node.left,heights),scanDiameter(node.right,heights)));
+}
+@@ 8.20 js
+function diameterOfBinaryTree(root){
+  let best=0;
+  function height(node){
+    if(!node)return 0;
+    const l=height(node.left),r=height(node.right);
+    best=Math.max(best,l+r);
+    return 1+Math.max(l,r);
+  }
+  height(root);
+  return best;
+}
+@@ 8.20 py
+def diameter_of_binary_tree(root):
+    best=0
+    def height(node):
+        nonlocal best
+        if node is None:
+            return 0
+        l,r=height(node.left),height(node.right)
+        best=max(best,l+r)
+        return 1+max(l,r)
+    height(root)
+    return best
+@@ 8.20 java
+static int diameterOfBinaryTree(TreeNode root){
+    int[] best={0};
+    diameterHeight(root,best);
+    return best[0];
+}
+static int diameterHeight(TreeNode node,int[] best){
+    if(node==null)return 0;
+    int l=diameterHeight(node.left,best),r=diameterHeight(node.right,best);
+    best[0]=Math.max(best[0],l+r);
+    return 1+Math.max(l,r);
+}

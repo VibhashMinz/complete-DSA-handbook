@@ -1,0 +1,599 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Recursion: solve a smaller version of the same problem
+Recursion occurs when a function calls itself directly or indirectly. A recursive function must establish a contract, stop at a base case, and make progress toward that base case. Imagine somebody asks you to sum a list. You can say the sum of the first element plus the sum of the rest. The "rest" problem has the same shape but a smaller size. When the list is empty, its sum is zero. Correctness follows by induction: assuming the smaller problem is solved correctly, show how to combine it into the larger one.
+Each call owns a stack frame containing its parameters, local variables, and return continuation. Recursion behaves like an implicit stack. If a function calls itself with unchanged arguments, or its base case is unreachable, it can exhaust stack space. Even a correct recursion with depth 100,000 may be impractical. Do not assume tail-call optimization in Dart, JavaScript, Python or Java.
+A call tree models total work; the deepest root-to-leaf path models peak stack depth. They are not the same. Binary recursion can perform exponentially many calls while using only O(n) live frames. Conversely a single chain of n calls is linear time and linear stack.
+## 1.2 Backtracking: explore choices and undo
+Backtracking is depth-first exploration of a decision tree, typically with a shared mutable state. At each step choose an option, update state, recurse if legal, then undo the choice so the next sibling starts from the same state. The reusable contract is:
+- State describes the candidate solution and its constraints.
+- Choices enumerate valid extensions of the current partial solution.
+- The base condition records a complete solution or returns a result.
+- A feasibility test prunes a branch that cannot contain a needed solution.
+- Undo restores precisely the state before the choice.
+Unlike a greedy algorithm, backtracking may revisit alternatives. Unlike dynamic programming, it doesn't automatically reuse states; if subproblems repeat and only the state matters, memoization may transform exploration into a much smaller search. If the task requires enumerating all results, memoization cannot eliminate the need to output every distinct result.
+## 1.3 Bit manipulation: integer bits as a compact set
+Binary digits represent powers of two. An n-bit mask can encode a subset of n items: bit i is 1 when item i is selected, 0 otherwise. AND intersects masks, OR unions them, XOR toggles differences, NOT complements within a chosen bit width. Bit shifts move positions. This compact representation often replaces a boolean array or hash set in small finite domains.
+Bitwise operations are not universally arbitrary-precision. JavaScript Number bitwise operators coerce to signed 32-bit; Java int is 32-bit and long is 64-bit; Python integers are arbitrary precision with negative values behaving like infinite sign extension; Dart ints have platform-dependent constraints (native versus web). Choose a width deliberately. All chapter enumeration masks use small nonnegative sizes (up to 20 bits, or 15 for N-Queens) so the same logic is safe across these languages. Large masks require BigInt or suitable wider arithmetic.
+## 1.4 Engineering examples: nested UI and configuration
+A Flutter widget tree or an HTML-like component hierarchy can be reasoned about recursively: a parent owns child components which may have children. Operations such as walking a nested configuration, building a path, or recursively validating a JSON-like structure use the same parent/child contract. Actual Flutter rendering and layout involve specialized framework mechanisms; recursive traversal here is a conceptual engineering pattern.
+A constraint solver may choose a configuration option, check compatibility with prior choices, and backtrack when it encounters a conflict. Exhaustive search can be expensive, so production solvers often use better variable ordering, constraints, caching and dedicated algorithms. The interview implementation is a small model for why pruning matters.
+Bit flags may encode compact feature or permission sets. Test with AND, set with OR, clear using AND with complement, and toggle with XOR. A bitmask is not an authorization mechanism by itself: permissions must still be verified in the correct security context. For sparse large sets, use a Set or a bitmap library rather than attempting a machine-word mask.
+# 2. Visual Mental Model
+## 2.1 Call stack and returned values
+@calls7
+Factorial(4) = 4 * factorial(3); factorial(3) = 3 * factorial(2); factorial(2) = 2 * factorial(1); factorial(1) = 1.
+```text
+Expansion                        Unwinding
+fact(4)                          fact(4) returns 24
+  fact(3)                          fact(3) returns 6
+    fact(2)                          fact(2) returns 2
+      fact(1) -> base 1                fact(1) returns 1
+
+Stack during deepest call (top first):
+fact(1): return 1
+fact(2): waiting to multiply by 2
+fact(3): waiting to multiply by 3
+fact(4): waiting to multiply by 4
+```
+Every frame has its own n. The product is constructed on the way back. For a 4-step chain, time O(4), call depth 4; in general O(n) both.
+## 2.2 Decision tree: include or exclude
+@subsets7
+Choose whether to include each element of [1,2].
+```text
+                   []
+            /include 1    \exclude 1
+           [1]              []
+       /inc2  \exc2      /inc2 \exc2
+     [1,2]     [1]       [2]     []
+```
+Four leaves correspond to 2² subsets. With n distinct elements there are 2^n leaves and 2^(n+1)-1 nodes in the complete binary tree. Copy the path at a leaf before returning: if results store the same mutable list, later undo operations would mutate previously recorded answers.
+## 2.3 Choose → explore → undo
+@permutations7
+For permutations of [A,B,C], choose A, then B, then C: record ABC. Undo C, undo B, choose C, choose B: record ACB. Return to root by undoing both choices and then A. Next choose B, explore all remaining choices, etc. The path length increases by one per recursion, while the used flags enforce that each input position is selected at most once.
+| Event | path | used A,B,C |
+|---|---|---|
+| choose A | [A] | T F F |
+| choose B | [A,B] | T T F |
+| choose C | [A,B,C] | T T T |
+| emit and undo C | [A,B] | T T F |
+| undo B | [A] | T F F |
+| choose C | [A,C] | T F T |
+## 2.4 Constraint pruning: N-Queens
+@queens7
+In a 4x4 board, one queen per row. Columns cannot repeat; diagonals are identified by row-col and row+col. After queen at (0,1), (1,0), (1,1), and (1,2) are attacked; only (1,3) is available. Pruning removes these choices before creating deeper descendants. A complete solution [1,3,0,2] describes the column chosen in each row:
+```text
+. Q . .
+. . . Q
+Q . . .
+. . Q .
+```
+The other solution for n=4 is [2,0,3,1]. A visual board is helpful, but the algorithm need not maintain an n×n matrix. Occupied columns and diagonals are sufficient state.
+## 2.5 Bit masks: truth-table mental model
+@bits7
+| A | B | A AND B | A OR B | A XOR B |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 1 |
+| 1 | 0 | 0 | 1 | 1 |
+| 1 | 1 | 1 | 1 | 0 |
+```text
+positions: 3 2 1 0
+mask 10:   1 0 1 0   (8 + 2)
+bit 2:     0 1 0 0
+OR result: 1 1 1 0   (14)
+AND:       0 0 0 0   (bit 2 not present)
+XOR:       1 1 1 0   (toggle bit 2)
+```
+To extract the least significant set bit of a positive bounded mask: mask & -mask. To clear that bit: mask & (mask-1). For mask=101100 binary, these operations produce 000100 and 101000 respectively.
+## 2.6 N-Queens bitmask: available positions
+@mask7
+For a 4-column board, full=1111. At each recursive level columns records used columns; downLeft/downRight represent attacked columns in the current row from earlier queens. available=full & ~(columns | downLeft | downRight). Pick one available bit, remove it from available, and recurse to next row with diagonal masks shifted to describe the next row.
+Bit index 0 is column 0; in displayed binary, column 0 is the rightmost digit. Do not confuse the displayed left/right arrow directions with array column numbering. The shift is the important operation: the two diagonal attack masks move in opposite directions by one column per row.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Keywords and problem shape
+Recursion: nested objects, tree structures, "repeat on remaining", divide and conquer, self-similar shape, reduce input size, return a result from child calls. Backtracking: generate all subsets/permutations/combinations, all valid arrangements, paths, partitions, constrained placement, choose K, no reuse, use each once, search board/maze, return a feasible assignment.
+Bit manipulation: parity, unique element among pairs, power of two, hamming distance, XOR cancellation, set/clear flags, subset masks, bit count, enumerate submasks, small number of boolean choices. Do not apply exponential backtracking merely because the problem uses a set; if n is large and only a single optimum/count is required, look for greedy, DP, graph or mathematical structure.
+## 3.2 Constraint-to-complexity rules
+| Input size / goal | Typical target | Why |
+|---|---|---|
+| n <= 10 | O(n!) may be feasible with pruning | 10! ≈ 3.6 million leaves |
+| n <= 20 | O(2^n) subset search / bitmasks | about 1 million masks |
+| n <= 25 | 2^n may be too high with copying | about 33 million masks |
+| n <= 30-40 | Meet-in-the-middle if appropriate | ~2^(n/2) enumerations |
+| n=10^5 nodes | Avoid depth-n recursion | Stack limits; iterative traversal |
+| n <= 15 constrained queens | Pruned DFS or masks | Explore only available columns |
+| all subsets returned | O(n 2^n) output size | Must materialize each subset |
+| all permutations returned | O(n n!) output size | Cannot beat required output work |
+Counts are rough modeling guidance. Actual runtimes depend on constraints, feasibility checks, per-node cost, memory, language and pruning effectiveness. With repeated elements unique output can be much smaller. For variable-length outputs, bound work by generated states plus the total size of results.
+## 3.3 The pre-coding checklist
+1. What exactly does dfs(state) return or produce?
+2. What does a single call assume is valid? What smaller state does the next call receive?
+3. What is the base case? Does every non-base path move toward it?
+4. Are choices reusable, order-sensitive, distinct by index or by value? What makes duplicate solutions equivalent?
+5. How will I restore state, including marks or constraints, when unwinding? Are results copied?
+6. Can I prune without excluding a legal completion? Does sorting enable safe early break?
+7. Are subproblems repeated, and if so can I memoize by the complete state? What does each mask bit represent?
+# 4. The Complete Concept Map: Basic to Advanced
+## 4.1 Linear recursion and base cases
+Invariant: sumFrom(a,i) returns the exact sum of the suffix starting at i. Valid indices satisfy 0<=i<=length. At the empty suffix return zero. For a nonempty suffix add the first element to the correct result for the shorter suffix.
+```dart
+int sumFrom(List<int> a, int i) {
+  if (i == a.length) return 0;
+  return a[i] + sumFrom(a, i+1);
+}
+```
+O(n) time and O(n) call stack for i=0. Prefer a loop for very large flat arrays. Recursive depth depends on longest path, not how many local variables are declared.
+## 4.2 Divide and conquer: exponentiation by squaring
+Invariant: fastPow(x,n) returns x^n for nonnegative integer exponent. Reuse the half power instead of recursively computing it twice. If n even, result is half*half; if odd, multiply by x once more.
+```dart
+double fastPow(double x, int n) {
+  if (n < 0) throw ArgumentError('Nonnegative exponent required');
+  if (n == 0) return 1;
+  final half = fastPow(x, n~/2);
+  return n.isEven ? half*half : x*half*half;
+}
+```
+O(log(n+1)) multiplications, O(log(n+1)) call stack. For negative exponents, invert base and use absolute exponent with care for zero and fixed-width minimum values. Floating-point overflow/underflow/rounding remains possible. This is also the basis of modular exponentiation, where reducing after multiplication and safe modular multiplication are necessary.
+## 4.3 Divide and conquer: merge sort
+Invariant: sort(a,l,r) sorts half-open [l,r), leaving elements outside unchanged. Recursively sort each half, then merge exactly once into a reusable buffer. Stable ties favor the left half.
+```dart
+void mergeSort(List<int> a) {
+  final temp = List<int>.filled(a.length,0);
+  void sort(int l, int r) {
+    if (r-l <= 1) return;
+    final m = l + (r-l)~/2;
+    sort(l,m);
+    sort(m,r);
+    int i=l, j=m, k=l;
+    while (i<m && j<r) {
+      temp[k++] = a[i]<=a[j] ? a[i++] : a[j++];
+    }
+    while (i<m) temp[k++]=a[i++];
+    while (j<r) temp[k++]=a[j++];
+    for (int p=l;p<r;p++) a[p]=temp[p];
+  }
+  sort(0,a.length);
+}
+```
+Recurrence T(n)=2T(n/2)+O(n), O(n log n) time; O(n) buffer and O(log n) stack. Contrast quicksort: partition around pivot, sort two sides; average O(n log n) with suitable pivots, worst O(n²) and deep stack if highly unbalanced. Quickselect recurses only into the side containing rank k; expected O(n) with randomized pivots. Exact partition templates appear in related chapters; merge sort illustrates guaranteed balanced recursion.
+## 4.4 Overlapping subproblems: memoization
+@memo7
+Naive Fibonacci repeats the same state. fib(5) calls fib(4) and fib(3); fib(4) calls fib(3) again. Memoization records results by n. Invariant: memo entries hold already computed correct results; an uncached state computes from smaller ones. This example assumes nonnegative n within integer precision.
+```dart
+int fibMemo(int n) {
+  if (n < 0) throw ArgumentError('Nonnegative n required');
+  final memo = <int,int>{0:0,1:1};
+  int fib(int k) {
+    if (memo.containsKey(k)) return memo[k]!;
+    final value=fib(k-1)+fib(k-2);
+    memo[k]=value;
+    return value;
+  }
+  return fib(n);
+}
+```
+O(n) time, O(n) memo and call stack. A bottom-up two-variable version uses O(1) auxiliary storage. Memoization is correct only when cached result depends solely on the key; forgetting path-specific visited constraints can yield incorrect results. For large n arithmetic on big integers has more than constant cost.
+## 4.5 Subsets: include/exclude decision tree
+Invariant: path contains the selected subset of indices strictly before i. Each index makes exactly one include/exclude decision. No value reuse; if input distinct, every subset generated once.
+```dart
+List<List<int>> subsets(List<int> a) {
+  final out=<List<int>>[], path=<int>[];
+  void dfs(int i) {
+    if (i==a.length) {
+      out.add(List<int>.from(path));
+      return;
+    }
+    path.add(a[i]);
+    dfs(i+1);
+    path.removeLast();
+    dfs(i+1);
+  }
+  dfs(0);
+  return out;
+}
+```
+O(n 2^n) time and output space because copying all paths dominates traversal; O(n) extra stack/path excluding results. Empty input returns [[]], the single empty subset. Alternative loop-based enumeration records path at every node, then recurses over later indices.
+## 4.6 Unique subsets: duplicate sibling pruning
+Invariant: sorted values, path uses indices in strictly increasing order. At one recursion depth, skip duplicate values after the first available index. At a deeper depth the same value may be used again if another copy exists. Sorting groups duplicate choices adjacent.
+```dart
+List<List<int>> subsetsUnique(List<int> a) {
+  final b=[...a]..sort();
+  final out=<List<int>>[], path=<int>[];
+  void dfs(int start) {
+    out.add(List<int>.from(path));
+    for (int i=start;i<b.length;i++) {
+      if (i>start && b[i]==b[i-1]) continue;
+      path.add(b[i]);
+      dfs(i+1);
+      path.removeLast();
+    }
+  }
+  dfs(0);
+  return out;
+}
+```
+Worst O(n 2^n) time/output, O(n) extra path plus sorted copy (and sort workspace). For [1,2,2], unique subsets include [2,2]; a global filter that skips every duplicate would incorrectly omit it.
+## 4.7 Choose K combinations: bound remaining choices
+Invariant: path has distinct increasing numbers chosen from 1..n. If need=k-path.length, the next start cannot exceed n-need+1, otherwise not enough numbers remain. A combination disregards order; increasing index order gives a canonical representation.
+```dart
+List<List<int>> combine(int n,int k) {
+  if (n<0 || k<0 || k>n) return [];
+  final out=<List<int>>[],path=<int>[];
+  void dfs(int start) {
+    final need=k-path.length;
+    if (need==0) {
+      out.add(List<int>.from(path));
+      return;
+    }
+    for (int x=start;x<=n-need+1;x++) {
+      path.add(x);
+      dfs(x+1);
+      path.removeLast();
+    }
+  }
+  dfs(1);
+  return out;
+}
+```
+Output count C(n,k), copy work O(k*C(n,k)) for k>=1; valid-prefix pruning keeps the visited state count at most O((k+1)*C(n,k)). Extra O(k) stack/path. For k=0 return [[]].
+## 4.8 Combination sum: reusable positive choices
+Invariant: sorted distinct positive candidates; path indices nondecreasing, and remaining equals target minus sum(path). A recursive call with same i allows reuse; i+1 would forbid it. Positive values guarantee progress and sorted order makes early break safe when value>remaining.
+```dart
+List<List<int>> combinationSum(List<int> a,int target) {
+  if (target<0 || a.any((x)=>x<=0)) throw ArgumentError('Positive candidates required');
+  final b=a.toSet().toList()..sort();
+  final out=<List<int>>[],path=<int>[];
+  void dfs(int start,int remaining) {
+    if (remaining==0) {
+      out.add(List<int>.from(path));
+      return;
+    }
+    for (int i=start;i<b.length;i++) {
+      if (b[i]>remaining) break;
+      path.add(b[i]);
+      dfs(i,remaining-b[i]);
+      path.removeLast();
+    }
+  }
+  dfs(0,target);
+  return out;
+}
+```
+Depth bounded by floor(target/minCandidate) for nonempty candidates. Search/output-sensitive exponential worst-case; a loose O(m^(depth+1)) bound for m>=2 plus output copying, not universally O(2^n). If m=1 depth is linear. Zero/negative reusable candidates undermine the termination proof. For Combination Sum II sort and use i+1 with duplicate sibling skip; for a fixed maximum length include that length in state.
+## 4.9 Permutations: used-index array
+Invariant: path contains selected indices each used once; used[i] true iff a[i] currently appears by position in path. For distinct inputs there are n! permutations. Reset both path and flag after recursion.
+```dart
+List<List<int>> permutations(List<int> a) {
+  final used=List<bool>.filled(a.length,false);
+  final path=<int>[],out=<List<int>>[];
+  void dfs() {
+    if (path.length==a.length) {
+      out.add(List<int>.from(path));
+      return;
+    }
+    for (int i=0;i<a.length;i++) {
+      if (used[i]) continue;
+      used[i]=true;
+      path.add(a[i]);
+      dfs();
+      path.removeLast();
+      used[i]=false;
+    }
+  }
+  dfs();
+  return out;
+}
+```
+O(n*n!) time including scanning candidate flags and copying leaves, O(n*n!) output, O(n) extra stack/path/flags. Swapping in-place is an alternative: fix a prefix, swap candidate into current slot, recurse, swap back. Unique values assumed; otherwise repeat-value permutations can occur.
+## 4.10 Unique permutations: canonical choice among duplicates
+Sort first. If same as predecessor and predecessor is not used in current path, skip this candidate. Why? Among equal copies, require earlier indices to be chosen first so the same value permutation cannot result from exchanging identical copies.
+```dart
+List<List<int>> permuteUnique(List<int> a) {
+  final b=[...a]..sort();
+  final used=List<bool>.filled(a.length,false);
+  final out=<List<int>>[],path=<int>[];
+  void dfs() {
+    if (path.length==b.length) {
+      out.add(List<int>.from(path));
+      return;
+    }
+    for (int i=0;i<b.length;i++) {
+      if (used[i] || (i>0 && b[i]==b[i-1] && !used[i-1])) continue;
+      used[i]=true; path.add(b[i]);
+      dfs();
+      path.removeLast(); used[i]=false;
+    }
+  }
+  dfs();
+  return out;
+}
+```
+For frequency counts f1,f2,... number of distinct complete permutations is n!/(f1!*f2!*...). O(n*n!) upper bound plus sorting; actual visited prefixes depend on duplicates. Frequency-map backtracking instead chooses a distinct value with count>0, decrements count, recurses and restores.
+## 4.11 Palindrome partitioning: split into valid pieces
+Invariant: path partitions s[0,start) into palindromes. Every next substring starts at start and ends at a candidate end. Check pairwise characters before appending; recurse on end+1. At start==length path covers whole string.
+```dart
+List<List<String>> palindromePartitions(String s) {
+  final out=<List<String>>[],path=<String>[];
+  bool palindrome(int l,int r) {
+    while (l<r) {
+      if (s[l++]!=s[r--]) return false;
+    }
+    return true;
+  }
+  void dfs(int start) {
+    if (start==s.length) {
+      out.add(List<String>.from(path));
+      return;
+    }
+    for (int end=start;end<s.length;end++) {
+      if (!palindrome(start,end)) continue;
+      path.add(s.substring(start,end+1));
+      dfs(end+1);
+      path.removeLast();
+    }
+  }
+  dfs(0);
+  return out;
+}
+```
+Worst exponential (2^(n-1) partitions for all equal characters), plus palindrome checking and output copying. A safe loose bound O(n²*2^n); precomputing palindromes via DP costs O(n²) time/space and reduces each validity check to O(1). For Unicode, clarify character vs code-unit semantics (Dart/JS/Java index UTF-16, Python code points); assume ASCII for shared examples.
+## 4.12 Grid backtracking: word search
+@word7
+State (r,c,i) means attempt to match word[i] at cell (r,c); cells on current path are marked. Adjacent moves are 4-directional; cannot reuse a cell in the same path. Mark before exploring, unmark even when a child succeeds. In this version board remains unchanged; separate visited matrix used. Empty word returns true.
+```dart
+bool wordExists(List<List<String>> board,String word) {
+  if (word.isEmpty) return true;
+  if (board.isEmpty || board[0].isEmpty) return false;
+  final rows=board.length,cols=board[0].length;
+  final used=List.generate(rows,(_)=>List<bool>.filled(cols,false));
+  bool dfs(int r,int c,int i) {
+    if (r<0||r>=rows||c<0||c>=cols||used[r][c]||board[r][c]!=word[i]) return false;
+    if (i==word.length-1) return true;
+    used[r][c]=true;
+    final found=dfs(r+1,c,i+1)||dfs(r-1,c,i+1)||dfs(r,c+1,i+1)||dfs(r,c-1,i+1);
+    used[r][c]=false;
+    return found;
+  }
+  for (int r=0;r<rows;r++) {
+    for (int c=0;c<cols;c++) {
+      if (dfs(r,c,0)) return true;
+    }
+  }
+  return false;
+}
+```
+Assumes rectangular board of single ASCII characters. O(rows*cols*4^L) loose upper bound (after first move at most three not immediately revisiting predecessor); O(rows*cols) visited plus O(L) stack. Frequency precheck, reverse the word if its last letter is rarer than first, avoid repeated starting positions that cannot match; these can improve practical time. Do not memoize (r,c,i) alone, since the visited cells depend on path.
+## 4.13 Constraint solving: Sudoku pattern
+Use a recursive solver that chooses an empty cell, tests each digit 1..9 against row, column, and 3x3 box masks, chooses a digit, recurses, and restores if unsuccessful. Pick the cell with the fewest possible digits (MRV) to reduce branching; this is a search-order heuristic, not a proof of feasibility. The following core uses the first empty cell, input 9x9 with '.' or '1'..'9', valid initial clues (check separately). Returns true with solution in-place; false with original board restored.
+```dart
+bool solveSudoku(List<List<String>> board) {
+  bool legal(int r,int c,String x) {
+    for (int j=0;j<9;j++) {
+      if (board[r][j]==x || board[j][c]==x) return false;
+      if (board[(r~/3)*3+j~/3][(c~/3)*3+j%3]==x) return false;
+    }
+    return true;
+  }
+  bool dfs() {
+    for (int r=0;r<9;r++) {
+      for (int c=0;c<9;c++) {
+        if (board[r][c]!='.') continue;
+        for (int d=1;d<=9;d++) {
+          final x=d.toString();
+          if (!legal(r,c,x)) continue;
+          board[r][c]=x;
+          if (dfs()) return true;
+          board[r][c]='.';
+        }
+        return false;
+      }
+    }
+    return true;
+  }
+  return dfs();
+}
+```
+Worst exponential O(9^E) times bounded 9x9 checking/scanning, E empty cells. O(E) call stack, no extra board. Faster variants maintain masks for each row/column/box and MRV; initial duplicate clues or invalid symbols must be rejected before using this template.
+## 4.14 Bit operations and power of two
+Invariant: bit i has weight 2^i. Test bit via &; set via |; clear via &~; toggle via ^. For positive integer x, x is power of two iff it has exactly one set bit: x & (x-1) == 0. Explicitly exclude zero. Templates use masks and bit index in safe nonnegative 20-bit domain.
+```dart
+bool hasBit(int mask,int i) => (mask & (1<<i)) != 0;
+int setBit(int mask,int i) => mask | (1<<i);
+int clearBit(int mask,int i) => mask & ~(1<<i);
+int toggleBit(int mask,int i) => mask ^ (1<<i);
+bool isPowerOfTwo(int x) => x>0 && (x & (x-1))==0;
+
+int popcount(int x) {
+  if (x<0) throw ArgumentError('Nonnegative mask required');
+  int count=0;
+  while (x!=0) {
+    x &= x-1;
+    count++;
+  }
+  return count;
+}
+```
+Bit tests/updates O(1) in fixed-width model; popcount O(number of set bits). For arbitrary-precision integers, individual operations scale with word length. Complement must be masked with full=(1<<n)-1 when you need exactly n bits; otherwise sign extension can introduce unwanted high bits.
+## 4.15 XOR cancellation: two unique elements
+XOR is associative and commutative; x^x=0, x^0=x. If exactly two distinct positive numbers occur once and all others occur twice, combined xor is u^v, nonzero. Its lowest set bit divides the numbers into two groups containing separate unique elements. Duplicate values fall in the same group and cancel. Assumes positive integers under 2^30 for portable signed arithmetic.
+```dart
+List<int> twoSingles(List<int> a) {
+  int mixed=0;
+  for (final x in a) mixed ^= x;
+  final bit=mixed & -mixed;
+  int u=0,v=0;
+  for (final x in a) {
+    if ((x & bit)==0) u ^= x;
+    else v ^= x;
+  }
+  return [u,v];
+}
+```
+O(n) time, O(1) extra. For exactly one singleton among pairs just XOR all values. For one singleton among triplicates, count each bit modulo 3 with fixed-width signed handling and reconstruct. Alternative frequency map is easier when multiplicity assumptions are absent.
+## 4.16 Enumerate masks and submasks
+Bitmask enumeration maps integers 0..2^n-1 to all subsets of n distinct indices. For submask enumeration, repeatedly s=(s-1)&mask; this enumerates all nonzero submasks in descending numeric order, followed by zero. Break at zero before subtracting again.
+```dart
+List<List<int>> subsetsByMask(List<int> a) {
+  if (a.length>20) throw ArgumentError('Use at most 20 items');
+  final out=<List<int>>[];
+  for (int mask=0;mask<(1<<a.length);mask++) {
+    final path=<int>[];
+    for (int i=0;i<a.length;i++) {
+      if ((mask & (1<<i))!=0) path.add(a[i]);
+    }
+    out.add(path);
+  }
+  return out;
+}
+
+List<int> submasks(int mask) {
+  if (mask<0 || mask>=(1<<20)) throw ArgumentError('20-bit mask required');
+  final out=<int>[];
+  for (int s=mask;;s=(s-1)&mask) {
+    out.add(s);
+    if (s==0) break;
+  }
+  return out;
+}
+```
+Subsets O(n*2^n) time/output and O(n) temporary path; submasks O(2^popcount(mask)) time/output. Enumerating submasks of all n-bit masks costs O(3^n) total (each bit absent from mask, present only in mask, or present in both). Avoid huge materializations even at n=20 on resource-limited devices. These operations are foundations for bitmask DP later. Require submasks input in nonnegative bounded mask domain.
+## 4.17 Meet-in-the-middle subset sum
+@meet7
+For n near 40, direct 2^n enumeration may be impractical. Split into two halves. Generate all sums in each half, sort one collection, and look for a complementary sum target-x via binary search. Each original subset maps to one left subset and one right subset. This function returns existence; empty subset allowed. Limit n<=40 to keep materialization bounded in this example (even then memory may be considerable).
+```dart
+bool subsetSumMITM(List<int> a,int target) {
+  if (a.length>40) throw ArgumentError('Example supports n<=40');
+  List<int> sums(int start,int end) {
+    final out=<int>[0];
+    for (int i=start;i<end;i++) {
+      final size=out.length;
+      for (int j=0;j<size;j++) out.add(out[j]+a[i]);
+    }
+    return out;
+  }
+  final m=a.length~/2;
+  final left=sums(0,m);
+  final right=sums(m,a.length)..sort();
+  for (final x in left) {
+    int lo=0,hi=right.length-1;
+    final wanted=target-x;
+    while (lo<=hi) {
+      final mid=lo+(hi-lo)~/2;
+      if (right[mid]==wanted) return true;
+      if (right[mid]<wanted) lo=mid+1;
+      else hi=mid-1;
+    }
+  }
+  return false;
+}
+```
+O(n*2^(ceil(n/2))) time including sorting and searches, O(2^(ceil(n/2))) space. Supports negatives unlike a positive-only target pruning rule. If target and values small enough, subset DP may be better. If memory is tight, use another tradeoff.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: N-Queens II
+Count placements of n queens on an n×n board such that exactly one queen is in each row, no two share a column or diagonal. Queens are indistinguishable; every distinct column sequence is one solution. Restrict 1<=n<=15 for these portable examples. n=1 has 1 placement, n=2 and n=3 none, n=4 has 2. The task counts solutions, not output boards, so avoid constructing every board string.
+## 5.2 Brute force: all row-column assignments
+Each row chooses any of n columns, so n^n complete assignments. At a leaf check every pair of rows. Two queens attack if same column or absolute row difference equals absolute column difference. This visits invalid prefixes unnecessarily.
+```dart
+int countQueensBrute(int n) {
+  if (n<1 || n>15) throw ArgumentError('1<=n<=15 required');
+  final path=List<int>.filled(n,0);
+  int count=0;
+  void dfs(int row) {
+    if (row==n) {
+      for (int i=0;i<n;i++) {
+        for (int j=i+1;j<n;j++) {
+          if (path[i]==path[j] || (path[i]-path[j]).abs()==j-i) return;
+        }
+      }
+      count++;
+      return;
+    }
+    for (int c=0;c<n;c++) {
+      path[row]=c;
+      dfs(row+1);
+    }
+  }
+  dfs(0);
+  return count;
+}
+```
+O(n²*n^n) loose worst-case time, O(n) stack/path. Use this only for tiny n; n=8 means 16,777,216 complete assignments before pair checking. Need prune while constructing partial placements.
+## 5.3 Better: maintain column and diagonal occupancy
+Invariant: each row before current has one queen and none attack; booleans encode used columns, row-col+n-1, and row+col. Test in O(1) before adding a queen. Undo all three marks after return. No child is created for an already attacked position.
+```dart
+int countQueensSets(int n) {
+  if (n<1 || n>15) throw ArgumentError('1<=n<=15 required');
+  final cols=List<bool>.filled(n,false);
+  final diag1=List<bool>.filled(2*n-1,false),diag2=List<bool>.filled(2*n-1,false);
+  int dfs(int row) {
+    if (row==n) return 1;
+    int count=0;
+    for (int c=0;c<n;c++) {
+      final d1=row-c+n-1,d2=row+c;
+      if (cols[c]||diag1[d1]||diag2[d2]) continue;
+      cols[c]=diag1[d1]=diag2[d2]=true;
+      count+=dfs(row+1);
+      cols[c]=diag1[d1]=diag2[d2]=false;
+    }
+    return count;
+  }
+  return dfs(0);
+}
+```
+At most permutations of columns, O(n!) partial states upper bound, and scans n columns per internal state; a safe loose time bound is O(n*n!). Extra O(n) masks/path stack. Pruning diagonal-conflicting branches often reduces actual states drastically. Improve constant work by generating only available positions rather than scanning every column.
+## 5.4 Optimized: bitmask backtracking
+@optimal7
+For n=4 full=1111. Row 0 columns=0000, d1=0000,d2=0000 gives available=1111. Choosing bit 0010 places a queen in column 1. Next row columns=0010, d1=0100, d2=0001 gives available=1000 (column 3). Place column 3, then column 0, then column 2, yielding a full placement. The bitmask itself is value state; no mutable boolean arrays to restore.
+```dart
+int countNQueens(int n) {
+  if (n<1 || n>15) throw ArgumentError('1<=n<=15 required');
+  final full=(1<<n)-1;
+  int dfs(int cols,int d1,int d2) {
+    if (cols==full) return 1;
+    int available=full & ~(cols|d1|d2);
+    int count=0;
+    while (available!=0) {
+      final bit=available & -available;
+      available ^= bit;
+      count+=dfs(cols|bit,((d1|bit)<<1)&full,(d2|bit)>>1);
+    }
+    return count;
+  }
+  return dfs(0,0,0);
+}
+```
+Invariant: cols marks already occupied columns; d1 and d2 mark attacked positions in the current row only. Shift after selecting a bit so attacks align with the next row. full clips out-of-board columns. Base cols==full means n rows placed. Every available bit is legal, and each legal choice explored exactly once. Diagonal masks are passed by value, so sibling states are independent.
+Time O(number of legal partial placements), O(n!) safe upper bound in fixed-width model, O(n) stack. This improves the per-state enumeration and practical performance, but does not imply polynomial-time N-Queens counting or prove global optimality. It is the optimized progression among these backtracking implementations.
+## 5.5 Test matrix and interview explanation
+| n | Count |
+|---:|---:|
+| 1 | 1 |
+| 2 | 0 |
+| 3 | 0 |
+| 4 | 2 |
+| 5 | 10 |
+| 6 | 4 |
+| 7 | 40 |
+| 8 | 92 |
+| 9 | 352 |
+| 10 | 724 |
+Test n=1, impossible small boards, and known larger counts. In the interview, first explain the row-by-row contract and pairwise constraints. Then show how occupancy arrays make each test constant time. Finally replace occupancy arrays with masks if the domain fits and all arithmetic assumptions are clear. Do not start with opaque bit tricks without the simpler correctness proof.
+# 6. Common Traps & Edge Cases
+## 6.1 Missing base cases or progress
+If recursive i never changes or reusable candidates include zero, the recursion can fail to terminate. Test empty inputs, n=0 where permitted, target=0, no choices, and constraints that make no solutions. State the valid input contract early.
+## 6.2 Storing references to mutable paths
+out.add(path) stores the same object repeatedly in most languages. Undo then mutates every recorded solution. Copy path only when recording a result (unless using immutable persistent paths). Count or return first solution when that's all required rather than materializing thousands of outputs.
+## 6.3 Forgetting undo or premature return
+Restore path, used flags, board cells, sums and constraints exactly once after each explored branch. For existence checks, restore before returning success if promised read-only input. Sudoku intentionally preserves a successful assignment; identify that different contract.
+## 6.4 Duplicate choices, wrong pruning or incomplete memo keys
+When sorted and choosing combinations, skip duplicates only within sibling depth; unique permutation rules additionally rely on used flags. Break on value>remaining only with sorted positive candidates. Memoizing just (row,col,index) in a word-search board ignores visited cells and can prune legal alternatives. Prove what state determines future outcomes.
+## 6.5 Overflow, bit widths and exponential-size outputs
+Use the appropriate numeric representation for masks and counts; Java shifts mask their shift distance (1<<32 is not a 33rd bit), JS bitwise conversions use signed 32-bit, and Python negative masks never become zero under naive shifts. Clip complements to valid bit widths. Exponentiation and factorial may overflow. Enumerating all permutations has unavoidable output cost; do not promise O(n²) for inherently exponential tasks.
+# 7. Active Practice Ladder
+Use the one-line hints only when stuck. Before coding, draw a decision tree and identify state, choices, base case, prune condition and undo. For bit examples, write the mask width and bit-to-item mapping. Try at least two language implementations for each problem.
+@practice
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 8.

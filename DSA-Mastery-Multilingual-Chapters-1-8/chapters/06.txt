@@ -1,0 +1,584 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Stack: the newest unfinished task comes first
+A stack is a collection with a Last In, First Out (LIFO) contract. Imagine adding plates to a pile: the most recent plate is on top and is the first one removed. The fundamental operations are push (add at top), pop (remove and return top), peek/top (inspect top without removal), and isEmpty. You can implement this contract with a resizable array or a linked chain. The abstraction defines the allowed operations, not a particular memory layout.
+The critical interview insight is that a stack represents unresolved work. When encountering a closing bracket, the most recently unmatched opening bracket must be the next one resolved. When scanning a series of temperatures, a warmer day may resolve several recently encountered days whose next warmer day was not known. A stack preserves the order in which outstanding candidates must be processed.
+Stack push/pop at the end of a geometrically growing dynamic array is usually amortized O(1); a resize occasionally costs O(n). Linked-node stacks have O(1) link changes per push/pop but allocation and locality overhead. Never assume a pop on an empty collection is valid: define whether it throws or returns an explicit optional result.
+## 1.2 Queue: the oldest pending work comes first
+A queue is First In, First Out (FIFO). Enqueue appends to the back; dequeue removes from the front; peek examines the front. A queue is appropriate when fairness, arrival order, or breadth-first processing matters. If processing can produce more tasks, they join the back behind older tasks.
+Removing the first element of an ordinary contiguous array generally shifts all remaining elements. Repeating that operation n times can cost O(n²). A circular buffer avoids shifts by keeping a head index, a tail position (where the next item is inserted), and a size. It wraps indices modulo capacity. An alternative linked queue stores both head and tail.
+A deque (double-ended queue) permits pushing and popping from either end. It is more general than both a stack and queue. In a monotonic deque, those operations maintain an ordering invariant over candidate indices, not simply arrival order.
+## 1.3 Real engineering: navigation, undo and parsing
+In a Flutter application, navigation history behaves conceptually like a stack when pushing a route and returning to the previous route. Real routers also support replacing routes, nested navigators, deep links, and declarative routing, so not every navigation operation is a plain push/pop.
+Undo systems often maintain an undo stack and redo stack. Undo removes the latest command from undo, reverses its effect, and moves it to redo; redo reverses that movement. Executing a fresh command clears redo in the simplest linear history model. The stored entries can be commands or snapshots; copying large state has costs beyond stack operations.
+A parser uses a stack to track unmatched delimiters, nested scopes, or operators awaiting reduction. Language/runtime call stacks similarly store pending function frames; recursive calls are naturally LIFO. Explicit stacks can replace recursion when deep traversal risks exhausting the call stack, but both structures require memory proportional to outstanding work.
+## 1.4 Real engineering: work queues and rolling telemetry
+Backend workers may consume tasks from a FIFO queue; in a distributed broker, retries, partitioning, acknowledgments, priorities, concurrency and delivery guarantees complicate strict global ordering. A queue provides a useful mental model for a single consumer or ordered partition. Bounded queues also expose backpressure when producers outpace consumers.
+A telemetry dashboard showing a maximum request latency across the most recent K samples could maintain a decreasing deque of candidate indices instead of scanning every window. When a newer sample is at least as large as an older one, it dominates that older sample for all future windows that still contain the older sample, and it expires later. The front is the current maximum. This is a specialized online aggregation structure, not a sorted queue.
+# 2. Visual Mental Model
+## 2.1 Stack structure and state
+@stack6
+```text
+bottom                      top
+[ 4 ][ 7 ][ 2 ]  <- pop removes 2
+push(9): [4,7,2,9]
+pop():   [4,7,2]  returns 9
+peek():  returns 2, no mutation
+```
+The top is usually the end of a dynamic array. The top index is size-1; size=0 means there is no top.
+## 2.2 Circular queue: wrap without shifting
+@ring6
+A ring with capacity 4 starts empty. head is the oldest slot; tail is the next insertion slot. The invariant is tail=(head+size)%capacity. If head==tail, the ring may be full or empty, so track size separately.
+| Operation | Slots 0,1,2,3 | head | tail | size |
+|---|---|---:|---:|---:|
+| enqueue A,B,C | A B C _ | 0 | 3 | 3 |
+| dequeue A | _ B C _ | 1 | 3 | 2 |
+| enqueue D | _ B C D | 1 | 0 | 3 |
+| enqueue E | E B C D | 1 | 1 | 4 |
+Logical order is B,C,D,E even though E occupies physical slot 0. Empty slots should release stored references in managed languages so dequeued large objects are not unnecessarily retained.
+## 2.3 Matching brackets: nested unfinished openings
+@brackets6
+Input "{[()]}" pushes { then [ then (. The following three closing symbols pop (, then [, then {, leaving an empty stack. Each closer must match the current top, not simply any opening. Input "([)]" fails at ')': top is '['. Counting opening/closing totals does not detect nesting errors.
+## 2.4 Monotonic stack: next greater candidate
+@next6
+Input [2,1,5,3,4]. Maintain indices of unresolved elements in nonincreasing value order. A new larger value resolves smaller indices from the top.
+| i | value | Pops and resolved answers | Stack indices |
+|---:|---:|---|---|
+| 0 | 2 | none | [0] |
+| 1 | 1 | none | [0,1] |
+| 2 | 5 | 1→2, 0→2 | [2] |
+| 3 | 3 | none | [2,3] |
+| 4 | 4 | 3→4 | [2,4] |
+Unresolved elements have no next strictly greater to the right. Answer indices [2,2,-1,4,-1]. Storing indices lets you derive values, distances, widths and expiration times. Each index is pushed once and popped at most once, despite the nested while loop.
+## 2.5 Monotonic deque: maxima across overlapping windows
+@deque6
+A deque stores indices in increasing chronological order and decreasing value order. For each new right index r, remove expired front indices <= r-k. Remove back indices with value <= a[r], since the new index dominates them (later expiration, no smaller value). Push r; when the first complete window exists, its maximum is the value at the front.
+For a=[1,3,-1,-3,5,3,6,7], k=3:
+| r | Active window (when full) | Candidate indices | Max |
+|---:|---|---|---:|
+| 2 | [1,3,-1] | [1,2] | 3 |
+| 3 | [3,-1,-3] | [1,2,3] | 3 |
+| 4 | [-1,-3,5] | [4] | 5 |
+| 5 | [-3,5,3] | [4,5] | 5 |
+| 6 | [5,3,6] | [6] | 6 |
+| 7 | [3,6,7] | [7] | 7 |
+## 2.6 Histogram: a stack discovers rectangle boundaries
+@hist6
+For heights [2,1,5,6,2,3], a rectangle across consecutive bars has height equal to their minimum and width equal to bar count. When height drops from 6 to 2, index 3 (height 6) cannot extend further right; its area is 6*1. Index 2 (height 5) cannot extend further either; its rectangle includes both indices 2,3, area 5*2=10. The stack then continues with shorter bars.
+```text
+        6
+      5 #
+      # #
+      # #       3
+  2   # # 2     #
+  # 1 # # #     #
+  # # # # #     #
+  0 1 2 3 4     5
+      <--->
+  height 5, width 2, area 10
+```
+The optimal area is 10. The stack captures candidates whose right boundary has not yet been found. A virtual final height 0 flushes positive bars without modifying the array.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Clues and input shape
+Stack signals: nested brackets, matching delimiters, expression evaluation, undo, remove adjacent items, resolve nearest greater/smaller, histogram rectangle, span until previous larger, lexicographically smallest subsequence by discarding prior choices. When the latest unresolved item is the next to resolve, consider a stack.
+Queue signals: process in order of arrival, BFS level order, earliest task, scheduling by time, moving first-in-first-out window. A deque is especially relevant for fixed-window maximum/minimum, variable-length optimization involving prefix sums, or 0-1 BFS (later graph chapter). If both candidate expiration and dominance matter, think monotonic deque.
+A monotone stack does not mean the input is sorted. The maintained candidate heights/values are ordered because dominated or resolved items are popped. The array itself may be arbitrary.
+## 3.2 Constraint-to-complexity rules
+| Input/requirement | Typical approach | Complexity |
+|---|---|---|
+| n <= 10^5 nested symbols | Stack validation | O(n) time, O(n) stack |
+| n <= 10^5 next larger/smaller | Monotonic stack | O(n) time, O(n) stack |
+| n <= 10^5 window size k | Monotonic deque | O(n) time, O(k) candidates |
+| n <= 10^5 histogram | Increasing stack | O(n) time, O(n) stack |
+| n <= 10^5 shortest subarray with negatives | Prefix + increasing deque | O(n) time, O(n) memory |
+| Expensive FIFO via array front deletion | Ring buffer / native deque | O(1) end ops |
+| q arbitrary queue ops with two stacks | Lazy transfer | O(1) amortized per op |
+When n=10^5, O(n²) ~10^10 comparisons is generally prohibitive; O(n) is the natural target for nearest-neighbor and window queries. For a queue of pending graph vertices, total queue operations may be O(V), but graph traversal costs O(V+E). Do not conflate the structure's operation cost with the algorithm's total cost.
+## 3.3 Prove before coding
+1. What does each stored item represent: unresolved index, candidate value, token, or pending task?
+2. Which end is used for insertion and removal? Is order LIFO, FIFO, or both?
+3. What monotonic order is maintained? Strictly increasing, nondecreasing, strictly decreasing or nonincreasing?
+4. When two values are equal, which one should remain? Do you need nearest strictly greater, greater-or-equal, or a chosen tie owner?
+5. What makes it safe to discard a candidate? Is its answer resolved, expired, or dominated for every future query?
+6. How many times can each index enter and leave? This is the amortized proof.
+# 4. The Complete Concept Map: Basic to Advanced
+## 4.1 Stack operations and underflow
+Invariant: last stored item is top, and all earlier items remain ordered. This generic stack exposes push/pop/top/empty. Equivalent generic examples in the other languages follow the same contract. Underflow throws rather than silently returning an ambiguous payload.
+```dart
+class Stack<T> {
+  final List<T> _data = [];
+  bool get isEmpty => _data.isEmpty;
+  int get size => _data.length;
+  void push(T value) => _data.add(value);
+  T pop() {
+    if (isEmpty) throw StateError('Empty stack');
+    return _data.removeLast();
+  }
+  T top() {
+    if (isEmpty) throw StateError('Empty stack');
+    return _data.last;
+  }
+}
+```
+Amortized O(1) push, O(1) pop/top, O(n) storage. Dart List.add/removeLast, JS array.push/pop, Python list.append/pop, or Java ArrayDeque.push/pop implement the stack pattern. Java's legacy Stack class exists, but ArrayDeque is usually the preferable stack implementation when null is not required.
+## 4.2 Bounded circular queue
+Invariant: size in [0,capacity], next insertion slot at (head+size)%capacity. Enqueue is allowed only when size<capacity. Dequeue clears the old slot, advances head, and decrements size. This fixed-capacity example throws overflow/underflow; a production queue may grow or apply backpressure.
+```dart
+class RingQueue {
+  final List<int?> buffer;
+  int head = 0, size = 0;
+  RingQueue(int capacity)
+      : buffer = List<int?>.filled(capacity > 0 ? capacity : 0, null) {
+    if (capacity <= 0) throw ArgumentError('Positive capacity required');
+  }
+  bool get isEmpty => size == 0;
+  void enqueue(int x) {
+    if (size == buffer.length) throw StateError('Queue full');
+    buffer[(head + size) % buffer.length] = x;
+    size++;
+  }
+  int dequeue() {
+    if (isEmpty) throw StateError('Queue empty');
+    final value = buffer[head]!;
+    buffer[head] = null;
+    head = (head + 1) % buffer.length;
+    size--;
+    return value;
+  }
+  int front() {
+    if (isEmpty) throw StateError('Queue empty');
+    return buffer[head]!;
+  }
+}
+```
+O(1) each operation, O(capacity) storage. Native deque choices: Dart ListQueue, Python collections.deque, Java ArrayDeque (no null elements); JavaScript arrays lack a standard constant-time front-removal deque, so use a ring, linked structure, or indexed queue for algorithms that require it.
+## 4.3 Queue via two stacks
+Invariant: outgoing stack holds the oldest available item at top; incoming stack holds newer items in reverse arrival order. Transfer incoming to outgoing ONLY when outgoing is empty. A node is pushed once to incoming, moved once to outgoing, then popped once, so total O(q) operations across q requests even though an individual dequeue can cost O(n).
+```dart
+class TwoStackQueue {
+  final _in = <int>[], _out = <int>[];
+  bool get isEmpty => _in.isEmpty && _out.isEmpty;
+  void enqueue(int x) => _in.add(x);
+  void _prepare() {
+    if (_out.isEmpty) {
+      while (_in.isNotEmpty) {
+        _out.add(_in.removeLast());
+      }
+    }
+    if (_out.isEmpty) throw StateError('Queue empty');
+  }
+  int dequeue() {
+    _prepare();
+    return _out.removeLast();
+  }
+  int front() {
+    _prepare();
+    return _out.last;
+  }
+}
+```
+Enqueue O(1) amortized, dequeue/front O(1) amortized, O(n) storage. Stack using one queue is the dual exercise: enqueue new item, rotate the old size items from front to back, then pop from front. Push O(n), pop/top O(1). Or keep push cheap and rotate at pop. Do not claim both operations become worst-case O(1) in the simple single-queue design.
+## 4.4 Min stack: retain minimum history
+Invariant: each stack entry has both value and minimum over all entries at or below it. Popping restores the previous minimum even for duplicate minimum values. A separate minima stack is also valid if duplicate handling is correct.
+```dart
+class MinStack {
+  final values = <int>[], mins = <int>[];
+  void push(int x) {
+    values.add(x);
+    mins.add(mins.isEmpty || x < mins.last ? x : mins.last);
+  }
+  int pop() {
+    if (values.isEmpty) throw StateError('Empty stack');
+    mins.removeLast();
+    return values.removeLast();
+  }
+  int top() {
+    if (values.isEmpty) throw StateError('Empty stack');
+    return values.last;
+  }
+  int getMin() {
+    if (mins.isEmpty) throw StateError('Empty stack');
+    return mins.last;
+  }
+}
+```
+All methods O(1) amortized, O(n) storage. An encoded-minimum solution using arithmetic can reduce the additional history but risks overflow and is less clear; use paired minima in interviews unless constrained.
+## 4.5 Nested delimiter validation
+Invariant: stack contains precisely the unmatched opening delimiters in encountered order. For a closer, the required matching opener must be the top. At end the stack must be empty. The input here permits brackets only; unexpected symbols are rejected.
+```dart
+bool validBrackets(String s) {
+  final stack = <String>[];
+  const pairs = {')':'(', ']':'[', '}':'{'};
+  for (int i = 0; i < s.length; i++) {
+    final c = s[i];
+    if (c == '(' || c == '[' || c == '{') {
+      stack.add(c);
+    } else {
+      if (!pairs.containsKey(c) || stack.isEmpty ||
+          stack.removeLast() != pairs[c]) return false;
+    }
+  }
+  return stack.isEmpty;
+}
+```
+O(n) time and O(n) worst-case stack. For quoted source code, escaped quotes, comments and string literals require tokenization first; a raw bracket scan would misinterpret brackets inside strings.
+## 4.6 Reverse Polish Notation and infix parsing
+Invariant: the stack contains completed operand/subexpression results. When reading an operator, pop right operand first, then left. Push the result. Subtraction and division are noncommutative; reversing operands is wrong.
+```dart
+int evalRPN(List<String> tokens) {
+  final stack = <int>[];
+  for (final token in tokens) {
+    if (token == '+' || token == '-' || token == '*' || token == '/') {
+      if (stack.length < 2) throw FormatException('Missing operand');
+      final b = stack.removeLast(), a = stack.removeLast();
+      if (token == '+') stack.add(a+b);
+      else if (token == '-') stack.add(a-b);
+      else if (token == '*') stack.add(a*b);
+      else {
+        if (b == 0) throw ArgumentError('Division by zero');
+        stack.add(a ~/ b);
+      }
+    } else {
+      stack.add(int.parse(token));
+    }
+  }
+  if (stack.length != 1) throw FormatException('Invalid expression');
+  return stack.last;
+}
+```
+O(n) time and O(n) space under usual bounded numeric/operand token assumptions. Integer division truncates toward zero in this model; Python // floors, so adjust it, and JS Math.trunc(a/b) is suitable for safe-number integers. Infix expression evaluation uses an operator stack and operand stack: reduce operators of higher precedence (or equal precedence for left-associative operators) before pushing a new operator, use '(' as a barrier, and drain at end. Handle unary signs, exponent associativity and malformed syntax explicitly if the grammar includes them.
+## 4.7 Decode a nested repetition string
+For strings of form k[encoded], stack stores the prefix and repeat count of each unmatched '['. Upon ']', restore the last prefix and append current fragment repeated k times. This assumes valid encoding (letters and nonnegative decimal counts followed by brackets), not full arbitrary grammar.
+```dart
+String decodeString(String s) {
+  final prefixes = <String>[], counts = <int>[];
+  var current = StringBuffer();
+  int count = 0;
+  for (int i = 0; i < s.length; i++) {
+    final c = s[i], code = s.codeUnitAt(i);
+    if (code >= 48 && code <= 57) {
+      count = count * 10 + code - 48;
+    } else if (c == '[') {
+      prefixes.add(current.toString());
+      counts.add(count);
+      current = StringBuffer();
+      count = 0;
+    } else if (c == ']') {
+      final times = counts.removeLast();
+      final part = current.toString();
+      current = StringBuffer(prefixes.removeLast());
+      for (int j = 0; j < times; j++) current.write(part);
+    } else {
+      current.write(c);
+    }
+  }
+  return current.toString();
+}
+```
+Time and space depend on expanded output and intermediate materialization. This implementation can copy nested intermediate strings; do not claim O(input length) independent of decoded size. An output-length budget, safe count parser and nesting limit are essential if untrusted input can request enormous expansions. Interview constraints usually bound decoded length.
+## 4.8 Next greater / next smaller: resolve outstanding indices
+Invariant: unresolved indices in stack are increasing by index and nonincreasing by value for next strictly greater. On each new value pop smaller items; the current index is their first strictly greater because no earlier scanned index resolved them. Keep equal values until something strictly greater arrives.
+```dart
+List<int> nextGreaterIndices(List<int> a) {
+  final out = List<int>.filled(a.length, -1);
+  final stack = <int>[];
+  for (int i = 0; i < a.length; i++) {
+    while (stack.isNotEmpty && a[stack.last] < a[i]) {
+      out[stack.removeLast()] = i;
+    }
+    stack.add(i);
+  }
+  return out;
+}
+
+List<int> dailyTemperatures(List<int> a) {
+  final next = nextGreaterIndices(a);
+  return List.generate(a.length, (i) => next[i] < 0 ? 0 : next[i] - i);
+}
+```
+O(n) time, O(n) stack/result. For next strictly smaller invert comparison. For greater-or-equal use <=, for smaller-or-equal use >=. A right-to-left scan can directly compute the next boundary by popping candidates that are <= current for strict greater, then reading top. For a circular array scan two laps, push indices only on the first lap and use modulo n; ensure empty input skips loop before modulo.
+## 4.9 Previous greater and stock span
+Stock span is the count of consecutive prices ending today that are <= today's price. Stack stores (price, compressed span) entries with strictly decreasing prices. Popping an entry adds its entire prior span because all those days were also <= that entry's price, which is <= current.
+```dart
+class StockSpanner {
+  final prices = <int>[], spans = <int>[];
+  int next(int price) {
+    int span = 1;
+    while (prices.isNotEmpty && prices.last <= price) {
+      prices.removeLast();
+      span += spans.removeLast();
+    }
+    prices.add(price);
+    spans.add(span);
+    return span;
+  }
+}
+```
+O(1) amortized per next, O(n) worst-case for one call, O(n) storage. For sum of subarray minimums use previous strictly smaller on one side and next smaller-or-equal on the other, or the mirrored policy. Each element contributes value * choicesLeft * choicesRight. Asymmetric ties assign each subarray with duplicate minima to exactly one owner; using strict on both sides may double count, non-strict on both may undercount. Use large enough numeric types and any required modulo.
+## 4.10 Greedy monotonic stack: remove K digits
+Invariant: while deletions remain, a larger preceding digit can be removed when a smaller digit arrives, making the earliest affected position smaller. This improves lexicographic order of equal-length digit strings. Once no such inversion can be removed or the budget is exhausted, remove remaining digits from the end. Strip leading zeros only after exactly k deletions.
+```dart
+String removeKDigits(String num, int k) {
+  if (k < 0 || k > num.length) throw ArgumentError('Invalid k');
+  final stack = <int>[];
+  for (final c in num.codeUnits) {
+    while (k > 0 && stack.isNotEmpty && stack.last > c) {
+      stack.removeLast();
+      k--;
+    }
+    stack.add(c);
+  }
+  while (k > 0) {
+    stack.removeLast();
+    k--;
+  }
+  int start = 0;
+  while (start < stack.length && stack[start] == 48) start++;
+  return start == stack.length ? '0' : String.fromCharCodes(stack.skip(start));
+}
+```
+Input is ASCII digits (not signs or decimal separators). O(n) time and O(n) space, since each digit pushes/pops at most once. Avoid deleting equal digits unnecessarily; preserve budget for a meaningful decrease.
+## 4.11 Monotonic deque for sliding window maximum
+Invariant: all stored indices are inside the current window, strictly increasing by time, and their values strictly decrease. Expired indices leave from front; dominated indices leave from back. The front is the largest value among surviving candidates, and every removed dominated item has a later, at-least-as-large substitute in the active window.
+```dart
+import 'dart:collection';
+
+List<int> windowMaximum(List<int> a, int k) {
+  if (k <= 0 || k > a.length) throw ArgumentError('Invalid k');
+  final deque = ListQueue<int>();
+  final out = <int>[];
+  for (int r = 0; r < a.length; r++) {
+    while (deque.isNotEmpty && deque.first <= r-k) {
+      deque.removeFirst();
+    }
+    while (deque.isNotEmpty && a[deque.last] <= a[r]) {
+      deque.removeLast();
+    }
+    deque.addLast(r);
+    if (r >= k-1) out.add(a[deque.first]);
+  }
+  return out;
+}
+```
+O(n) time, O(k) candidate storage, O(n-k+1) output. For window minimum invert the dominance comparison. JS version uses a ring of k indices rather than Array.shift. A heap can also find maxima but lazy expiration can retain stale entries; complexity often O(n log n) worst-case with unbounded stale entries unless deletion/storage is managed.
+## 4.12 Shortest subarray with sum at least K when negatives exist
+@prefix6
+A standard variable sliding window assumes nonnegative values; with negatives expanding may lower sum and shrinking may increase it. Prefix sums P transform a range [i,j) into P[j]-P[i]. Keep a deque of prefix indices ordered by increasing prefix value.
+Invariant: indices increase, prefix values strictly increase. If P[j]-P[front]>=K, its interval is valid; record the length then pop front because future ends yield longer intervals from that same start. While P[j]<=P[back], pop back: the newer start has a smaller/equal prefix and yields at least as much sum with a shorter interval for any later end. Finally append j. Requires nonempty subarray, K positive.
+```dart
+import 'dart:collection';
+
+int shortestSubarray(List<int> a, int k) {
+  if (k <= 0) throw ArgumentError('Positive k required');
+  final n = a.length, p = List<int>.filled(a.length + 1, 0);
+  for (int i = 0; i < n; i++) p[i+1] = p[i] + a[i];
+  final dq = ListQueue<int>();
+  int best = n+1;
+  for (int j = 0; j <= n; j++) {
+    while (dq.isNotEmpty && p[j]-p[dq.first] >= k) {
+      final len = j-dq.removeFirst();
+      if (len < best) best = len;
+    }
+    while (dq.isNotEmpty && p[dq.last] >= p[j]) {
+      dq.removeLast();
+    }
+    dq.addLast(j);
+  }
+  return best == n+1 ? -1 : best;
+}
+```
+O(n) time, O(n) prefix/deque space. Example [2,-1,2], K=3 yields 3; [84,-37,32,40,95], K=167 yields 3 via [32,40,95]. Long prefix sums require wide arithmetic (Java long; JS safe integers).
+## 4.13 Maximal rectangle in a binary matrix
+For each row, maintain heights: number of consecutive 1s ending at that row in each column. A maximal all-ones rectangle ending at the current row corresponds to a histogram rectangle formed by heights. Apply largestRectangleArea from section 5 to each histogram and keep maximum. Assume rectangular matrix of integer 0/1 entries.
+```dart
+int maximalRectangle(List<List<int>> matrix) {
+  if (matrix.isEmpty || matrix[0].isEmpty) return 0;
+  final cols = matrix[0].length;
+  final heights = List<int>.filled(cols, 0);
+  int best = 0;
+  for (final row in matrix) {
+    if (row.length != cols) throw ArgumentError('Rectangular matrix required');
+    for (int c = 0; c < cols; c++) {
+      heights[c] = row[c] == 1 ? heights[c]+1 : 0;
+    }
+    final area = largestRectangleArea(heights);
+    if (area > best) best = area;
+  }
+  return best;
+}
+```
+O(rows*cols) time, O(cols) auxiliary space. Key engineering skill: transform a 2D problem into repeated 1D invariant-maintaining scans, not enumerate every rectangle. For trapped rain water, a decreasing stack can also resolve bounded basins: pop bottom when current is higher, remaining top is left boundary, water depth=min(left,right)-bottom, width=current-left-1. The two-pointer approach from Chapter 3 is another O(n) solution.
+## 4.14 Stack implemented with a single FIFO queue
+A queue only removes the oldest item. To implement a stack, push into the queue, then rotate the old items from front to back so the newest item becomes the front. Invariant: from front to back, queue stores stack entries from top to bottom. This is the push-expensive variant. The bounded ring queue from section 4.2 is used here as a constant-time primitive, so no shifting occurs. Capacity is chosen by caller and overflow throws.
+```dart
+class QueueStack {
+  final RingQueue q;
+  QueueStack(int capacity) : q = RingQueue(capacity);
+  void push(int x) {
+    final oldSize = q.size;
+    q.enqueue(x);
+    for (int i = 0; i < oldSize; i++) q.enqueue(q.dequeue());
+  }
+  int pop() => q.dequeue();
+  int top() => q.front();
+  bool get isEmpty => q.isEmpty;
+}
+```
+O(n) push, O(1) pop/top; O(capacity) storage for this fixed ring. The alternative variant does the rotation during pop, sacrificing pop to keep push cheap.
+## 4.15 Circular next greater
+A circular array wraps after the last index. Scan 2n positions virtually, mapping t to t%n. Push each original index only during the first lap. When a strictly larger value appears, resolve pending smaller indices. An index cannot resolve itself because strict comparison excludes equal values; a valid next greater if it exists appears within one lap.
+```dart
+List<int> circularNextGreater(List<int> a) {
+  final n = a.length, stack = <int>[];
+  final out = List<int>.filled(n,-1);
+  for (int t = 0; t < 2*n; t++) {
+    final i = t%n;
+    while (stack.isNotEmpty && a[stack.last] < a[i]) {
+      out[stack.removeLast()] = a[i];
+    }
+    if (t < n) stack.add(i);
+  }
+  return out;
+}
+```
+O(n) time and O(n) space. Output here is next greater value or -1 when absent (if -1 itself is a valid value, use index or nullable output to distinguish).
+## 4.16 Sum of subarray minimums: assign each interval to one owner
+For each index j, count how many subarrays choose j as their leftmost occurrence of the minimum. Its left boundary is previous smaller-or-equal; its right boundary is next strictly smaller. This policy prevents duplicate minima from sharing ownership. In a nondecreasing stack, a drop pops all strictly larger bars. Compute left choices as j-left and right choices as i-j; multiply by a[j]. Use an explicit final flush, so even negative heights would be handled mathematically. The example assumes nonnegative integers and returns the exact total when representable; common judge variants require modulo 1e9+7.
+```dart
+int sumSubarrayMins(List<int> a) {
+  final stack = <int>[];
+  int total = 0;
+  for (int i = 0; i <= a.length; i++) {
+    while (stack.isNotEmpty && (i == a.length || a[stack.last] > a[i])) {
+      final j = stack.removeLast();
+      final left = stack.isEmpty ? -1 : stack.last;
+      total += a[j] * (j-left) * (i-j);
+    }
+    if (i < a.length) stack.add(i);
+  }
+  return total;
+}
+```
+O(n) time, O(n) space; fixed-width products may overflow if input bounds do not ensure representability. If a modulo is required, reduce factors and accumulator using suitable wide arithmetic. With a=[2,2], leftmost index 0 owns [0] and [0,1], index 1 owns [1]; total 6.
+## 4.17 Trap rain water with a monotonic stack
+Maintain a stack of candidate left boundary indices ordered by nonincreasing height. When current exceeds top, pop bottom. If no left boundary remains, that bottom cannot trap a bounded basin. Otherwise compute the horizontal width between remaining top and current, and water depth above the popped bottom. Multiple pops fill distinct vertical layers, avoiding double count. Heights are nonnegative; each bar has width 1.
+```dart
+int trapRain(List<int> h) {
+  final stack = <int>[];
+  int water = 0;
+  for (int r = 0; r < h.length; r++) {
+    while (stack.isNotEmpty && h[r] > h[stack.last]) {
+      final bottom = stack.removeLast();
+      if (stack.isEmpty) break;
+      final l = stack.last;
+      final boundary = h[l] < h[r] ? h[l] : h[r];
+      water += (r-l-1) * (boundary-h[bottom]);
+    }
+    stack.add(r);
+  }
+  return water;
+}
+```
+O(n) time and O(n) candidate stack. A two-pointer method can solve the same problem in O(1) extra space. Distinguish basin-volume calculation (bounded depth times interior width) from histogram area (bar height times span).
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Largest Rectangle in Histogram
+Given nonnegative bar heights of unit width, find the largest area of an axis-aligned rectangle fully below the histogram. Any interval [l,r] supports height equal to its minimum, area=(r-l+1)*min. We assume empty returns zero, nonnegative input, no special width. Example [2,1,5,6,2,3] yields 10. Edge cases: one bar, zeros, all equal, increasing/decreasing, large area beyond 32-bit int.
+## 5.2 Brute force: enumerate intervals and rescan minimum
+For every start l and end r, scan heights[l..r] to find the minimum. Every possible rectangle is considered, but overlapping intervals repeatedly perform the same work. There are O(n²) intervals and O(n) worst-case work each, so O(n³) time and O(1) extra space.
+```dart
+int histogramBrute(List<int> h) {
+  int best = 0;
+  for (int l = 0; l < h.length; l++) {
+    for (int r = l; r < h.length; r++) {
+      int minHeight = h[l];
+      for (int i = l; i <= r; i++) {
+        if (h[i] < minHeight) minHeight = h[i];
+      }
+      final area = minHeight * (r-l+1);
+      if (area > best) best = area;
+    }
+  }
+  return best;
+}
+```
+For n=10^5 even the number of intervals is too large. First remove the redundant minimum scans.
+## 5.3 Better: reuse the running minimum
+Fix l and advance r. The minimum of [l,r] equals min(previousMin,h[r]). Each new interval costs O(1) rather than rescanning. O(n²) time, O(1) extra space.
+```dart
+int histogramBetter(List<int> h) {
+  int best = 0;
+  for (int l = 0; l < h.length; l++) {
+    int minHeight = h[l];
+    for (int r = l; r < h.length; r++) {
+      if (h[r] < minHeight) minHeight = h[r];
+      final area = minHeight * (r-l+1);
+      if (area > best) best = area;
+    }
+  }
+  return best;
+}
+```
+The bottleneck is still enumerating all intervals. Instead consider a rectangle with a chosen limiting bar: extend as far left/right as allowed by smaller bars. Determine each relevant limiting boundary only once.
+## 5.4 Optimal: increasing stack discovers right boundaries
+@optimal6
+Process bar indices left to right. Keep a nondecreasing height stack (equal heights retained). When current height is strictly smaller than top, pop top j; current index i is first strictly smaller to its right. After the pop, remaining top is a left boundary (may be equal), or -1 if none. Width=i-left-1. With equal heights, some popped candidates may get narrower width because an equal-height bar remains on stack; the leftmost equal candidate will eventually receive the full span. This tie convention is correct for maximum area.
+| i | Height | Pop | Left boundary | Width | Area | Best |
+|---:|---:|---|---:|---:|---:|---:|
+| 1 | 1 | index 0 (2) | -1 | 1 | 2 | 2 |
+| 4 | 2 | index 3 (6) | 2 | 1 | 6 | 6 |
+| 4 | 2 | index 2 (5) | 1 | 2 | 10 | 10 |
+| 6 | virtual 0 | index 5 (3) | 4 | 1 | 3 | 10 |
+| 6 | virtual 0 | index 4 (2) | 1 | 4 | 8 | 10 |
+| 6 | virtual 0 | index 1 (1) | -1 | 6 | 6 | 10 |
+```dart
+int largestRectangleArea(List<int> h) {
+  final stack = <int>[];
+  int best = 0;
+  for (int i = 0; i <= h.length; i++) {
+    final current = i == h.length ? 0 : h[i];
+    while (stack.isNotEmpty && h[stack.last] > current) {
+      final height = h[stack.removeLast()];
+      final left = stack.isEmpty ? -1 : stack.last;
+      final width = i-left-1;
+      final area = height * width;
+      if (area > best) best = area;
+    }
+    // The virtual terminal index is never pushed.
+    if (i < h.length) stack.add(i);
+  }
+  return best;
+}
+```
+Time O(n) amortized total: every real index enters at most once and leaves at most once. Space O(n) for stack. A final zero flushes positive heights; zero bars that remain have area zero and cannot improve the result. For Java use long multiplication; for JS assume safe integer products. At n=10^5, this is the expected practical complexity.
+## 5.5 Test matrix and proof sketch
+| Input | Expected |
+|---|---:|
+| [] | 0 |
+| [5] | 5 |
+| [2,1,5,6,2,3] | 10 |
+| [2,2,2,2] | 8 |
+| [1,2,3,4,5] | 9 |
+| [5,4,3,2,1] | 9 |
+| [2,0,2] | 2 |
+| [0,0,0] | 0 |
+| [1000000000,1000000000,1000000000] | 3000000000 |
+Explain why every positive-height maximal rectangle is covered: choose its leftmost limiting bar of that height inside the span. The first strictly smaller bar or virtual end closes it; equal-height candidates to its right pop before it, so it can realize the full width. The algorithm does not need to consider every possible width separately; any lesser width at that height cannot give a larger area.
+# 6. Common Traps & Edge Cases
+## 6.1 Underflow and assuming peek is pop
+Always check empty before reading top/front or popping. A stack used for matching must check both incorrect nesting and leftover openings. In expression evaluation check operand counts and final stack size. In a fixed-capacity queue distinguish empty and full by size even when head==tail.
+## 6.2 Hidden linear queue operations
+Array.shift in JavaScript, list.pop(0) in Python, or Dart removeAt(0) can shift elements. Repeating those in a BFS can invalidate an O(V+E) claim. Use a proper deque, ring buffer, or read-index queue with appropriate memory reclamation. A read-index queue that retains all historical entries uses O(total enqueues) space rather than O(max outstanding).
+## 6.3 Incorrect tie policy or storing values instead of indices
+For next strictly greater, pop strictly smaller; equal elements need a later strictly greater. For windows, pop <= current because later equal expires later. For contribution counting, asymmetric ties are necessary to count each repeated minimum once. Storing only values can lose distance or expiration information. Write the exact comparison and invariant before coding.
+## 6.4 Boundary and width mistakes
+Histogram popped bar width is rightBoundary-leftBoundary-1, excluding both boundaries. When stack empty, left boundary is -1. Flush final increasing bars with a sentinel or explicit loop. For a fixed window, expire index <= r-k (not merely < r-k) and emit only r>=k-1. Reject k<=0 or k>n.
+## 6.5 Misstating complexity or numeric behavior
+Nested stack pops can still be O(n) total if every item is pushed/popped once; prove the count rather than assume all nested loops are quadratic. Queue via two stacks is amortized, not worst-case constant per dequeue. Java int multiplication may overflow; JS bitwise ops coerce to 32-bit; Python // floors negative divisions. Decoder complexity includes expanded output and temporary copies. For untrusted inputs validate sizes, numeric domains and grammar.
+# 7. Active Practice Ladder
+Solve the following five problems in order, using the one-line hints only when needed. Write an invariant and a small dry run before coding, then repeat the algorithm in a second language. When using the histogram playground, test monotonic sequences, equal bars and zeros, not only the sample case.
+@practice
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+This completes Part 1: Foundations & Linear Structures. Review the prior six chapters and redo one medium problem from each without notes before beginning recursion.
+Type 'Next Chapter' when you're ready for Chapter 7.

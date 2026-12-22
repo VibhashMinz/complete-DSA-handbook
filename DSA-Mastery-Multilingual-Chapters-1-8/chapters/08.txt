@@ -1,0 +1,608 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Trees: hierarchical structures, not merely linked lists
+A tree is a connected acyclic structure. A rooted tree has one distinguished root and a unique path from the root to every node. Each non-root node has exactly one parent; children are edges directed away from the root in interview representations. A binary tree has at most two ordered child links: left and right. A node's integer payload is not its identity. Two nodes may carry identical values and still be different objects.
+An empty binary tree has null root. A leaf has no children. A subtree includes a node and all descendants. Depth is distance from root (root depth 0). Height may count edges or nodes; this chapter uses height in nodes (null=0, leaf=1) unless explicitly counting edges, for example diameter. State the convention in interviews.
+A full binary tree has either zero or two children at every node. A complete binary tree has all levels full except possibly the last, filled left to right. A perfect tree is full with all leaves at the same depth. A height-balanced tree typically requires each node's left/right heights to differ by at most one. These are different properties. A binary tree need not be complete or balanced.
+## 1.2 Binary search tree (BST): order creates pruning
+A strict BST has every value in the entire left subtree smaller than the current value and every value in the entire right subtree greater. This is a global invariant, not just a comparison with immediate children. We assume distinct values, or explicitly handle duplicates using an alternative policy. Searching compares the target with current value and eliminates one whole subtree. Runtime O(h), where h is tree height: O(log n) for a balanced tree but O(n) for a skewed tree. A plain BST does not self-balance; ordered insertion can produce a chain.
+An inorder traversal of a strict BST yields strictly ascending values. Conversely, if an inorder traversal of a valid binary-tree structure is strictly increasing, the strict BST property holds. This is useful for kth smallest, validation and ordered iteration.
+## 1.3 Real engineering: widget hierarchies and document traversal
+Flutter applications have hierarchical widget/element/render trees, and browsers have a DOM hierarchy. Traversals support conceptual tasks such as inspecting descendants, accumulating layout or diagnostic information, and searching for an ancestor. Actual framework trees may have additional lifecycle and reconciliation rules and are not necessarily binary. The recursive contract still generalizes: solve for a node by examining children and combining results.
+File directories and nested configuration objects also form tree-like hierarchies. A depth-first walk explores a branch before siblings, while breadth-first visits level by level. Filesystem links can introduce cycles or shared targets, so production traversals may require visited tracking; a textbook tree assumes no cycles/shared child references.
+## 1.4 Real engineering: ordered indexes
+Balanced search trees support ordered maps, range scans and nearest-key lookup in logarithmic time. Databases commonly employ page-oriented B-tree variants rather than simple BSTs; a page has multiple separators and children to minimize storage accesses. An in-memory AVL or red-black tree maintains height or balancing invariants through updates, unlike an unbalanced BST. For exact lookup without ordering, a hash map may be preferable; for range queries, sorted structures become valuable.
+# 2. Visual Mental Model
+## 2.1 Reference layout and traversal order
+```text
+                  8
+                /   \
+               3     10
+              / \      \
+             1   6      14
+                / \     /
+               4   7   13
+
+Preorder  (node-left-right): 8,3,1,6,4,7,10,14,13
+Inorder   (left-node-right): 1,3,4,6,7,8,10,13,14
+Postorder (left-right-node): 1,4,7,6,3,13,14,10,8
+Level order (BFS):            8,3,10,1,6,14,4,7,13
+```
+Each node owns two references. A logical tree diagram does not imply contiguous memory. The same node object must not appear twice in an ordinary tree, and child-null links terminate traversal.
+@dfs8
+Preorder is useful when the parent must be processed before its children; postorder when child results are needed before processing parent; inorder is natural for BST sorted order. DFS can be recursive or explicit stack. In an iterative preorder stack, push right before left so left is popped first.
+## 2.2 Breadth-first traversal: freeze the current layer
+@bfs8
+Use a FIFO queue. Start with root. Freeze size at the start of each level; remove exactly that many nodes while adding their children. Newly added nodes belong to the next layer.
+| Level | Nodes processed | Queue after level |
+|---:|---|---|
+| 0 | 8 | 3,10 |
+| 1 | 3,10 | 1,6,14 |
+| 2 | 1,6,14 | 4,7,13 |
+| 3 | 4,7,13 | empty |
+If you use a changing queue length as the inner loop bound, you can mix levels or skip nodes.
+## 2.3 Bottom-up height: return information from children
+@height8
+For every node, height=1+max(leftHeight,rightHeight). Null returns zero. At leaf 1, children are null so height=1. Node 6 has children 4 and 7, so height=2. Node 3 has child heights 1 and 2, so height=3. Root 8 has height 4.
+The key bottom-up pattern: call both children once, then combine their returned information. For diameter, update a global/local result with leftHeight+rightHeight at each node, then return only the single tallest downward branch to the parent.
+## 2.4 BST search and validation
+@bst8
+Search for 7: compare with 8, go left; compare with 3, go right; compare with 6, go right; find 7. Each choice discards one subtree by the BST invariant. A generic binary tree cannot use this technique.
+For validation, checking only immediate children fails. Example root=5, left=3, right=7, and 3.right=6. The 6 is greater than 3 but violates the root's left-subtree upper bound 5. Carry exclusive allowable bounds from ancestors.
+## 2.5 LCA: where two descendant paths meet
+@lca8
+Lowest common ancestor is the deepest node that is an ancestor of both targets, allowing a node to be its own ancestor. In the sample tree, LCA(4,7)=6; LCA(1,13)=8; LCA(3,7)=3.
+For general binary tree, recurse left and right. When one target is current, return it. When both recursive results are non-null, they came from different branches, so current is LCA. When exactly one branch is non-null, propagate it upward. This standard template assumes both targets exist. If existence is not guaranteed, count matches or precheck identity membership.
+## 2.6 BST deletion with two children
+@delete8
+Delete root 8. Find smallest value in right subtree, 10 (the inorder successor). Copy 10 into the root, then remove the original successor node from the right subtree. Because successor is leftmost, it has no left child; deletion reduces to the zero/one-child case. Inorder values become [1,3,4,6,7,10,13,14].
+The copy-value variant changes the payload of the original target node; if node identity/payload association must be preserved, use a transplant-style deletion instead. Update root returned by the deletion call.
+## 2.7 Serialization: null markers preserve shape
+@codec8
+Preorder serialization of the smaller example tree 2 with children 1 and 3:
+```text
+        2
+       / \
+      1   3
+     /\   /\
+    #  # #  #
+Tokens: 2,1,#,#,3,#,#
+```
+Read next token; # is an empty subtree. Otherwise create node, recursively decode its left, then right. Without null markers, preorder values alone cannot distinguish a left child from a right child. An n-node tree has n+1 null child links, so total tokens=2n+1.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Clues and problem shapes
+Look for root/node.left/node.right, nested hierarchy, ancestor/descendant, subtree, depth/height, diameter, max path, path sum, leaves, lowest common ancestor, tree traversal, level view, reconstruct tree, serialize/deserialize, BST order, kth smallest, successor/predecessor and range constraints.
+If problem asks for an aggregate derived from children, use postorder return values. If you need a path from root, carry running state down and undo or copy as appropriate (preorder/DFS). If problem asks for level boundaries, nearest shallow leaf, right side view or zigzag, use BFS with frozen queue size. If BST property given, leverage ordering rather than scanning all nodes unnecessarily.
+## 3.2 Constraint-to-complexity rules
+| Input/requirement | Target | Reason |
+|---|---|---|
+| n <= 10^5 nodes | O(n) tree traversal | Each node visited once |
+| Balanced BST lookup | O(log n) | Height logarithmic |
+| Skewed BST lookup | O(n) worst | No balancing guarantee |
+| Root-to-leaf path state | O(h) auxiliary | Active depth/path |
+| BFS level processing | O(w) queue | Maximum width w |
+| Reconstruct unique traversals | O(n) map + recursion | Avoid repeated root scans |
+| Many LCA queries | Preprocessing | Binary lifting O(n log n), query O(log n) |
+| BST kth element | O(h+k) stack traversal | Stop once k visited |
+A deep skewed tree may overflow recursive call stack at n=10^5, so iterative DFS can be necessary. Output space counts separately: returning every node value costs O(n), returning all root-to-leaf paths may cost O(nh) in a loose upper bound. A queue implemented using JS Array.shift or Python list.pop(0) may make BFS quadratic. Use a proper deque/ring or indexed queue with stated storage cost.
+## 3.3 Before coding, clarify
+1. Is the tree empty? Are values unique? Are p and q actual node references or values? Do they exist?
+2. Is it a general binary tree, strict BST, complete tree, or balanced tree?
+3. What must dfs(node) return: height, valid flag, downward path, partial result, ancestor, or subtree root?
+4. Is the answer allowed to end anywhere or must it be root-to-leaf? Count edges or nodes?
+5. Does the operation mutate links or payloads? Must tree identity be preserved?
+6. What is the stack depth in worst case? Does an iterative version better fit constraints?
+# 4. The Complete Concept Map: Basic to Advanced
+## 4.1 Node definition and level-order construction
+All examples use this TreeNode class as a prerequisite. Level arrays use null for a missing child. Consume children only for actual existing parents in FIFO order, not by formula 2i+1 on a compact level-order array. The helper assumes a well-formed compact representation; trailing nulls are optional.
+```dart
+class TreeNode {
+  int val;
+  TreeNode? left, right;
+  TreeNode(this.val, [this.left, this.right]);
+}
+
+TreeNode? buildTreeLevel(List<int?> values) {
+  if (values.isEmpty || values[0] == null) return null;
+  final root = TreeNode(values[0]!);
+  final queue = <TreeNode>[root];
+  int head = 0, i = 1;
+  while (head < queue.length && i < values.length) {
+    final node = queue[head++];
+    final left = values[i++];
+    if (left != null) {
+      node.left = TreeNode(left);
+      queue.add(node.left!);
+    }
+    if (i < values.length) {
+      final right = values[i++];
+      if (right != null) {
+        node.right = TreeNode(right);
+        queue.add(node.right!);
+      }
+    }
+  }
+  return root;
+}
+```
+O(n) time and O(n) queue storage plus output nodes in this indexed-list implementation. For width-bounded memory use an actual deque that releases items on removal. The Node class is normally supplied by interview platforms; do not redeclare when not required.
+## 4.2 Recursive preorder, inorder and postorder
+Invariant: visit(node) emits exactly the chosen order for the subtree of node. The base null emits nothing. Changing one line placement gives the three traversal orders.
+```dart
+List<int> traverse(TreeNode? root, String order) {
+  if (!['pre','in','post'].contains(order)) throw ArgumentError('Invalid order');
+  final out = <int>[];
+  void dfs(TreeNode? node) {
+    if (node == null) return;
+    if (order == 'pre') out.add(node.val);
+    dfs(node.left);
+    if (order == 'in') out.add(node.val);
+    dfs(node.right);
+    if (order == 'post') out.add(node.val);
+  }
+  dfs(root);
+  return out;
+}
+```
+O(n) time, O(h) stack, O(n) output. A postorder function returning a value generally avoids global mutable traversal state; choose a contract that matches the problem rather than blindly printing nodes.
+## 4.3 Iterative DFS traversals
+Preorder stack stores pending subtrees, pushing right then left. Inorder stack stores ancestors whose left branch is being explored; pop the closest ancestor after its left descendants finish. Postorder can use a stack of (node,expanded) records, where expanded means both children were scheduled before emitting node.
+```dart
+List<int> preorderIter(TreeNode? root) {
+  if (root == null) return [];
+  final stack = <TreeNode>[root], out = <int>[];
+  while (stack.isNotEmpty) {
+    final node = stack.removeLast();
+    out.add(node.val);
+    if (node.right != null) stack.add(node.right!);
+    if (node.left != null) stack.add(node.left!);
+  }
+  return out;
+}
+
+List<int> inorderIter(TreeNode? root) {
+  final stack = <TreeNode>[], out = <int>[];
+  var cur = root;
+  while (cur != null || stack.isNotEmpty) {
+    while (cur != null) {
+      stack.add(cur);
+      cur = cur.left;
+    }
+    final node = stack.removeLast();
+    out.add(node.val);
+    cur = node.right;
+  }
+  return out;
+}
+
+List<int> postorderIter(TreeNode? root) {
+  if (root == null) return [];
+  final stack = <(TreeNode,bool)>[(root,false)];
+  final out = <int>[];
+  while (stack.isNotEmpty) {
+    final (node,visited) = stack.removeLast();
+    if (visited) {
+      out.add(node.val);
+    } else {
+      stack.add((node,true));
+      if (node.right != null) stack.add((node.right!,false));
+      if (node.left != null) stack.add((node.left!,false));
+    }
+  }
+  return out;
+}
+```
+O(n) time, O(h) explicit stack and O(n) output. A two-stack postorder alternative is simpler but can use O(n) extra. Morris traversal temporarily threads a predecessor's right reference to its ancestor, giving O(1) extra state for inorder/preorder; it must restore all threads and is inappropriate for read-only shared trees unless explicitly allowed.
+## 4.4 BFS levels and right-side view
+Invariant: at the start of each outer iteration, queue contains exactly the next layer. Process the frozen size; enqueue children for next layer. Use native deque for Dart/Python/Java or an O(1)-amortized indexed queue for JS (the simple JS array with cursor retains O(n) references). Right-side view equals the final element of each level when enqueuing left then right. Zigzag can reverse every other collected level or fill a fixed-size level from the appropriate end.
+```dart
+import 'dart:collection';
+
+List<List<int>> levelOrder(TreeNode? root) {
+  if (root == null) return [];
+  final q = ListQueue<TreeNode>()..addLast(root);
+  final out = <List<int>>[];
+  while (q.isNotEmpty) {
+    final size = q.length, level = <int>[];
+    for (int i=0;i<size;i++) {
+      final node = q.removeFirst();
+      level.add(node.val);
+      if (node.left != null) q.addLast(node.left!);
+      if (node.right != null) q.addLast(node.right!);
+    }
+    out.add(level);
+  }
+  return out;
+}
+
+List<int> rightSideView(TreeNode? root) {
+  return levelOrder(root).map((level)=>level.last).toList();
+}
+```
+O(n) time, O(w) queue excluding result. rightSideView as written materializes all level arrays O(n) extra; an optimized direct BFS records only the last node of the frozen layer, O(w) queue plus O(h) view. Min depth of a nonempty tree equals first leaf encountered in BFS counting root as depth 1. A recursive min-depth must treat a missing child specially; min(0,positive) does not describe a root-to-leaf path.
+## 4.5 Height, node count, balance
+Invariant: return height in nodes for current subtree, or -1 if any descendant violates balance. Null height=0. Check child sentinel before arithmetic. Balance is global, not just at root.
+```dart
+int maxDepth(TreeNode? root) {
+  if (root == null) return 0;
+  final l=maxDepth(root.left), r=maxDepth(root.right);
+  return 1+(l>r?l:r);
+}
+int countNodes(TreeNode? root) {
+  if (root == null) return 0;
+  return 1+countNodes(root.left)+countNodes(root.right);
+}
+bool isBalanced(TreeNode? root) {
+  int height(TreeNode? node) {
+    if (node==null) return 0;
+    final l=height(node.left);
+    if (l<0) return -1;
+    final r=height(node.right);
+    if (r<0 || (l-r).abs()>1) return -1;
+    return 1+(l>r?l:r);
+  }
+  return height(root)>=0;
+}
+```
+O(n) time, O(h) recursion. Naive balance checks that recompute subtree heights for each node can be O(n²) in skewed trees. For complete-tree counting only, compare leftmost and rightmost heights; equality implies a perfect subtree, count=2^h-1, otherwise recurse. This property is not valid for arbitrary trees. The complete-tree solution is O(log² n) time using O(log n) stack, subject to numeric representation.
+## 4.6 Root-to-leaf path sum and all matching paths
+Invariant: remaining is target minus sum of ancestors before node. After subtracting node.val, accept only at a leaf if remaining==0. Negative values invalidate simple remaining<0 pruning. For enumerating paths, append before recursion and pop after exploring; snapshot at matching leaves.
+```dart
+bool hasPathSum(TreeNode? root,int target) {
+  if (root==null) return false;
+  final remaining=target-root.val;
+  if (root.left==null && root.right==null) return remaining==0;
+  return hasPathSum(root.left,remaining)||hasPathSum(root.right,remaining);
+}
+
+List<List<int>> pathSum(TreeNode? root,int target) {
+  final path=<int>[],out=<List<int>>[];
+  void dfs(TreeNode? node,int remaining) {
+    if (node==null) return;
+    path.add(node.val);
+    remaining-=node.val;
+    if (node.left==null && node.right==null && remaining==0) {
+      out.add(List<int>.from(path));
+    } else {
+      dfs(node.left,remaining);
+      dfs(node.right,remaining);
+    }
+    path.removeLast();
+  }
+  dfs(root,target);
+  return out;
+}
+```
+O(n+output-size) traversal/materialization, O(h) active path/stack excluding returned paths. For path sum starting at arbitrary ancestor and ending at descendant, use prefix-frequency map during DFS: increment prefix before descending, decrement at return, count prefix-target matches. This O(n) expected-time pattern is demonstrated below.
+## 4.7 Count downward paths with a target sum (prefix + tree DFS)
+Invariant: frequency map contains only prefixes on the current root-to-parent path plus zero. At a node, new prefix minus target identifies all valid earlier prefixes on that path, then add current prefix before exploring children. Remove it on return so siblings do not contaminate each other. Paths must be nonempty and travel downward.
+```dart
+int countDownwardPaths(TreeNode? root,int target) {
+  final freq=<int,int>{0:1};
+  int dfs(TreeNode? node,int prefix) {
+    if (node==null) return 0;
+    prefix+=node.val;
+    int count=freq[prefix-target]??0;
+    freq[prefix]=(freq[prefix]??0)+1;
+    count+=dfs(node.left,prefix)+dfs(node.right,prefix);
+    final left=freq[prefix]!-1;
+    if (left==0) freq.remove(prefix);
+    else freq[prefix]=left;
+    return count;
+  }
+  return dfs(root,0);
+}
+```
+Expected O(n) time, O(h) map and stack. Use wide arithmetic for prefix sums and count. Never use a global prefix map without undo for tree paths.
+## 4.8 Same tree, mirror/symmetric and inversion
+Invariant for sameTree: nodes are both null or equal payloads and corresponding subtrees match. Mirror checks opposite children instead. Inversion swaps both child links recursively. Inversion mutates input; node identities reused.
+```dart
+bool sameTree(TreeNode? a,TreeNode? b) {
+  if (a==null || b==null) return a==null && b==null;
+  return a.val==b.val && sameTree(a.left,b.left) && sameTree(a.right,b.right);
+}
+bool isSymmetric(TreeNode? root) {
+  bool mirror(TreeNode? a,TreeNode? b) {
+    if (a==null || b==null) return a==null && b==null;
+    return a.val==b.val && mirror(a.left,b.right) && mirror(a.right,b.left);
+  }
+  return root==null || mirror(root.left,root.right);
+}
+TreeNode? invertTree(TreeNode? root) {
+  if (root==null) return null;
+  final l=invertTree(root.left),r=invertTree(root.right);
+  root.left=r;root.right=l;
+  return root;
+}
+```
+O(n) time, O(h) stack. Identical traversal values without null markers do not guarantee identical shapes. For subtree checking, traverse candidate roots and call sameTree (worst O(nm)), or use serialization with unambiguous delimiters and efficient substring matching.
+## 4.9 LCA in a general binary tree
+Invariant: if both targets exist in the tree and current subtree contains both, return their LCA; if contains exactly one return that target; otherwise null. On encountering p or q, return immediately: if the other target is below this one, current is already LCA.
+```dart
+TreeNode? lowestCommonAncestor(TreeNode? root,TreeNode p,TreeNode q) {
+  if (root==null || identical(root,p) || identical(root,q)) return root;
+  final l=lowestCommonAncestor(root.left,p,q);
+  final r=lowestCommonAncestor(root.right,p,q);
+  if (l!=null && r!=null) return root;
+  return l??r;
+}
+```
+O(n) worst time, O(h) stack. If one target absent, template may return the existing target rather than null; require both exist or separately verify. For many queries, preprocess depths and ancestors at powers of two, lift deeper node to same depth, then lift both from largest power down where ancestors differ. Binary lifting O(n log n) preprocessing and memory, O(log n) per query.
+## 4.10 BST search, insertion and deletion
+Invariant: strict BST ordering. Search selects direction by comparison. Insertion creates only missing leaf and returns root; if duplicate, this set-like template keeps original. Delete recursively locates key; empty no-op, one-child returns that child, two-child replaces value with smallest right-subtree value then deletes successor.
+```dart
+TreeNode? searchBST(TreeNode? root,int key) {
+  var cur=root;
+  while (cur!=null) {
+    if (cur.val==key) return cur;
+    cur=key<cur.val?cur.left:cur.right;
+  }
+  return null;
+}
+TreeNode insertBST(TreeNode? root,int key) {
+  if (root==null) return TreeNode(key);
+  if (key<root.val) root.left=insertBST(root.left,key);
+  else if (key>root.val) root.right=insertBST(root.right,key);
+  return root;
+}
+TreeNode? deleteBST(TreeNode? root,int key) {
+  if (root==null) return null;
+  if (key<root.val) root.left=deleteBST(root.left,key);
+  else if (key>root.val) root.right=deleteBST(root.right,key);
+  else {
+    if (root.left==null) return root.right;
+    if (root.right==null) return root.left;
+    var successor=root.right!;
+    while (successor.left!=null) successor=successor.left!;
+    root.val=successor.val;
+    root.right=deleteBST(root.right,successor.val);
+  }
+  return root;
+}
+```
+O(h) time each. Search O(1) auxiliary, recursive insert/delete O(h) stack. Height can be n. Root may change on deletion, so assign root=deleteBST(root,key). Duplicates require explicit semantics (counts, one side, or reject); this version rejects duplicate insertion.
+## 4.11 Validate BST with ancestor ranges
+Invariant: all nodes in subtree must lie strictly between optional lower and upper bounds inherited from ancestors. Use null bounds rather than arbitrary numeric sentinels that can reject valid minimum/maximum integer values.
+```dart
+bool validateBST(TreeNode? root) {
+  bool valid(TreeNode? node,int? lo,int? hi) {
+    if (node==null) return true;
+    if ((lo!=null && node.val<=lo)||(hi!=null && node.val>=hi)) return false;
+    return valid(node.left,lo,node.val)&&valid(node.right,node.val,hi);
+  }
+  return valid(root,null,null);
+}
+```
+O(n) time and O(h) stack. Inorder alternative keeps previous visited value (optional) and rejects every non-increasing next value. Immediate-parent comparisons alone fail for deep descendants.
+## 4.12 Kth smallest and streaming BST iterator
+@kth8
+Inorder visits values sorted. Maintain explicit stack of nodes whose left side is being explored. Each pop is the next smallest; decrement k. Stop at zero. For repeated sorted iteration retain stack across calls. This k is one-indexed and throws if invalid.
+```dart
+int kthSmallest(TreeNode? root,int k) {
+  if (k<=0) throw ArgumentError('Positive k required');
+  final stack=<TreeNode>[];
+  var cur=root;
+  while (cur!=null || stack.isNotEmpty) {
+    while (cur!=null) {
+      stack.add(cur);
+      cur=cur.left;
+    }
+    final node=stack.removeLast();
+    if (--k==0) return node.val;
+    cur=node.right;
+  }
+  throw RangeError('k exceeds size');
+}
+```
+O(h+k) time, O(h) stack. If kth largest, reverse traversal order. A full BST iterator advances left spine at initialization, pops next node and pushes left spine of its right subtree; amortized O(1) next over n nodes, O(h) storage, worst O(h) for an individual next.
+## 4.13 LCA in strict BST
+Given both node values exist, if both smaller than root, LCA lies left; if both larger, right. Otherwise current is split point (or one target is current). This iterative variant takes values under the existence contract.
+```dart
+TreeNode? lcaBST(TreeNode? root,int p,int q) {
+  var cur=root;
+  while (cur!=null) {
+    if (p<cur.val && q<cur.val) cur=cur.left;
+    else if (p>cur.val && q>cur.val) cur=cur.right;
+    else return cur;
+  }
+  return null;
+}
+```
+O(h) time, O(1) auxiliary. If absent targets possible, validate via searchBST; otherwise returned split point may not be actual common ancestor of two existing nodes.
+## 4.14 Reconstruct from preorder and inorder (unique values)
+@build8
+Preorder first element is root. Inorder separates all left values from right values around that root. Use map value→inorder index to avoid searching each subrange. Cursor p in preorder consumes roots in preorder order, recursively builds left before right. Valid inputs must contain same unique values and describe a consistent tree.
+```dart
+TreeNode? buildFromPreIn(List<int> pre,List<int> ino) {
+  if (pre.length!=ino.length) throw ArgumentError('Length mismatch');
+  final index=<int,int>{};
+  for (int i=0;i<ino.length;i++) {
+    if (index.containsKey(ino[i])) throw ArgumentError('Duplicate value');
+    index[ino[i]]=i;
+  }
+  int p=0;
+  TreeNode? build(int l,int r) {
+    if (l>=r) return null;
+    if (p>=pre.length) throw ArgumentError('Invalid traversals');
+    final value=pre[p++],mid=index[value];
+    if (mid==null || mid<l || mid>=r) throw ArgumentError('Invalid traversals');
+    return TreeNode(value,build(l,mid),build(mid+1,r));
+  }
+  final root=build(0,ino.length);
+  if (p!=pre.length) throw ArgumentError('Invalid traversals');
+  return root;
+}
+```
+Expected O(n) time, O(n) map, O(h) stack, O(n) output nodes. With postorder+inorder, consume postorder from end and build right before left. Preorder+postorder alone generally does not uniquely specify arbitrary binary trees. Duplicate values make a simple value-index map insufficient.
+## 4.15 Serialize and deserialize binary tree
+Invariant: preorder encoding is self-delimiting with explicit null tokens. Decoder consumes exactly one subtree per call; after reading root token, consume left subtree then right. Require all tokens consumed; reject truncated input. Format here comma-separated decimal integers or #. Assumes bounded representable values.
+```dart
+String serialize(TreeNode? root) {
+  final tokens=<String>[];
+  void dfs(TreeNode? node) {
+    if (node==null) {
+      tokens.add('#');return;
+    }
+    tokens.add(node.val.toString());
+    dfs(node.left);dfs(node.right);
+  }
+  dfs(root);
+  return tokens.join(',');
+}
+TreeNode? deserialize(String data) {
+  final tokens=data.split(',');
+  int i=0;
+  TreeNode? read() {
+    if (i>=tokens.length) throw FormatException('Truncated tree');
+    final t=tokens[i++];
+    if (t=='#') return null;
+    if (!RegExp(r'^-?\d+$').hasMatch(t)) throw FormatException('Invalid token');
+    final node=TreeNode(int.parse(t));
+    node.left=read();node.right=read();
+    return node;
+  }
+  final root=read();
+  if (i!=tokens.length) throw FormatException('Extra tokens');
+  return root;
+}
+```
+O(n) tokens, O(n+B) time and space if B is total decimal character count (including delimiters), O(h) call stack. Decoding allocates new nodes; identity differs but structure and values equal. In production validate node/depth limits and use a versioned unambiguous format.
+## 4.16 Maximum path sum (any endpoints)
+@maxpath8
+Invariant: dfs returns the best downward path beginning at current node, allowed to choose at most one child branch. A complete candidate through current can join both positive child gains plus node.val. Update best then return only one gain to parent, or attaching both would create a fork rather than a path. Negative gains excluded, but negative-only trees must still return their largest node. Empty input throws.
+```dart
+int maxPathSum(TreeNode? root) {
+  if (root==null) throw ArgumentError('Nonempty tree required');
+  int best=root.val;
+  int dfs(TreeNode? node) {
+    if (node==null) return 0;
+    final lRaw=dfs(node.left),rRaw=dfs(node.right);
+    final l=lRaw>0?lRaw:0,r=rRaw>0?rRaw:0;
+    final through=node.val+l+r;
+    if (through>best) best=through;
+    return node.val+(l>r?l:r);
+  }
+  dfs(root);
+  return best;
+}
+```
+O(n) time and O(h) stack. For [-10,9,20,null,null,15,7], best=15+20+7=42, downward return from 20=35. The answer is not necessarily root-to-leaf, and can be contained in a subtree.
+## 4.17 Flatten into preorder linked chain
+Invariant: after flattening children, their right-only chains contain their correct preorder order, with left null. An efficient reverse-preorder traversal keeps prev pointing to the already flattened suffix. Visit right then left, set node.right=prev and node.left=null, then prev=node. This mutates the original tree and reuses nodes.
+```dart
+void flatten(TreeNode? root) {
+  TreeNode? prev = null;
+  void dfs(TreeNode? node) {
+    if (node==null) return;
+    dfs(node.right);
+    dfs(node.left);
+    node.right=prev;
+    node.left=null;
+    prev=node;
+  }
+  dfs(root);
+}
+```
+O(n) time, O(h) stack. An iterative predecessor threading variant finds rightmost node of left subtree, attaches original right subtree, moves left to right, clears left, and advances; total O(n) because predecessor right-edge walks are along distinct relevant paths in the original tree (careful proof). Use recursion or explicit stack if simpler.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: diameter of a binary tree
+The diameter is the maximum number of edges in a simple path between any two tree nodes, not necessarily through root. Empty tree and singleton have diameter 0. A path can go through a node at its highest point by connecting a left descendant and a right descendant; either side can be absent. If child heights are measured in nodes, diameter through current measured in edges is leftHeight+rightHeight.
+Consider [1,2,3,4,5] in level-order:
+```text
+        1
+       / \
+      2   3
+     / \
+    4   5
+```
+Longest path has 3 edges (4→2→1→3 or 5→2→1→3). Checking only root fails on a tree whose larger diameter lies below root.
+## 5.2 Brute force: recompute height of every subtree
+At every node, find both subtree heights from scratch and compute diameter through current. Recurse into both children to find the best elsewhere. On a skewed chain the repeated height calls cost n+(n-1)+...+1=O(n²); on a balanced tree O(n log n). Auxiliary O(h) stack.
+```dart
+int diameterBrute(TreeNode? root) {
+  int height(TreeNode? node) {
+    if (node==null) return 0;
+    final l=height(node.left),r=height(node.right);
+    return 1+(l>r?l:r);
+  }
+  int dfs(TreeNode? node) {
+    if (node==null) return 0;
+    final through=height(node.left)+height(node.right);
+    final l=dfs(node.left),r=dfs(node.right);
+    return [through,l,r].reduce((a,b)=>a>b?a:b);
+  }
+  return dfs(root);
+}
+```
+The bottleneck is computing height of the same subtree repeatedly rather than sharing result. Need avoid redundant traversal.
+## 5.3 Better: cache heights by node identity
+Compute heights once with memoization, then scan nodes to evaluate through candidates. Use identity-keyed map since equal-valued nodes are not necessarily the same subtree. This is two phases (height precomputation then diameter scan) with O(n) time, O(n) map and O(h) stack.
+```dart
+int diameterMemo(TreeNode? root) {
+  final heights=Map<TreeNode,int>.identity();
+  int height(TreeNode? node) {
+    if (node==null) return 0;
+    if (heights.containsKey(node)) return heights[node]!;
+    final l=height(node.left),r=height(node.right);
+    return heights[node]=1+(l>r?l:r);
+  }
+  height(root);
+  int best=0;
+  void scan(TreeNode? node) {
+    if (node==null) return;
+    final through=(heights[node.left]??0)+(heights[node.right]??0);
+    if (through>best) best=through;
+    scan(node.left);scan(node.right);
+  }
+  scan(root);
+  return best;
+}
+```
+Expected O(n) time, O(n) extra map. Memoization solves repeated work, but a postorder return can combine both tasks without retaining every height after use.
+## 5.4 Optimal: single postorder traversal
+@diameter8
+At node, get left/right height from children, update best with their sum, and return 1+max(l,r). Each node evaluated once and every possible highest point of a path considered. The returned height is a downward branch, while global best is complete path across branches.
+```dart
+int diameterOfBinaryTree(TreeNode? root) {
+  int best=0;
+  int height(TreeNode? node) {
+    if (node==null) return 0;
+    final l=height(node.left),r=height(node.right);
+    if (l+r>best) best=l+r;
+    return 1+(l>r?l:r);
+  }
+  height(root);
+  return best;
+}
+```
+O(n) time and O(h) auxiliary stack, O(1) extra accumulator. This is optimal time for arbitrary tree because any unexamined branch could hide larger diameter. For deep skewed trees implement iterative postorder with an explicit stack (may store heights in map or explicit frames). A related graph technique finds diameter endpoints with two BFS passes on an undirected unweighted tree; the child-reference version uses postorder directly.
+## 5.5 Test matrix
+| Level array | Expected diameter (edges) |
+|---|---:|
+| [] | 0 |
+| [1] | 0 |
+| [1,2] | 1 |
+| [1,null,2,null,3] | 2 |
+| [1,2,3,4,5] | 3 |
+| [1,2,3,4,5,6,7] | 4 |
+| [0,1,null,2,3,4,null,null,5] | 4 |
+| [7,7,7] | 2 |
+Explain the return contract before coding: height returns nodes in one downward chain; diameter best counts edges in a possibly two-branch path; null height 0. This proof avoids off-by-one errors.
+# 6. Common Traps & Edge Cases
+## 6.1 Missing null base case or counting nodes vs edges
+Use a consistent height convention. Empty tree, singleton and one-edge tree reveal off-by-one mistakes. Max depth may count nodes; diameter here counts edges. A path sum is a sum of node payloads, not edges. Distinguish missing child from zero-valued child.
+## 6.2 Combining the wrong information
+Maximum path and diameter often compute a two-branch candidate but must return one branch to the parent. Returning through-node path as if it were a downward gain can create an invalid fork. Balance checks must validate every subtree, not just root heights.
+## 6.3 Incorrect BST assumptions and duplicate/identity confusion
+Binary tree is not automatically sorted. Validate with ancestor bounds. LCA on general trees uses node identity; repeated values are legitimate. BST methods here assume strict unique keys. If copying successor payload during deletion violates identity requirements, choose transplant. Always retain returned root after mutations.
+## 6.4 Hidden quadratic operations and stack overflow
+Repeated height scans, repeated linear inorder searches during construction, and front-removal via array shifting can blow up complexity. A skewed tree n=10^5 can exceed recursion stack; use explicit stacks/queues. Returning list concatenations at every node can cause repeated copying; append into shared output or use a generator.
+## 6.5 State leakage and malformed input
+Reset accumulators per call, undo prefix frequencies on return, copy paths before recording. Decoder must distinguish null from value and reject truncated or trailing tokens. Reconstructing traversals requires uniqueness or a more complex duplicate policy and validation. Avoid assuming p/q exist when contract does not guarantee it.
+# 7. Active Practice Ladder
+Use a one-line hint only if stuck. First state whether DFS, BFS or BST pruning is appropriate, then articulate the recursive return value or queue invariant. Test an empty tree, a chain, a full tree, duplicates and negative values as applicable.
+@practice
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 9.
