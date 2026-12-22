@@ -1,0 +1,579 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Why arrays, hashing and prefix sums belong together
+An array organizes values in indexed positions. Hashing organizes values by key for fast membership or lookup. Prefix sums reorganize a sequence into cumulative totals so repeated range queries become cheap. These are three ways of representing the same underlying information. A senior engineer chooses a representation based on the operations the problem asks for.
+Imagine a product list: search by position, find by product ID, count repeated categories, or sum sales across a date range. Using an array for everything forces repeated scans; indexing or preprocessing can eliminate repeated work.
+## 1.2 Array fundamentals
+An array supports random access by index. In the conventional contiguous-memory model, address(i) = base + i × elementSize. Referenced objects can live elsewhere; Dart lists are abstractions and do not guarantee the exact physical layout shown below. Lists may be fixed-length or growable. Indexing is constant time for ordinary array-backed lists. Inserting near the front requires moving subsequent elements.
+```dart
+final fixed = List<int>.filled(5, 0);
+fixed[2] = 12;
+
+final growable = <int>[8, 3, 12];
+growable.add(5);       // Amortized O(1) on typical growable list.
+growable.insert(1, 7); // O(n) shifts elements.
+growable.removeAt(0);  // O(n) shifts elements.
+```
+| Operation | Typical cost |
+|---|---|
+| access / update by index | O(1) |
+| append to growable list | amortized O(1) |
+| insert or remove near front | O(n) |
+| linear search, contains | O(n) |
+| copy / reverse traversal | O(n) |
+| comparison sorting | typically O(n log n) |
+An in-place operation mutates the original input and generally uses constant auxiliary memory; it does not mean constant time. Ask whether mutation is allowed.
+## 1.3 Hashing: dictionary and membership
+A hash function maps a key to a numeric hash. A hash table uses that hash to select a storage location; keys sharing a bucket are resolved using equality and a collision-resolution strategy. The conceptual bucket diagram below demonstrates separate chaining; Dart's actual hash-table strategy is an implementation detail.
+A Set stores distinct keys. A Map stores key-value associations. Use a Set when only membership matters, and a Map when you need a count, an index, or a grouped collection.
+```dart
+final seen = <int>{};
+seen.add(7);
+print(seen.contains(7)); // true
+
+final frequency = <String, int>{};
+frequency['Flutter'] = (frequency['Flutter'] ?? 0) + 1;
+```
+Expected O(1) lookup and expected amortized O(1) insertion rely on good hash distribution and efficient key hashing/equality. Worst-case operations may be much slower. Hashing a long string is not inherently constant with respect to string length. Custom keys must keep equality and hashCode consistent, and should not mutate fields that define identity while stored.
+## 1.4 Prefix sums: do the work once
+Given a sequence a and many inclusive queries [l,r], a naive sum loops through each range. Instead build P of length n+1 where P[0]=0 and P[i+1]=P[i]+a[i]. P[i] is the total of elements strictly before i.
+sum(l,r) = P[r+1] − P[l].
+For n items and q queries, naive worst O(nq); prefix construction and queries O(n+q), extra O(n). Static prefix sums do not support arbitrary updates efficiently; one change may affect every later prefix.
+## 1.5 Production connection: Flutter data and backend events
+Flutter: a product feed might need fast favorite checks, deduplication of paginated results and counts by category. Build a Set of IDs or Map from ID to model once per appropriate state update, rather than rescanning on every row render. Deduplication must use a stable unique identifier; do not conflate products just because their titles match.
+Backend: imagine processing daily order counts for a dashboard. A precomputed cumulative count can answer date-range totals quickly when data is static. For changing data, use a carefully managed aggregate, database query/index, or a dynamic range-query data structure. Prefix sums are not a substitute for transactions or database correctness. With event streams, frequency maps produce counts per category, and difference arrays can aggregate batched start/end changes.
+# 2. Visual Mental Model
+## 2.1 Indexed array and mutation
+```text
+Index     0    1    2    3    4
+Array    [8]  [3] [12]  [5]  [9]
+             read a[2] = 12
+Insert 7 at index 1:
+         [8]  [7]  [3] [12]  [5]  [9]
+                    →    →    →    →
+```
+Accessing a[2] does not scan the prefix. Insertion shifts the suffix, hence worst O(n). This is a conceptual memory model, not a literal Dart object layout.
+## 2.2 Hash buckets and collisions
+@hash2
+For a toy table with five buckets and h(x)=x mod 5, insert 12, 7, 4, 17. 12, 7 and 17 collide at bucket 2. With chaining, compare each candidate using key equality rather than assuming that identical hashes mean identical keys. A lookup of 17 checks its bucket; a lookup of 99 may check bucket 4 and fail. Real hash tables resize and have different strategies.
+## 2.3 Frequency map dry run
+@freq2
+| Input processed | Frequency map |
+|---|---|
+| [] | empty |
+| [4] | 4→1 |
+| [4,2] | 4→1, 2→1 |
+| [4,2,4] | 4→2, 2→1 |
+| [4,2,4,3] | 4→2, 2→1, 3→1 |
+| [4,2,4,3,2] | 4→2, 2→2, 3→1 |
+Invariant: after i processed elements, every key's count equals the number of appearances in the processed prefix.
+## 2.4 Prefix sum dry run
+@prefix2
+For a=[2,-1,4,3,-2], P=[0,2,1,5,8,6]. Query indices 1 through 3 inclusive: P[4]−P[1]=8−2=6. This equals −1+4+3. The subtraction removes everything before the desired left endpoint.
+```text
+ a index:      0    1    2    3    4
+ a value:     [2]  [-1] [4]  [3]  [-2]
+ prefix index 0    1    2    3    4    5
+ P value:     0    2    1    5    8    6
+                    |------6----|
+ sum [1,3] = P[4] - P[1] = 6
+```
+## 2.5 Difference array dry run: the inverse idea
+To add v to all positions in inclusive interval [l,r], mark diff[l]+=v and diff[r+1]−=v. Accumulating diff reconstructs the changes. With n=5 and updates +3 on [1,3], +2 on [2,4]:
+@diff2
+| Stage | diff (length 6) |
+|---|---|
+| Start | [0,0,0,0,0,0] |
+| First update | [0,3,0,0,-3,0] |
+| Second update | [0,3,2,0,-3,-2] |
+| Reconstructed first 5 | [0,3,5,5,2] |
+Invariant: when scanning diff, running sum equals all active updates at the current position. Range updates O(1) each and reconstruction O(n).
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Clues and complexity targets
+| Statement clue | Pattern | Target |
+|---|---|---|
+| Pair with target, complement | Hash map | Expected O(n) |
+| Duplicate / distinct / membership | Hash set | Expected O(n) |
+| Group same characters / frequency | Hash map or counting array | Expected O(n) |
+| Many static contiguous range sum queries | Prefix sum | O(n+q) |
+| Count contiguous subarrays with exact sum k | Prefix + frequency map | Expected O(n) |
+| Longest contiguous subarray with exact sum k | Prefix + earliest index | Expected O(n) |
+| Divisible subarray sum, equal 0/1 count | Transform prefix key | Expected O(n) |
+| Add value to many ranges offline | Difference array | O(n+q) |
+| Product of array except self | Prefix/suffix accumulation | O(n) |
+| Largest contiguous sum | Kadane | O(n) |
+| Small bounded integer domain | Direct-index frequency array | O(n+U) |
+| Missing first positive, bounded index mapping | In-place placement | O(n) |
+| Static matrix rectangle totals | 2D prefix sum | O(rc+q) |
+Constraints n,q ≤ 10⁵ usually rule out O(nq) or O(n²). If value domain U ≤ a few thousand, count arrays can be an excellent alternative to maps. If values are huge or negative, hashing or coordinate compression is safer. If query updates are online and interleaved, static prefix sums alone are generally insufficient (Fenwick / segment tree later).
+## 3.2 Questions before coding
+Return indices, values, count, maximum length, or all matches? Is the input sorted? Can values be negative, zero, duplicate, or extreme? May we mutate it? Are queries static or are updates mixed in? Is the range inclusive or exclusive? What happens if no answer? Do we count overlapping subarrays? What are the input and output bounds?
+## 3.3 Prefix sum versus sliding window
+A positive-only array allows monotone sum movement as pointers move inward/outward. With negative numbers, expanding can decrease a sum and shrinking can increase it, so a simple variable sliding window can fail. Exact-sum prefix hashing works with negative values as well. Example [3,-2,5], target 3: the first singleton and [-2,5] are valid; a greedy window can discard needed states. We cover sliding window carefully in Chapter 3.
+## 3.4 Constraint-to-complexity rule for this chapter
+When n is 10⁵, target an expected O(n) map/set scan or O(n log n) sort when justified. Pair enumeration is roughly 5 billion comparisons at n=10⁵. For static range sums, a prefix array uses n+1 entries and answers each query in O(1). For a value domain U, allocate a count array only if O(U) memory and initialization are reasonable. For r×c matrices, account for O(rc) memory. Output-sensitive cases, such as returning all matching pairs, can require quadratic work even with hashing.
+# 4. Complete Concept Map: Basic → Advanced
+## 4.1 Single-pass traversal and in-place array operations
+Invariant: after reading positions [0,i), the maintained state describes that prefix.
+```dart
+int maxValue(List<int> a) {
+  if (a.isEmpty) throw ArgumentError('Empty array');
+  int best = a[0];
+  for (int i = 1; i < a.length; i++) {
+    if (a[i] > best) best = a[i];
+  }
+  return best;
+}
+
+void reverseInPlace(List<int> a, int l, int r) {
+  while (l < r) {
+    final t = a[l];
+    a[l] = a[r];
+    a[r] = t;
+    l++;
+    r--;
+  }
+}
+```
+Max scan O(n) time, O(1) space; reverse range O(k) time, O(1) space. Reversal invariant: elements outside current boundaries are already final. Rotating right by k can be implemented via three reversals: reverse entire list, reverse first k, reverse rest. Normalize k; handle n=0 before modulo.
+```dart
+void rotateRight(List<int> a, int k) {
+  final n = a.length;
+  if (n == 0) return;
+  k = ((k % n) + n) % n;
+  reverseInPlace(a, 0, n - 1);
+  reverseInPlace(a, 0, k - 1);
+  reverseInPlace(a, k, n - 1);
+}
+```
+Time O(n), auxiliary O(1). No copying or repeated shifts.
+## 4.2 Set membership / stable deduplication
+Invariant: seen contains precisely the distinct values already scanned; result contains first appearances in input order.
+```dart
+List<int> uniqueInOrder(List<int> a) {
+  final seen = <int>{};
+  final result = <int>[];
+  for (final x in a) {
+    if (seen.add(x)) result.add(x);
+  }
+  return result;
+}
+
+bool hasDuplicate(List<int> a) {
+  final seen = <int>{};
+  for (final x in a) {
+    if (!seen.add(x)) return true;
+  }
+  return false;
+}
+```
+Expected O(n) time, O(n) auxiliary worst case (plus output for deduplication). If sorted, adjacent comparison can use O(1) auxiliary memory; sorting first adds cost and may alter input ordering.
+## 4.3 Frequency maps, grouping and bounded-domain counting
+Invariant: map[key] is count of occurrences already visited.
+```dart
+Map<int, int> frequencies(List<int> a) {
+  final counts = <int, int>{};
+  for (final x in a) {
+    counts[x] = (counts[x] ?? 0) + 1;
+  }
+  return counts;
+}
+```
+For grouping anagrams, sort characters into a canonical key, or use a frequency-vector signature for known lowercase English letters. Dart strings are UTF-16; codeUnits does not represent grapheme clusters, so clarify character assumptions. For lowercase English, use 26 counters and a separator to avoid ambiguous keys.
+```dart
+List<List<String>> groupAnagrams(List<String> words) {
+  final groups = <String, List<String>>{};
+  for (final word in words) {
+    final count = List<int>.filled(26, 0);
+    for (final c in word.codeUnits) {
+      count[c - 97]++; // requires lowercase ASCII a-z.
+    }
+    final key = count.join('#');
+    groups.putIfAbsent(key, () => <String>[]).add(word);
+  }
+  return groups.values.toList();
+}
+```
+Time O(total characters + 26w) under typical hashing; auxiliary space O(26w) for distinct keys and O(w) references, excluding input strings. A direct-index array of size U is O(n+U) time and O(U) memory for a bounded domain.
+## 4.4 Complement lookup (Two Sum)
+Invariant: seen maps visited values to an earlier index. Check target−x before inserting x so one index cannot be used twice.
+```dart
+List<int> twoSum(List<int> a, int target) {
+  final seen = <int, int>{};
+  for (int i = 0; i < a.length; i++) {
+    final j = seen[target - a[i]];
+    if (j != null) return [j, i];
+    seen[a[i]] = i;
+  }
+  return [];
+}
+```
+Expected O(n) time, O(n) space. If counting pairs, add the count of prior complements rather than keeping just one index. Repeated values matter: [3,3,3] with target 6 gives three unordered index pairs.
+```dart
+int countPairs(List<int> a, int target) {
+  final seen = <int, int>{};
+  int answer = 0;
+  for (final x in a) {
+    answer += seen[target - x] ?? 0;
+    seen[x] = (seen[x] ?? 0) + 1;
+  }
+  return answer;
+}
+```
+## 4.5 Prefix sums and O(1) range queries
+Invariant: p[i] = sum of the first i values. With a length n+1 prefix array, half-open [l,r) query is p[r]−p[l]; inclusive [l,r] query is p[r+1]−p[l].
+```dart
+List<int> buildPrefix(List<int> a) {
+  final p = List<int>.filled(a.length + 1, 0);
+  for (int i = 0; i < a.length; i++) {
+    p[i + 1] = p[i] + a[i];
+  }
+  return p;
+}
+
+int rangeSum(List<int> p, int l, int r) {
+  // Inclusive indices into original array.
+  if (l < 0 || r < l || r >= p.length - 1) {
+    throw RangeError('Invalid query');
+  }
+  return p[r + 1] - p[l];
+}
+```
+O(n) preprocessing, O(1) each query, O(n) auxiliary space. Static only. An empty prefix is [0]; for half-open empty intervals, p[l]−p[l]=0. An inclusive empty interval must be defined separately.
+## 4.6 Prefix/suffix accumulation: product except self
+Invariant: before index i in left pass, running product equals product of a[0…i−1]. In right pass, running product equals product of a[i+1…n−1]. Multiplying both yields answer excluding self without division. Handles zeros naturally.
+```dart
+List<int> productExceptSelf(List<int> a) {
+  final out = List<int>.filled(a.length, 1);
+  int left = 1;
+  for (int i = 0; i < a.length; i++) {
+    out[i] = left;
+    left *= a[i];
+  }
+  int right = 1;
+  for (int i = a.length - 1; i >= 0; i--) {
+    out[i] *= right;
+    right *= a[i];
+  }
+  return out;
+}
+```
+Example [1,2,3,4] → left [1,1,2,6], combine right products [24,12,8,6]. O(n) time, O(1) auxiliary excluding O(n) output. Products can overflow even if sum fits; use stated problem limits.
+## 4.7 Prefix + frequency map: count exact-sum subarrays
+For a subarray [l,r], sum=P[r+1]−P[l]. With current prefix s=P[r+1], we want earlier prefixes equal to s−k. Store frequency of prefix sums, not just presence, because multiple start indices can share the same prefix.
+Invariant: freq contains counts of all prefix sums before the current endpoint, including empty prefix 0. Query before inserting to ensure a nonempty subarray.
+```dart
+int countSubarrays(List<int> a, int k) {
+  final freq = <int, int>{0: 1};
+  int prefix = 0, answer = 0;
+  for (final x in a) {
+    prefix += x;
+    answer += freq[prefix - k] ?? 0;
+    freq[prefix] = (freq[prefix] ?? 0) + 1;
+  }
+  return answer;
+}
+```
+Expected O(n) time and O(n) auxiliary space. Works with negative numbers. Count itself can be n(n+1)/2; use adequate exact integer range.
+## 4.8 Prefix + earliest index: longest exact-sum subarray
+Counting needs frequencies; maximizing length needs the earliest position for each prefix. Use prefix positions rather than element indices so initial prefix at position 0 is clean.
+```dart
+int longestExactSum(List<int> a, int k) {
+  final first = <int, int>{0: 0};
+  int sum = 0, best = 0;
+  for (int i = 0; i < a.length; i++) {
+    sum += a[i];
+    final start = first[sum - k];
+    if (start != null) {
+      final length = i + 1 - start;
+      if (length > best) best = length;
+    }
+    first.putIfAbsent(sum, () => i + 1);
+  }
+  return best;
+}
+```
+Invariant: first[key] is the earliest prefix position where key occurred. Never overwrite it with a later position; earlier start maximizes length. Expected O(n) time/space.
+## 4.9 Modular prefix sums
+If P[j]−P[i] is divisible by positive k, then P[j] ≡ P[i] (mod k). Count equal remainders, starting with remainder 0. Dart % with positive divisor is nonnegative; portable normalized remainder (x % k + k) % k.
+```dart
+int countDivisible(List<int> a, int k) {
+  if (k <= 0) throw ArgumentError('k must be positive');
+  final freq = <int, int>{0: 1};
+  int rem = 0, answer = 0;
+  for (final x in a) {
+    rem = ((rem + x) % k + k) % k;
+    answer += freq[rem] ?? 0;
+    freq[rem] = (freq[rem] ?? 0) + 1;
+  }
+  return answer;
+}
+```
+Invariant: prior prefix remainder counts are accurate. Expected O(n) time, O(min(n,k)) distinct keys (counting empty prefix adds 1 to n). For equal zeros and ones, treat zero as −1 and one as +1 then look for zero-sum prefix differences. For XOR target, Pxor[j] XOR Pxor[i]=target, so complement is currentXor XOR target.
+```dart
+int countXor(List<int> a, int k) {
+  final freq = <int, int>{0: 1};
+  int x = 0, answer = 0;
+  for (final v in a) {
+    x ^= v;
+    answer += freq[x ^ k] ?? 0;
+    freq[x] = (freq[x] ?? 0) + 1;
+  }
+  return answer;
+}
+```
+## 4.10 Kadane's algorithm (maximum nonempty subarray)
+Invariant: ending is largest sum of a nonempty subarray ending at current index; best is largest ending sum seen anywhere. At each step, start fresh or extend previous best ending. If all values are negative, answer is largest negative, not zero.
+```dart
+int maxSubarray(List<int> a) {
+  if (a.isEmpty) throw ArgumentError('Nonempty array required');
+  int ending = a[0], best = a[0];
+  for (int i = 1; i < a.length; i++) {
+    final extended = ending + a[i];
+    ending = a[i] > extended ? a[i] : extended;
+    if (ending > best) best = ending;
+  }
+  return best;
+}
+```
+@kadane2
+Dry run [-2,1,-3,4,-1,2,1,-5,4]: ending [-2,1,-2,4,3,5,6,1,5]; best [-2,1,1,4,4,5,6,6,6]. O(n) time, O(1) space. Equivalent reasoning uses current prefix minus minimum earlier prefix. Track candidate start when restarting if indices are required. For maximum circular sum, compare standard Kadane with total minus minimum subarray, but handle all-negative case to avoid selecting empty complement.
+## 4.11 Difference arrays for offline range updates
+Invariant: cumulative diff at i is the total delta of updates covering i. Use length n+1 so r+1 is valid even at last index.
+```dart
+List<int> applyUpdates(List<int> a, List<List<int>> updates) {
+  final n = a.length;
+  final diff = List<int>.filled(n + 1, 0);
+  for (final u in updates) {
+    final l = u[0], r = u[1], v = u[2];
+    if (l < 0 || r < l || r >= n) {
+      throw RangeError('Invalid update');
+    }
+    diff[l] += v;
+    diff[r + 1] -= v;
+  }
+  final out = List<int>.filled(n, 0);
+  int delta = 0;
+  for (int i = 0; i < n; i++) {
+    delta += diff[i];
+    out[i] = a[i] + delta;
+  }
+  return out;
+}
+```
+O(n+q) time and O(n) extra space. This is ideal when all updates are known before reading final values. Online point queries after each update require another structure (Fenwick tree later).
+## 4.12 2D prefix sums
+Define p[r][c] as sum of rectangle strictly above r and left of c. Recurrence includes top and left, subtracts overlapping top-left area, then adds current cell. To query inclusive [r1,c1] to [r2,c2], subtract outside strips and restore overlap.
+```text
+Matrix:         Prefix, with zeros:
+[1,2,3]         [0,0,0,0]
+[4,5,6]         [0,1,3,6]
+[7,8,9]         [0,5,12,21]
+                [0,12,27,45]
+Bottom-right 2×2 = 5+6+8+9 = 28
+p[3][3]−p[1][3]−p[3][1]+p[1][1]
+45−6−12+1 = 28
+```
+```dart
+List<List<int>> prefix2D(List<List<int>> a) {
+  final rows = a.length;
+  final cols = rows == 0 ? 0 : a[0].length;
+  final p = List.generate(
+    rows + 1, (_) => List<int>.filled(cols + 1, 0));
+  for (int r = 0; r < rows; r++) {
+    if (a[r].length != cols) throw ArgumentError('Ragged matrix');
+    for (int c = 0; c < cols; c++) {
+      p[r+1][c+1] = a[r][c] + p[r][c+1] +
+          p[r+1][c] - p[r][c];
+    }
+  }
+  return p;
+}
+
+int rectSum(List<List<int>> p, int r1, int c1, int r2, int c2) {
+  // Valid inclusive rectangle assumed.
+  return p[r2+1][c2+1] - p[r1][c2+1]
+      - p[r2+1][c1] + p[r1][c1];
+}
+```
+Invariant: p[r][c] contains exactly the sum of the top-left r×c rectangle. O(rc) preprocessing and memory, O(1) query. List.generate is important: using List.filled with one mutable row may alias every row.
+## 4.13 In-place indexing: first missing positive
+When answer must be in [1,n+1], arrange each valid x in slot x−1 by swapping until it reaches its home. Ignore duplicates or values outside bounds. First mismatched index i gives i+1; if none, n+1.
+```dart
+int firstMissingPositive(List<int> a) {
+  final n = a.length;
+  for (int i = 0; i < n; i++) {
+    while (a[i] >= 1 && a[i] <= n &&
+        a[a[i] - 1] != a[i]) {
+      final home = a[i] - 1;
+      final t = a[home];
+      a[home] = a[i];
+      a[i] = t;
+    }
+  }
+  for (int i = 0; i < n; i++) {
+    if (a[i] != i + 1) return i + 1;
+  }
+  return n + 1;
+}
+```
+Invariant: every successful swap places a valid value in its final slot; it cannot be removed by a later successful swap. Hence at most n useful swaps globally, despite nested while. Time O(n), auxiliary O(1), input mutated. Duplicate guard prevents infinite loop.
+## 4.14 Longest consecutive sequence and hashing
+Identify sequence starts: x begins a run only if x−1 is absent. Walk forward from starts in a set. Invariant: each distinct number belongs to exactly one consecutive run, so forward expansion scans each number at most once overall.
+```dart
+int longestConsecutive(List<int> a) {
+  final values = a.toSet();
+  int best = 0;
+  for (final x in values) {
+    if (values.contains(x - 1)) continue;
+    int y = x, len = 1;
+    while (values.contains(y + 1)) {
+      y++;
+      len++;
+    }
+    if (len > best) best = len;
+  }
+  return best;
+}
+```
+Expected O(n) time and O(n) space, assuming arithmetic within range. Iterating the original duplicate-heavy list rather than the set can repeat the same expansion. For extreme fixed-width integer bounds, handle x−1 or y+1 safely.
+## 4.15 Choosing map values with intent
+| Desired output | Store in map |
+|---|---|
+| Does complement exist? | Membership set |
+| Return one pair | An earlier index |
+| Count exact sums | Frequency of prefix states |
+| Longest exact sum | Earliest prefix position |
+| Shortest exact sum (nonempty) | Latest earlier prefix position |
+| Group items | List of items by canonical key |
+| Compare two sequences | Counts or normalized state |
+An advanced principle: choose the minimal state needed for your objective. The same prefix equation can solve existence, counting, longest length and shortest length simply by changing what is stored. Never assume a Set can replace a frequency map when multiplicity affects the result.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic interview problem: count subarrays with exact sum k
+Given an integer array, return the number of contiguous nonempty subarrays whose sum equals k. Elements may be positive, zero or negative. Overlapping subarrays count separately. Distinct start/end pairs count separately. Example a=[1,2,1,2], k=3: [0,1], [1,2], [2,3] → 3.
+| Input | k | Count |
+|---|---:|---:|
+| [] | 0 | 0 |
+| [3] | 3 | 1 |
+| [0,0,0] | 0 | 6 |
+| [1,-1,1] | 1 | 3 |
+| [2,2] | 5 | 0 |
+| [1,2,1,2] | 3 | 3 |
+Clarify whether an empty subarray counts (no here), whether negative values are allowed (yes), whether we count all matches (yes).
+## 5.2 Brute force: enumerate both boundaries and rescan
+```dart
+int brute(List<int> a, int k) {
+  int ans = 0;
+  for (int l = 0; l < a.length; l++) {
+    for (int r = l; r < a.length; r++) {
+      int sum = 0;
+      for (int i = l; i <= r; i++) {
+        sum += a[i];
+      }
+      if (sum == k) ans++;
+    }
+  }
+  return ans;
+}
+```
+There are n(n+1)/2 nonempty ranges, and many require O(n) additions. Time Θ(n³); auxiliary O(1). Bottleneck: each neighboring range recomputes nearly the same sum.
+## 5.3 Better: running sum or prefix range query
+```dart
+int better(List<int> a, int k) {
+  int ans = 0;
+  for (int l = 0; l < a.length; l++) {
+    int sum = 0;
+    for (int r = l; r < a.length; r++) {
+      sum += a[r];
+      if (sum == k) ans++;
+    }
+  }
+  return ans;
+}
+```
+For each fixed left, extend right once, maintain sum, avoid rescan. Invariant: sum equals a[l…r]. Time Θ(n²), work memory O(1). An equivalent method precomputes prefix sums and queries each range in O(1) but uses O(n) extra memory. We still enumerate all possible ranges. At n=100,000, there are around 5 billion. We need to count matching starts without enumerating them.
+## 5.4 Derive optimal: prefix difference and earlier prefix frequencies
+If current cumulative sum is S, a valid subarray ending here starts after an earlier prefix S−k. Rather than search for each left boundary, query how many times that prefix has occurred. Initialize freq[0]=1 so subarrays starting at index 0 are counted. Query before insert so no empty subarrays are counted when k=0.
+@subarray2
+Dry run [1,2,1,2], k=3:
+| i | x | Current S | Need S−3 | Prior count | Total |
+|---|---:|---:|---:|---:|---:|
+| 0 | 1 | 1 | −2 | 0 | 0 |
+| 1 | 2 | 3 | 0 | 1 | 1 |
+| 2 | 1 | 4 | 1 | 1 | 2 |
+| 3 | 2 | 6 | 3 | 1 | 3 |
+For [0,0,0], k=0, each prior zero prefix is a different start. Contributions 1,2,3 yield 6. This is why a Set is wrong for counting. For [1,-1,1], k=1, prefix values [0,1,0,1] yield 1+0+2=3, showcasing negative support.
+## 5.5 Optimal solution — commented Dart
+```dart
+int countSubarrays(List<int> a, int k) {
+  // Empty prefix enables subarrays starting at index 0.
+  final Map<int, int> freq = {0: 1};
+  int sum = 0;
+  int answer = 0;
+
+  for (final x in a) {
+    sum += x;
+    // Count all earlier prefixes satisfying P[end] - P[start] == k.
+    answer += freq[sum - k] ?? 0;
+    // Insert only after counting; empty subarrays are excluded.
+    freq[sum] = (freq[sum] ?? 0) + 1;
+  }
+  return answer;
+}
+
+void main() {
+  print(countSubarrays([1,2,1,2], 3)); // 3
+  print(countSubarrays([0,0,0], 0));   // 6
+  print(countSubarrays([1,-1,1], 1)); // 3
+  print(countSubarrays([], 0));      // 0
+  print(countSubarrays([2,2], 5));   // 0
+}
+```
+Expected O(n) time, O(n) auxiliary space. Worst-case collisions can degrade hashing. The answer and prefix sums must fit the Dart execution target's exact integer range. This code is reasoned through; run in Dart SDK or DartPad for verification.
+## 5.6 Correctness proof
+Initialization: freq contains P[0]=0 once, answer=0, no processed endpoints.
+Maintenance: when processing endpoint r, sum=P[r+1]. Every valid nonempty ending subarray uniquely corresponds to an earlier prefix P[l]=sum−k with l≤r. By invariant the map contains exactly those earlier prefixes. Adding the count counts all such subarrays exactly once. Then inserting sum maintains the frequency invariant.
+Termination: every nonempty subarray has exactly one ending index; all were included exactly once if and only if their sum is k. Therefore the answer is correct.
+| Approach | Time | Auxiliary space |
+|---|---|---|
+| Enumerate and rescan | Θ(n³) | O(1) |
+| Running sum per left | Θ(n²) | O(1) |
+| Earlier prefix frequencies | Expected O(n) | O(n) |
+In the arbitrary-array input model all elements may affect the answer; Ω(n) inspections are required in general. Thus expected linear time matches the input-reading lower bound.
+## 5.7 How to explain it in a senior interview
+“I first enumerate start/end boundaries and recompute each range, requiring cubic time. I can avoid recomputation with a running sum, leaving quadratic enumeration. Since a range sum is a difference of prefixes, at each right endpoint I only need the frequency of the earlier prefix equal to currentSum−k. I include the empty prefix, check before insertion, and store counts to handle repeated sums. This works with negative values, unlike a naive monotonic sliding window. Expected O(n) time and O(n) auxiliary memory.”
+# 6. Common Traps & Edge Cases
+## Trap 1: Off-by-one prefix indices
+Decide whether [l,r] is inclusive or half-open and whether P has n+1 leading-zero entries. With inclusive [l,r], use P[r+1]−P[l]. Verify full array [0,n−1], singleton [i,i], first index, last index, and empty input. Avoid mixing prefix positions with element indices.
+## Trap 2: Losing duplicate counts or the empty prefix
+A Set only records existence, not how many starting points produce the same sum. Initialize frequency map with {0:1}. Query before insert to avoid counting empty ranges when k=0. Longest length uses earliest index, not frequency; overwriting earliest can shorten the answer incorrectly.
+## Trap 3: Assuming positive inputs
+Don't use monotone sum logic if negatives can change direction of sum. Kadane must initialize from the first element for a nonempty maximum, otherwise all-negative arrays incorrectly return zero. For modular arithmetic normalize remainders, and disallow k=0 when asking divisibility by k.
+## Trap 4: Mutation, hash identity and hidden complexity
+Sort mutates Dart lists; losing original indices can violate the problem. removeAt(0) shifts elements, sublist allocates, and repeated list.contains can create O(n²). Custom map keys must obey equality/hashCode consistency. For an in-place marking algorithm, validate index ranges, duplicates and overflow; don't mutate an input you must preserve.
+## Trap 5: Numeric overflow, memory and input shape
+Counting all subarrays can be Θ(n²) numerically even if algorithm is O(n). Large values/products may exceed fixed-width or exact integer bounds. Validate rectangle boundaries, ragged matrices, and separate mutable rows when allocating 2D lists. Static preprocessing isn't enough for interleaved dynamic queries. Consider RAM when using O(n) maps vs small fixed-domain arrays. On JS Number, exact integer precision is limited to 2⁵³−1; JS bitwise operators operate on 32-bit integers, so port XOR templates carefully.
+# 7. Active Practice Ladder
+Try these independently. The hard problems are stretch exercises; revisit as patterns mature. Record assumptions, brute force, bottleneck, optimized invariant, time/space, and edge cases. Only one-line hints are provided; no solutions.
+@practice
+## Chapter knowledge assessment
+@quiz
+## Mastery checklist
+@mastery
+## Revision cheat sheet
+| Task | Representation |
+|---|---|
+| Fast existence | Set |
+| Frequency / group | Map or count array |
+| Pair complement | Map value→index |
+| Exact range sum | Prefix array |
+| Count exact subarrays | Prefix→frequency |
+| Longest exact subarray | Prefix→earliest position |
+| Divisibility | Prefix remainder→frequency |
+| XOR target | Prefix XOR→frequency |
+| Product excluding self | Left/right accumulators |
+| Max contiguous sum | Kadane: ending / best |
+| Offline range increments | Difference array |
+| Static rectangle totals | 2D prefix |
+| Missing first positive | In-place home placement |
+You have now learned to replace repeated scans with direct lookups or preprocessing, reason about stored state, and apply prefix relationships across a variety of tasks.
+Type 'Next Chapter' in the chat when you're ready for Chapter 3: Two Pointers & Sliding Window.

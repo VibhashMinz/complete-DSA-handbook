@@ -1,2 +1,0 @@
-DSA Mastery — Offline Edition
-Extract all files, then open index.html in your browser. The site has no external dependencies. If your browser restricts local storage, serve the extracted folder using python -m http.server 8000 and open http://localhost:8000. Dart execution is available separately via DartPad or a local SDK; JavaScript tests use a browser worker. The app supports progress export/import. Chapter content is in chapters/01.txt and compiled chapters/01.js.
