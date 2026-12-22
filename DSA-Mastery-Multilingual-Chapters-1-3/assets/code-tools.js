@@ -1,0 +1,104 @@
+'use strict';
+const CodeTools = (() => {
+  const labels = {dart:'Dart',js:'JavaScript',py:'Python',java:'Java'};
+  const names = Object.keys(labels);
+  const keywords = new Set('abstract as assert async await break case catch class const continue def del do else elif enum except export extends false False final finally for from function if implements import in instanceof int interface is lambda let long native new None null pass private protected public raise return static super switch synchronized this throw throws true True try typedef var void while with yield boolean char double float String List Map Set Integer Long final dynamic required late factory get set of not and or'.split(' '));
+  const builtin = new Set('Math Array Object Number String Boolean Map Set List HashMap HashSet ArrayList Arrays Collections Comparator Deque ArrayDeque Integer Long System print len range enumerate sorted max min sum set dict list tuple int str Counter deque console'.split(' '));
+  const escape = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function highlight(code,lang) {
+    const pattern = lang==='py'
+      ? /#[^\n]*|"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?)\b|[A-Za-z_$][\w$]*|[^\w\s]/g
+      : /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|`(?:\\.|[^`\\])*`?|"(?:(?:\\.)|[^"\\\n])*"?|'(?:(?:\\.)|[^'\\\n])*'?|\b(?:0[xX][\da-fA-F]+|\d+(?:\.\d+)?)[lL]?\b|[A-Za-z_$][\w$]*|[^\w\s]/g;
+    let cursor=0, out='';
+    for (const m of code.matchAll(pattern)) {
+      const s=m[0]; out+=escape(code.slice(cursor,m.index)); cursor=m.index+s.length;
+      let cls='';
+      if (s.startsWith('//')||s.startsWith('/*')||(lang==='py'&&s.startsWith('#'))) cls='comment';
+      else if (/^['"`]/.test(s)) cls='string';
+      else if (/^\d/.test(s)) cls='number';
+      else if (keywords.has(s)) cls='keyword';
+      else if (builtin.has(s)) cls='type';
+      else if (/^[\w$]+$/.test(s) && /^\s*\(/.test(code.slice(cursor))) cls='function';
+      else if (/^[^\w\s]$/.test(s)) cls='operator';
+      out+=cls?'<span class="syn-'+cls+'">'+escape(s)+'</span>':escape(s);
+    }
+    return out+escape(code.slice(cursor));
+  }
+  function numbered(code,lang) {
+    return code.split('\n').map((line,i)=>'<span class="code-line"><span class="line-no" aria-hidden="true">'+(i+1)+'</span>'+highlight(line,lang)+'</span>').join('\n');
+  }
+  function getPref(){try{return names.includes(localStorage.getItem('dsa-code-language'))?localStorage.getItem('dsa-code-language'):'dart'}catch{return 'dart'}}
+  function setPref(lang){try{localStorage.setItem('dsa-code-language',lang)}catch{}}
+  function handbook(chapter) {
+    const wraps=[...document.querySelectorAll('.article .code-wrap')];
+    if(!wraps.length)return;
+    const entries=wraps.map((wrap,i)=>{
+      const original=wrap.querySelector('code').textContent;
+      const variants={dart:original,...(window.MULTI_CODE[chapter+'.'+(i+1)]||{})};
+      const pre=wrap.querySelector('pre'), code=pre.querySelector('code');
+      const toolbar=document.createElement('div');toolbar.className='multi-toolbar';
+      const tabs=document.createElement('div');tabs.className='language-tabs';tabs.setAttribute('aria-label','Code language');
+      const buttons={};
+      for(const lang of Object.keys(variants)){
+        const b=document.createElement('button');b.type='button';b.textContent=labels[lang];b.className='language-tab';
+        b.onclick=()=>render(lang);tabs.append(b);buttons[lang]=b;
+      }
+      const copyButton=document.createElement('button');copyButton.className='multi-copy';copyButton.type='button';copyButton.textContent='Copy';
+      let active='dart';
+      function render(lang){
+        active=variants[lang]!==undefined?lang:'dart';
+        for(const [key,b] of Object.entries(buttons)){b.classList.toggle('selected',key===active);b.setAttribute('aria-pressed',String(key===active))}
+        code.innerHTML=numbered(variants[active],active);
+        pre.setAttribute('aria-label',labels[active]+' code example');
+      }
+      copyButton.onclick=()=>copy(variants[active]);
+      wrap.querySelector('.code-type')?.remove();wrap.querySelector('.copy')?.remove();
+      toolbar.append(tabs,copyButton);wrap.prepend(toolbar);wrap.classList.add('multi-code');
+      if(Object.keys(variants).length===1){const note=document.createElement('span');note.className='dart-only';note.textContent='Dart example';tabs.replaceChildren(note)}
+      render(getPref());
+      return {render,variants};
+    });
+    const control=document.createElement('div');control.className='language-control panel';
+    control.innerHTML='<div><strong>Code language</strong><small>Switch equivalent templates across this chapter. Dart-only examples stay in Dart.</small></div><label><span class="sr-only">Preferred code language</span><select>'+names.map(k=>'<option value="'+k+'">'+labels[k]+'</option>').join('')+'</select></label>';
+    const sel=control.querySelector('select');sel.value=getPref();sel.onchange=()=>{setPref(sel.value);entries.forEach(e=>e.render(sel.value))};
+    document.querySelector('.article').prepend(control);
+    const note=document.createElement('p');note.className='language-note muted';note.textContent='Java method snippets belong inside a class (add java.util.* where indicated). Python indexes Unicode code points; Dart, Java and JavaScript index UTF-16 units. For numeric algorithms observe Java long and JavaScript safe-integer limits.';
+    control.after(note);
+  }
+  const drafts={
+    1:{py:'def two_sum(numbers, target):\n    # Write your solution.\n    return []\n\nif __name__ == "__main__":\n    print(two_sum([2, 7, 11, 15], 9))',java:'import java.util.*;\n\npublic class Main {\n    static int[] twoSum(int[] numbers, int target) {\n        // Write your solution.\n        return new int[0];\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Arrays.toString(twoSum(new int[]{2, 7, 11, 15}, 9)));\n    }\n}'},
+    2:{py:'def count_subarrays(a, k):\n    # Write your solution.\n    return 0\n\nif __name__ == "__main__":\n    print(count_subarrays([1, 2, 1, 2], 3))',java:'import java.util.*;\n\npublic class Main {\n    static long countSubarrays(int[] a, int k) {\n        // Write your solution.\n        return 0;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(countSubarrays(new int[]{1, 2, 1, 2}, 3));\n    }\n}'},
+    3:{py:'def longest_unique(s):\n    # Write your solution. Use ASCII for these tests.\n    return 0\n\nif __name__ == "__main__":\n    print(longest_unique("abcabcbb"))',java:'import java.util.*;\n\npublic class Main {\n    static int longestUnique(String s) {\n        // Write your solution.\n        return 0;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(longestUnique("abcabcbb"));\n    }\n}'}
+  };
+  function editor(textarea,langGetter){
+    const wrapper=document.createElement('div');wrapper.className='syntax-editor';
+    const gutter=document.createElement('div');gutter.className='editor-gutter';gutter.setAttribute('aria-hidden','true');
+    const view=document.createElement('div');view.className='editor-viewport';
+    const pre=document.createElement('pre');pre.className='editor-highlight';pre.setAttribute('aria-hidden','true');
+    textarea.parentNode.insertBefore(wrapper,textarea);wrapper.append(gutter,view);view.append(pre,textarea);
+    textarea.wrap='off';textarea.spellcheck=false;
+    function sync(){
+      pre.scrollTop=textarea.scrollTop;pre.scrollLeft=textarea.scrollLeft;gutter.scrollTop=textarea.scrollTop;
+    }
+    function paint(){
+      pre.innerHTML=highlight(textarea.value,langGetter())+'\n';
+      gutter.textContent=Array.from({length:textarea.value.split('\n').length},(_,i)=>i+1).join('\n')+'\n';
+      sync();
+    }
+    textarea.addEventListener('scroll',sync);
+    textarea.addEventListener('input',paint);
+    textarea.addEventListener('keydown',e=>{
+      if(e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return;
+      // Escape then Tab leaves the editor, so keyboard navigation remains available.
+      if(textarea.dataset.escapeTab==='true'){delete textarea.dataset.escapeTab;return}
+      e.preventDefault();
+      const width=['py','java'].includes(langGetter())?4:2;
+      textarea.setRangeText(' '.repeat(width),textarea.selectionStart,textarea.selectionEnd,'end');
+      textarea.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    textarea.addEventListener('keydown',e=>{if(e.key==='Escape')textarea.dataset.escapeTab='true';else if(e.key!=='Tab')delete textarea.dataset.escapeTab});
+    textarea.addEventListener('blur',()=>delete textarea.dataset.escapeTab);
+    paint();return paint;
+  }
+  return {labels,names,highlight,handbook,drafts,getPref,setPref,editor};
+})();
