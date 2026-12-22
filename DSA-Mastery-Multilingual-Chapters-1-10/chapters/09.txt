@@ -1,0 +1,368 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Why a priority queue is not a regular queue
+A FIFO queue removes the earliest inserted item. A priority queue removes whichever item has highest priority according to a comparison rule, regardless of arrival order. A min-heap returns the smallest key; a max-heap returns the largest. Priority queues are an abstract interface; a binary heap is one efficient implementation. You may store objects with priorities, not just integers. A tie-breaker (e.g., insertion sequence) is needed if equal priorities must preserve arrival order.
+A binary heap is a complete binary tree with heap order: every parent precedes its children according to the comparator. In a min-heap each parent is <= its children; in a max-heap each parent is >= its children. This implies the root is the extreme value in the entire subtree. It does not imply siblings or array positions are globally sorted. A heap differs from a BST: there is no left-smaller/right-larger search rule, so membership tests and arbitrary element lookup are O(n).
+Why use a heap? Finding the minimum in an unsorted array takes O(n) each time; maintaining sorted order in an array may take O(n) per insertion. A binary heap instead offers O(1) peek and O(log n) insert/extract, making it ideal when updates and repeated extreme-value queries are interleaved.
+## 1.2 Production engineering examples
+A job scheduler might assign smaller keys to urgent tasks and use a priority queue to choose the next task. Add arrival sequence for equal priorities, and account scheduling fairness separately: a naive strict-priority policy may starve low-priority jobs. Retries, timers and delayed events can be ordered by eligible time, then dequeued while the earliest deadline is ready. A priority queue is not a substitute for durable job persistence or concurrency control.
+When combining already sorted streams of records, maintain one pending record per stream in a min-heap. Each extraction yields the globally earliest next record, and loading one replacement from that same stream preserves the invariant. This is the idea behind external merge operations and merging paginated sorted results. Real systems must also handle backpressure, stable ordering and failed sources.
+# 2. Visual Mental Model
+## 2.1 Storage: complete tree in an array
+```text
+             2 (0)
+           /       \
+        4 (1)      5 (2)
+       /    \      /
+    9 (3) 7 (4) 8 (5)
+
+index:  0  1  2  3  4  5
+value: [2, 4, 5, 9, 7, 8]
+```
+For zero-based index i: parent=(i-1)//2 for i>0; left=2*i+1; right=2*i+2 if within size. The array contains no holes. Complete tree height is floor(log2 n) edges for n>0, so any root-to-leaf path is logarithmic. The left child is not necessarily smaller than the right child. Every node only constrains its own descendants.
+## 2.2 Insert: append then sift up
+@push9
+Insert 1 into [2,4,5,9,7,8]. Append at index 6, compare with parent index 2 (5), swap, then compare with root 2, swap. Final array [1,4,2,9,7,8,5]. All edges except those involving the moving element were valid before the insertion. Each swap repairs the edge beneath the new position; the only possible remaining violation is with the parent.
+## 2.3 Remove extreme: replace root then sift down
+@pop9
+Extract 2 from [2,4,5,9,7,8]. Move last 8 to root, shrink the array, compare with children 4 and 5. Choose the smaller child 4, swap. At index 1, children 9 and 7; swap with 7. Final [4,7,5,9,8]. Always choose the higher-priority child; swapping with the wrong child could leave the other child violating heap order. Empty heap has no root.
+## 2.4 Heapify from arbitrary array
+@build9
+Leaves already satisfy heap property. Sift down every internal node, from floor(n/2)-1 to 0. Each child subtree is already a heap when processing its parent. Although an individual sift can cost O(log n), most nodes are close to leaves: at most roughly n/2^(h+1) nodes have height h. The weighted sum of heights is O(n); bottom-up heapify is linear, not n log n. Building with repeated insertion has O(n log n) worst-case time.
+## 2.5 Bounded heap and two heaps
+@top9
+To keep k largest, maintain a min-heap of at most k items. Root is the weakest accepted candidate, so a value smaller than or equal to it cannot improve the multiset of k largest. At the end root is kth largest (duplicates count). To keep k smallest, reverse the ordering.
+@median9
+Maintain lower half as max-heap L and upper half as min-heap R. Every value in L <= every value in R, and sizes satisfy |L|=|R| or |L|=|R|+1. For odd size median is max(L); for even, average max(L) and min(R). Adding an item requires insertion, possibly moving a root to rebalance. Merely balancing sizes without ensuring cross-order is insufficient.
+## 2.6 K-way merge
+@merge9
+Each source is sorted. Heap initially holds each nonempty source's first record. Pop smallest, output it, and insert the next record from its own source. The minimum unseen record must be at a source head; no need to enqueue every item. Continue until heap is empty. Store source id and offset along with value, not just the value.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Problem clues
+| Wording / shape | Candidate pattern | Key decision |
+|---|---|---|
+| kth largest, k closest, k most frequent | Bounded heap | Root is worst retained |
+| online stream, running kth | Persistent size-k heap | Reuse state across updates |
+| running median, two middle values | Two heaps | Maintain cross-order and size |
+| sorted lists, sorted rows, merge streams | K-way merge | One frontier per source |
+| earliest finish, available workers, deadlines | Event min-heap | Root is next release |
+| repeatedly combine two smallest | Greedy min-heap | Prove greedy choice first |
+| changing priorities, deleted entries | Lazy deletion or indexed heap | Validate entry at pop |
+| exact arbitrary value search | Hash map or BST | Heap is not a lookup index |
+| general graph shortest path, nonnegative edges | Priority queue in Dijkstra | Distances, stale entries (Chapter 12) |
+## 3.2 Constraints and complexity
+| Situation | Typical target | Explanation |
+|---|---|---|
+| N <= 100 | O(n²) may suffice | Correct simple baseline first |
+| N about 10^5, static kth, k small | O(n log k) time, O(k) extra | Avoid sorting all values |
+| N about 10^5, full sorted output | O(n log n) | Heap does not beat comparison sorting |
+| k about n | O(n log n) bounded heap | Quickselect may be preferable for one kth |
+| N records across K sorted sources | O(N log K) time, O(K) heap | One pending item per source (use log(K+1) at K=1) |
+| Q updates and top query | O(Q log n) | Maintain heap, do not sort after every query |
+Use log(k+1) for bounds that also cover k=1. If all data fit memory and only one kth is needed, randomized quickselect has expected O(n) but O(n²) worst-case without a robust pivot strategy. If bounded integer values have a small domain, counting can be faster. Heap wins especially for streaming or when you need predictable logarithmic updates and small retained state.
+## 3.3 Clarify before coding
+Ask if duplicates count, whether output is ordered, whether ties are stable, whether k is valid, whether input can mutate, and whether updates are append-only or include arbitrary removals. Do not assume JavaScript Array.sort uses numeric order without a comparator. Do not use Dart/JS array removeAt(0)/shift for priority queue extraction. Python has heapq; Java has PriorityQueue; Dart and JS examples below use the reusable custom binary heap (no dependencies). A package-based heap is also possible, but the interview environment may not include it.
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Generic binary heap: reusable foundation
+Invariant: contiguous array models the complete tree, and no child outranks its parent under cmp. Comparator returns negative if a has higher priority than b. It must be consistent and transitive. Build copies input, sifts internal nodes from bottom up. push, pop and peek are explicit operations; empty peek/pop throw. For Python/Java, use the library rather than reimplementing in an interview unless asked to build it.
+```dart
+class Heap<T> {
+  final List<T> a;
+  final int Function(T, T) cmp;
+  Heap(this.cmp, [Iterable<T>? values]) : a = List<T>.of(values ?? <T>[]) {
+    for (int i = a.length ~/ 2 - 1; i >= 0; i--) { _down(i); }
+  }
+  int get length => a.length;
+  bool get isEmpty => a.isEmpty;
+  T get peek {
+    if (isEmpty) throw StateError('Empty heap');
+    return a[0];
+  }
+  void _swap(int i, int j) {
+    final t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  void push(T v) {
+    a.add(v);
+    int i = a.length - 1;
+    while (i > 0) {
+      final p = (i - 1) ~/ 2;
+      if (cmp(a[i], a[p]) >= 0) break;
+      _swap(i, p); i = p;
+    }
+  }
+  T pop() {
+    final top = peek;
+    final last = a.removeLast();
+    if (a.isNotEmpty) { a[0] = last; _down(0); }
+    return top;
+  }
+  void _down(int i) {
+    while (true) {
+      int best = i, l = 2*i+1, r = l+1;
+      if (l < length && cmp(a[l], a[best]) < 0) best = l;
+      if (r < length && cmp(a[r], a[best]) < 0) best = r;
+      if (best == i) break;
+      _swap(i, best); i = best;
+    }
+  }
+}
+int asc(int a, int b) => a.compareTo(b);
+int desc(int a, int b) => b.compareTo(a);
+```
+Heap storage is O(n), peek O(1), push/pop O(log n), build O(n). Array growth makes push amortized O(log n); avoid claiming strict worst-case if backing array reallocates. Dart and JS examples below reuse this Heap class; paste it once before their snippets. Java methods are class members with imports above the class. Python snippets import their own standard-library modules.
+## 4.2 Heap sort: repeated extreme extraction
+Invariant: after j pops, output contains the j smallest values in sorted order; heap contains precisely the remaining elements. This straightforward version returns a new list, works for duplicates, and takes O(n log n) time and O(n) extra space. Classic in-place heapsort instead builds a max-heap in the original array, swaps root with last active element and sifts down within the shrinking unsorted prefix. Its suffix remains sorted, O(1) auxiliary space and O(n log n) worst-case time, but it is not stable.
+```dart
+List<int> heapSort(List<int> a) {
+  final h = Heap<int>(asc, a), out = <int>[];
+  while (!h.isEmpty) { out.add(h.pop()); }
+  return out;
+}
+```
+## 4.3 Kth largest from a stream
+Invariant: heap always stores min(k, seen) largest values of the entire stream, with multiplicity. On new value insert, discard smallest if size exceeds k. If fewer than k values have arrived, kth does not exist (null/None). Time O(log(k+1)) per addition, O(k) memory; query O(1).
+```dart
+class KthStream {
+  final int k;
+  final Heap<int> h = Heap<int>(asc);
+  KthStream(this.k) {
+    if (k < 1) throw ArgumentError('k must be positive');
+  }
+  int? add(int x) {
+    h.push(x);
+    if (h.length > k) h.pop();
+    return h.length == k ? h.peek : null;
+  }
+}
+```
+## 4.4 Top K frequent values and custom comparators
+Count frequencies in a map, then retain k best frequency entries using a min-heap. Choose deterministic ties: greater frequency is better; for equal frequency smaller numeric value is better. Root is weakest retained (lowest count, larger value on tie). Return any order; if sorted by rank is required, reverse popped output or sort k entries. Invariant: after processing m distinct entries, heap contains best min(k,m). Expected O(n+u log(k+1)) time, O(u+k) space, u distinct values. Validate k<=u.
+```dart
+List<int> topFrequent(List<int> a, int k) {
+  final counts=<int,int>{};
+  for(final x in a) { counts[x]=(counts[x]??0)+1; }
+  if(k<0 || k>counts.length) throw ArgumentError('Invalid k');
+  final h=Heap<int>((x,y) {
+    final c=counts[x]!.compareTo(counts[y]!);
+    return c!=0 ? c : y.compareTo(x);
+  });
+  for(final x in counts.keys) {
+    h.push(x); if(h.length>k) h.pop();
+  }
+  final out=<int>[];
+  while(!h.isEmpty) { out.add(h.pop()); }
+  return out.reversed.toList();
+}
+```
+## 4.5 K closest points: rank by derived priority
+Squared distance x*x+y*y orders points exactly as Euclidean distance; no square root needed. Keep k closest in a max-heap keyed by distance. With equal distance any point may be selected unless specified. Comparator should avoid overflow; use long in Java for coordinates within +/-10^9, JS safe integers only when squared sums are representable (e.g. +/-10^6). Time O(n log(k+1)), O(k) working memory plus output. Store immutable points or do not mutate their priorities while queued.
+```dart
+List<List<int>> kClosest(List<List<int>> points,int k) {
+  if(k<0 || k>points.length) throw ArgumentError('Invalid k');
+  int dist(List<int> p) => p[0]*p[0]+p[1]*p[1];
+  final h=Heap<List<int>>((a,b)=>dist(b).compareTo(dist(a)));
+  for(final p in points) { h.push(p); if(h.length>k) h.pop(); }
+  final out=<List<int>>[];
+  while(!h.isEmpty) { out.add(h.pop()); }
+  return out;
+}
+```
+## 4.6 Running median with two heaps
+Invariant: all lower values <= all upper values; lower holds equal or one more item than upper. Insert by comparing to lower root, then rebalance by moving an extreme from the larger side. This preserves ordering because the moved item is precisely the partition boundary. Each add O(log n), median O(1), storage O(n). Empty query throws; calculate even median without integer overflow. Assumes bounded integer values with sums/averages representable.
+```dart
+class MedianFinder {
+  final low=Heap<int>(desc), high=Heap<int>(asc);
+  void add(int x) {
+    if(low.isEmpty || x<=low.peek) { low.push(x); }
+    else { high.push(x); }
+    if(low.length>high.length+1) { high.push(low.pop()); }
+    if(high.length>low.length) { low.push(high.pop()); }
+  }
+  double median() {
+    if(low.isEmpty) throw StateError('Empty stream');
+    return low.length>high.length ? low.peek.toDouble()
+        : low.peek/2.0+high.peek/2.0;
+  }
+}
+```
+## 4.7 K-way merge: sorted arrays and linked lists
+Invariant: heap holds next unconsumed element for each nonexhausted source; output is sorted and contains all consumed items exactly once. For linked lists store node reference and push node.next after extracting, rather than indexing an array. Time O(N log(K+1)), heap O(K), output O(N). This version accepts empty lists and preserves duplicates.
+```dart
+List<int> mergeSorted(List<List<int>> lists) {
+  final h=Heap<List<int>>((a,b)=>a[0].compareTo(b[0]));
+  for(int i=0;i<lists.length;i++) {
+    if(lists[i].isNotEmpty) h.push([lists[i][0],i,0]);
+  }
+  final out=<int>[];
+  while(!h.isEmpty) {
+    final e=h.pop(), i=e[1], j=e[2]+1;
+    out.add(e[0]);
+    if(j<lists[i].length) h.push([lists[i][j],i,j]);
+  }
+  return out;
+}
+```
+Smallest range covering K sorted lists is another frontier pattern. All lists must be nonempty. Keep one candidate from every list and the current maximum alongside a min-heap. Current range is [heap minimum, current maximum]. Evaluate its width before advancing the minimum source. Advancing any other source cannot improve the minimum, and it cannot reduce the maximum; thus advancing the minimum is the useful move. Terminate when its source is exhausted: no later range covers all sources after advancing that minimum. Update best by shorter width, then smaller left endpoint if tied. O(N log(K+1)) time and O(K) extra space. For a kth smallest value across sorted rows, stop the standard merge after k pops; alternatively binary search the answer when rows and columns have additional monotonicity.
+## 4.8 K smallest pairs from two sorted arrays
+Imagine a matrix where row i is a[i]+b[j]. Each row is sorted since b is sorted. Use a heap of row frontiers with entries (sum,i,j); after popping, advance only that row. Seed min(k,a.length) rows: if a later row exists, the first k row heads have sums no larger than any later row, so some valid k-result never needs later rows. On equal sums any pair is acceptable, and indices distinguish duplicates. Empty arrays or k=0 returns empty; if k exceeds product return all. O((r+p) log(r+1)), r=min(k,m), p=min(k,m*n), extra O(r) excluding results.
+```dart
+List<List<int>> smallestPairs(List<int> a,List<int> b,int k) {
+  if(k<=0 || a.isEmpty || b.isEmpty) return [];
+  final h=Heap<List<int>>((x,y)=>x[0].compareTo(y[0]));
+  for(int i=0;i<a.length && i<k;i++) { h.push([a[i]+b[0],i,0]); }
+  final out=<List<int>>[];
+  while(!h.isEmpty && out.length<k) {
+    final e=h.pop(), i=e[1], j=e[2];
+    out.add([a[i],b[j]]);
+    if(j+1<b.length) h.push([a[i]+b[j+1],i,j+1]);
+  }
+  return out;
+}
+```
+## 4.9 Meeting rooms and resource availability
+Given half-open intervals [start,end), return minimum rooms required. Sort by start. Heap holds end times of currently active meetings; remove all ends <= next start, then add current end and update peak. Invariant: after removals, every retained end belongs to a meeting overlapping the current start; new meeting needs another room. The maximum overlap is a lower bound, and reusing a freed room achieves it. O(n log n) time, O(n) space including sorted copy. Ignore empty intervals; reject backwards intervals.
+@rooms9
+```dart
+int minRooms(List<List<int>> intervals) {
+  final a=intervals.toList();
+  a.sort((x,y)=>x[0].compareTo(y[0]));
+  final h=Heap<int>(asc); int best=0;
+  for(final e in a) {
+    if(e[1]<e[0]) throw ArgumentError('Invalid interval');
+    if(e[1]==e[0]) continue;
+    while(!h.isEmpty && h.peek<=e[0]) { h.pop(); }
+    h.push(e[1]); if(h.length>best) best=h.length;
+  }
+  return best;
+}
+```
+## 4.10 Greedy merge cost / Huffman-style combination
+Given nonnegative lengths, combining x,y costs x+y and returns a new piece of that length. Minimize total cost to combine all pieces into one. Pop two smallest, pay their sum, reinsert. In any binary merge tree a leaf contributes its length once per ancestor; there is an optimum in which two smallest weights are deepest siblings (swap heavier deep leaves with smaller ones without increasing cost). Contract those siblings to one combined weight, reducing to the same problem. This greedy proof, not just the heap, justifies optimality. Heap invariant: every entry represents a live combined piece. O(n log n) time, O(n) space. Empty or one piece costs 0. Assume sums fit chosen numeric type.
+@cost9
+```dart
+int minMergeCost(List<int> lengths) {
+  if(lengths.any((x)=>x<0)) throw ArgumentError('Negative length');
+  final h=Heap<int>(asc,lengths); int cost=0;
+  while(h.length>1) {
+    final x=h.pop()+h.pop(); cost+=x; h.push(x);
+  }
+  return cost;
+}
+```
+## 4.11 Mutable priorities: lazy deletion with versions
+A binary heap cannot find a particular key efficiently without an index map. Updating its key in place breaks heap order; removing arbitrary element by search costs O(n). A simple workaround is immutable entries (priority,id,version) and map id->current version. On insert/update assign a globally increasing sequence; on cancellation remove id from map. Pop discards stale physical entries until it finds a matching version. Using unique versions prevents delete/reinsert ABA bugs. This is similar to skipping stale distances in Dijkstra (Chapter 12).
+Invariant: every active id has one current entry in heap, and only entries whose version matches are eligible. For U insert/update operations, heap may contain O(U) physical entries (not O(active ids)); individual pop may discard many stale entries, but each inserted entry can be removed once, yielding amortized O(log(U+1)) per update/extraction across a sequence. Rebuild periodically if memory matters. Ties use version as FIFO among current entries. Pop returns id or null. Python tuple tie-breaker avoids comparing payloads.
+```dart
+class MutableQueue {
+  final live=<String,int>{};
+  int seq=0;
+  final h=Heap<({int priority,int version,String id})>((a,b) {
+    final c=a.priority.compareTo(b.priority);
+    return c!=0?c:a.version.compareTo(b.version);
+  });
+  void set(String id,int priority) {
+    final v=++seq; live[id]=v;
+    h.push((priority:priority,version:v,id:id));
+  }
+  void cancel(String id) { live.remove(id); }
+  String? pop() {
+    while(!h.isEmpty) {
+      final e=h.pop();
+      if(live[e.id]==e.version) { live.remove(e.id); return e.id; }
+    }
+    return null;
+  }
+}
+```
+## 4.12 Fixed-window maximum with lazy expiry
+A max-heap of (value,index) permits expiry: remove root while its index <= i-k. Other expired entries can stay until they reach root. Invariant: every valid window element is present, and root after pruning is live and maximal. Unlike a monotonic deque (Chapter 6), physical heap may grow to n for increasing sequences; O(n log n) worst-case time and O(n) space. For O(n) time and O(k) space use the monotonic deque. This is a useful bridge to sliding window median: for median maintain two heaps, delayed removals, and separate logical side sizes, pruning before reading roots or moving elements. A root-only deletion policy without logical counts cannot maintain balance.
+```dart
+List<int> heapWindowMax(List<int> a,int k) {
+  if(k<1 || k>a.length) throw ArgumentError('Invalid k');
+  final h=Heap<int>((i,j)=>a[j].compareTo(a[i])),out=<int>[];
+  for(int i=0;i<a.length;i++) {
+    h.push(i);
+    while(!h.isEmpty && h.peek<=i-k) { h.pop(); }
+    if(i>=k-1) out.add(a[h.peek]);
+  }
+  return out;
+}
+```
+## 4.13 Indexed heaps, decrease-key and alternative techniques
+For true O(log n) arbitrary priority update, maintain map from id to heap array index. Invariant: map points to exactly the position of each live id, and each parent outranks children. swap(i,j) must update both map entries. Insertion adds id->last index then sifts up. Decrease-key in min-heap changes key, sifts up; increase-key sifts down. Remove arbitrary index by moving the last element into its slot, updating map, then comparing to parent to decide direction. Priority updates and removal O(log n), lookup O(1) expected, O(n) storage. This form avoids stale growth, but implementation is more error-prone than lazy entries. In graph problems a lazy heap may be simpler; account for potentially multiple entries per vertex.
+Indexed heap update skeleton (language-neutral): look up i=positions[id]; change key; if i>0 and entry outranks parent, siftUp(i), else siftDown(i). swap(i,j) swaps entries and sets positions[a[i].id]=i and positions[a[j].id]=j. For deletion, remove id from positions, pop last; if deleted slot still exists, move last into it, set its position, repair in the correct direction. Reject missing ids or explicitly define insertion-on-update. Never store duplicate ids in an indexed heap; use a unique event identity when payloads repeat.
+Sliding median variation: store entries (value,index) in two heaps, index identity distinguishes duplicates. Track a side map for live entries plus logical lower/upper sizes. On removal of outgoing index, use its side to decrement that logical size and mark index expired; prune exposed expired roots, then rebalance using only live roots and update moved index's side. For insertion, compare to pruned lower root, add to selected heap, increment live size, rebalance (lower equals upper or one larger), then read median. Each stale index is popped at most once, so total time O(n log n) and space O(n) without rebuild; indexed heaps or balanced multisets can achieve O(n log(k+1)) time and O(k) storage.
+A heap is not always the right choice: quickselect for static order statistic (expected linear time), counting/buckets for small integer domains or frequency ranking, monotonic deque for sliding extremes, balanced multisets for frequent arbitrary deletion or rank queries, and sorted arrays for immutable data. For interval overlap, sorting endpoints and scanning can be simpler than a heap (Chapter 13).
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Kth Largest Element in an Array
+Given n integers and 1<=k<=n, return kth largest by rank, not kth distinct. For [3,2,1,5,6,4], k=2 -> 5. If all values identical the answer is still that value. Negative values and duplicates are normal; k=1 gives maximum and k=n gives minimum. Reject invalid k. Assume integers fit the language's exact number range.
+## 5.2 Baseline sorting
+Sort a copy descending and return index k-1 (or ascending index n-k). The invariant after sorting is global order; the kth position is immediate. O(n log n) time, O(n) extra for copy (sort workspace language-dependent). Sorting is a valid baseline but unnecessarily orders all n values; streaming input cannot use it without collecting everything.
+```dart
+int kthBySort(List<int> a,int k) {
+  if(k<1 || k>a.length) throw ArgumentError('Invalid k');
+  final b=a.toList()..sort(desc);
+  return b[k-1];
+}
+```
+## 5.3 Better for small k: full max-heap
+Heapify all n numbers in O(n), then pop k-1 times and peek. Invariant: removed values are the largest values in nonincreasing order. O(n+k log(n+1)) time, O(n) extra space. Java PriorityQueue with reverse comparator plus addAll builds by repeated insertion (O(n log n)); use a heapify implementation or use the default min heap of negated long values and collection constructor if linear heapify is required. This can improve work over sorting for small k but retains all values.
+```dart
+int kthFullHeap(List<int> a,int k) {
+  if(k<1 || k>a.length) throw ArgumentError('Invalid k');
+  final h=Heap<int>(desc,a);
+  for(int i=1;i<k;i++) { h.pop(); }
+  return h.peek;
+}
+```
+## 5.4 Optimal bounded-memory heap for streaming
+Keep only k largest elements. Build empty min-heap. Insert until k; afterward compare x to root: if x<=root skip; if x>root remove root and insert x. Proof by induction: heap contains k largest among processed prefix. If x cannot beat smallest kept value, the existing selection remains valid. Otherwise replacing exactly that weakest value produces a valid best k. Root at end is answer.
+@top9
+| Read | Heap (a valid layout) | Why |
+|---|---|---|
+| 3 | [3] | Fill |
+| 2 | [2,3] | Fill |
+| 1 | [2,3] | Below threshold |
+| 5 | [3,5] | Replace 2 |
+| 6 | [5,6] | Replace 3 |
+| 4 | [5,6] | Below threshold |
+Time O(n log(k+1)), O(k) auxiliary space. A static variant can keep n-k+1 smallest when that is smaller; for k near n use max-heap of n-k+1. For k=1, linear scan is simpler. This is optimal for the bounded heap pattern, not a universal optimal static-selection bound: quickselect or median-of-medians can have better time. In an interview explain why the stream/space requirements justify the heap.
+```dart
+int kthLargest(List<int> a,int k) {
+  if(k<1 || k>a.length) throw ArgumentError('Invalid k');
+  final h=Heap<int>(asc);
+  for(final x in a) {
+    if(h.length<k) { h.push(x); }
+    else if(x>h.peek) { h.pop(); h.push(x); }
+  }
+  return h.peek;
+}
+```
+## 5.5 Interview dry run and tests
+| Input | k | Expected |
+|---|---|---|
+| [3,2,1,5,6,4] | 2 | 5 |
+| [2,2,2] | 2 | 2 |
+| [-8,-2,-5] | 1 | -2 |
+| [5] | 1 | 5 |
+| [4,3,2,1] | 4 | 1 |
+| [1,2,3,4] | 2 | 3 |
+Before coding say: “I care about the threshold among the largest k, so I will keep a min-heap of size k; the smallest accepted candidate is exposed at the root. I compare every input once, and only replace when it beats that threshold.” After code, trace a duplicate and k=n, and state complexity in terms of both n and k.
+# 6. Common Traps & Edge Cases
+## 6.1 Wrong heap direction
+To retain largest k use MIN heap (root is smallest accepted). To retain smallest k use MAX heap. Always explain what root means before coding. For extracting the globally largest, use max-heap. Those are different goals.
+## 6.2 Treating physical layout as sorted
+Heap only gives parent-child order, not full sort. Do not binary search it, and do not assume iteration returns priority order. To return sorted results extract all selected elements (or sort k). After removal choose the better of both children; compute parent only for i>0.
+## 6.3 Off-by-one, duplicates, empty and tie issues
+Validate k, handle fewer than k stream elements, skip empty sources and distinguish kth element from kth distinct. Define stable tie policy only if needed. In Python use tuple sequence keys to avoid comparing non-orderable payloads on equal priorities. In Java compare with Integer.compare or Long.compare, not overflow-prone subtraction. Use exact numeric bounds for JS and avoid overflowing even-median addition.
+## 6.4 Mutating priorities and ignoring stale storage
+Changing priority data referenced by comparator does not reorder existing entries. Use indexed heap or reinsert versioned entries and prune stale roots; distinguish logical active count from physical heap size. Lazy methods can retain O(n) stale storage even with small active windows. If memory matters use periodic rebuild or another structure.
+## 6.5 Hidden complexity and unproved greedy assumptions
+Sorting on each insertion is expensive. JS shift and Dart removeAt(0) move elements; prefer root replacement and sift down. Bottom-up heapify is O(n), repeated push is O(n log n) worst case. Do not claim O(n log k) for unbounded lazy heaps. A heap supplies efficient selection, not a correctness proof for greedy scheduling; prove choice, state constraints and consider alternatives.
+# 7. Active Practice Ladder
+@practice
+Start with a streaming threshold, then implement a bounded heap and frontier merge before attempting two-hard-pattern tasks. For each problem write the invariant, complexity including output and stale entries, and a test with duplicates or empty sources. Hints only appear in the practice cards. Use the coding playground for the chapter's kth-largest challenge.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 10: Tries (Prefix Trees).

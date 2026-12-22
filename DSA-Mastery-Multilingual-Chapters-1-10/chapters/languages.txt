@@ -6310,3 +6310,1210 @@ static int diameterHeight(TreeNode node,int[] best){
     best[0]=Math.max(best[0],l+r);
     return 1+Math.max(l,r);
 }
+
+@@ 9.1 js
+class Heap {
+  constructor(cmp=(a,b)=>a-b, values=[]) {
+    this.cmp=cmp; this.a=Array.from(values);
+    for(let i=Math.floor(this.a.length/2)-1;i>=0;i--) this.down(i);
+  }
+  get length(){return this.a.length;}
+  peek(){if(!this.length)throw Error("Empty heap");return this.a[0];}
+  swap(i,j){[this.a[i],this.a[j]]=[this.a[j],this.a[i]];}
+  push(v){
+    this.a.push(v);
+    let i=this.length-1;
+    while(i>0){
+      const p=Math.floor((i-1)/2);
+      if(this.cmp(this.a[i],this.a[p])>=0)break;
+      this.swap(i,p);i=p;
+    }
+  }
+  pop(){
+    const top=this.peek(),last=this.a.pop();
+    if(this.length){this.a[0]=last;this.down(0);}
+    return top;
+  }
+  down(i){
+    for(;;){
+      let best=i,l=2*i+1,r=l+1;
+      if(l<this.length&&this.cmp(this.a[l],this.a[best])<0)best=l;
+      if(r<this.length&&this.cmp(this.a[r],this.a[best])<0)best=r;
+      if(best===i)break;
+      this.swap(i,best);i=best;
+    }
+  }
+}
+
+@@ 9.1 py
+import heapq
+# Library min-heap with linear-time heapify.
+def heap_demo(values):
+    h=list(values)
+    heapq.heapify(h)
+    heapq.heappush(h, 3)
+    smallest=h[0]
+    return smallest, heapq.heappop(h)
+# Max heap for numeric keys: store -value, negate on read.
+
+@@ 9.1 java
+import java.util.*;
+// Put method inside a class; import above the class.
+static void heapDemo(Collection<Integer> values) {
+    PriorityQueue<Integer> min = new PriorityQueue<>(values);
+    PriorityQueue<Integer> max = new PriorityQueue<>(Comparator.reverseOrder());
+    max.addAll(values);
+    min.offer(3);
+    System.out.println(min.peek());
+    System.out.println(min.poll());
+}
+// Empty poll/peek returns null; remove()/element() throws.
+
+@@ 9.2 js
+function heapSort(a){
+  const h=new Heap((a,b)=>a-b,a),out=[];
+  while(h.length)out.push(h.pop());
+  return out;
+}
+
+@@ 9.2 py
+import heapq
+def heap_sort(a):
+    h=list(a)
+    heapq.heapify(h)
+    return [heapq.heappop(h) for _ in range(len(h))]
+
+@@ 9.2 java
+import java.util.*;
+static int[] heapSort(int[] a) {
+    PriorityQueue<Integer> h=new PriorityQueue<>();
+    for(int x:a)h.offer(x);
+    int[] out=new int[a.length];
+    for(int i=0;i<out.length;i++)out[i]=h.remove();
+    return out;
+}
+
+@@ 9.3 js
+class KthStream {
+  constructor(k){if(k<1)throw Error("Invalid k");this.k=k;this.h=new Heap();}
+  add(x){this.h.push(x);if(this.h.length>this.k)this.h.pop();
+    return this.h.length===this.k?this.h.peek():null;
+  }
+}
+
+@@ 9.3 py
+import heapq
+class KthStream:
+    def __init__(self,k):
+        if k<1: raise ValueError("Invalid k")
+        self.k=k
+        self.h=[]
+    def add(self,x):
+        heapq.heappush(self.h,x)
+        if len(self.h)>self.k: heapq.heappop(self.h)
+        return self.h[0] if len(self.h)==self.k else None
+
+@@ 9.3 java
+import java.util.*;
+static class KthStream {
+    final int k;
+    final PriorityQueue<Integer> h=new PriorityQueue<>();
+    KthStream(int k){if(k<1)throw new IllegalArgumentException();this.k=k;}
+    Integer add(int x){
+        h.offer(x);
+        if(h.size()>k)h.poll();
+        return h.size()==k?h.peek():null;
+    }
+}
+
+@@ 9.4 js
+function topFrequent(a,k){
+  const counts=new Map();
+  for(const x of a)counts.set(x,(counts.get(x)||0)+1);
+  if(k<0||k>counts.size)throw Error("Invalid k");
+  const h=new Heap((x,y)=>counts.get(x)-counts.get(y)||y-x);
+  for(const x of counts.keys()){h.push(x);if(h.length>k)h.pop();}
+  const out=[];while(h.length)out.push(h.pop());return out.reverse();
+}
+
+@@ 9.4 py
+from collections import Counter
+import heapq
+def top_frequent(a,k):
+    counts=Counter(a)
+    if not 0<=k<=len(counts): raise ValueError("Invalid k")
+    h=[]
+    for x,c in counts.items():
+        heapq.heappush(h,(c,-x))
+        if len(h)>k: heapq.heappop(h)
+    return [-heapq.heappop(h)[1] for _ in range(len(h))][::-1]
+
+@@ 9.4 java
+import java.util.*;
+static List<Integer> topFrequent(int[] a,int k){
+    Map<Integer,Integer> c=new HashMap<>();
+    for(int x:a)c.merge(x,1,Integer::sum);
+    if(k<0||k>c.size())throw new IllegalArgumentException();
+    PriorityQueue<Integer> h=new PriorityQueue<>((x,y)->{
+        int cmp=Integer.compare(c.get(x),c.get(y));
+        return cmp!=0?cmp:Integer.compare(y,x);
+    });
+    for(int x:c.keySet()){h.offer(x);if(h.size()>k)h.poll();}
+    List<Integer> out=new ArrayList<>();
+    while(!h.isEmpty())out.add(h.poll());
+    Collections.reverse(out);return out;
+}
+
+@@ 9.5 js
+function kClosest(points,k){
+  if(k<0||k>points.length)throw Error("Invalid k");
+  const dist=p=>p[0]**2+p[1]**2,h=new Heap((a,b)=>dist(b)-dist(a));
+  for(const p of points){h.push(p);if(h.length>k)h.pop();}
+  const out=[];while(h.length)out.push(h.pop());return out;
+}
+
+@@ 9.5 py
+import heapq
+def k_closest(points,k):
+    if not 0<=k<=len(points): raise ValueError("Invalid k")
+    h=[]
+    for i,p in enumerate(points):
+        x,y=p
+        heapq.heappush(h,(-x*x-y*y,i,p))
+        if len(h)>k: heapq.heappop(h)
+    return [heapq.heappop(h)[2] for _ in range(len(h))]
+
+@@ 9.5 java
+import java.util.*;
+static long dist(int[] p){return (long)p[0]*p[0]+(long)p[1]*p[1];}
+static List<int[]> kClosest(int[][] points,int k){
+    if(k<0||k>points.length)throw new IllegalArgumentException();
+    PriorityQueue<int[]> h=new PriorityQueue<>((a,b)->Long.compare(dist(b),dist(a)));
+    for(int[] p:points){h.offer(p);if(h.size()>k)h.poll();}
+    List<int[]> out=new ArrayList<>();
+    while(!h.isEmpty())out.add(h.poll());return out;
+}
+
+@@ 9.6 js
+class MedianFinder {
+  constructor(){this.low=new Heap((a,b)=>b-a);this.high=new Heap();}
+  add(x){
+    if(!this.low.length||x<=this.low.peek())this.low.push(x);
+    else this.high.push(x);
+    if(this.low.length>this.high.length+1)this.high.push(this.low.pop());
+    if(this.high.length>this.low.length)this.low.push(this.high.pop());
+  }
+  median(){
+    if(!this.low.length)throw Error("Empty stream");
+    return this.low.length>this.high.length?this.low.peek():this.low.peek()/2+this.high.peek()/2;
+  }
+}
+
+@@ 9.6 py
+import heapq
+class MedianFinder:
+    def __init__(self):
+        self.low=[];self.high=[]
+    def add(self,x):
+        if not self.low or x<=-self.low[0]: heapq.heappush(self.low,-x)
+        else: heapq.heappush(self.high,x)
+        if len(self.low)>len(self.high)+1: heapq.heappush(self.high,-heapq.heappop(self.low))
+        if len(self.high)>len(self.low): heapq.heappush(self.low,-heapq.heappop(self.high))
+    def median(self):
+        if not self.low: raise ValueError("Empty stream")
+        return -self.low[0] if len(self.low)>len(self.high) else (-self.low[0]+self.high[0])/2
+
+@@ 9.6 java
+import java.util.*;
+static class MedianFinder {
+    PriorityQueue<Integer> low=new PriorityQueue<>(Comparator.reverseOrder()), high=new PriorityQueue<>();
+    void add(int x){
+        if(low.isEmpty()||x<=low.peek())low.offer(x);else high.offer(x);
+        if(low.size()>high.size()+1)high.offer(low.remove());
+        if(high.size()>low.size())low.offer(high.remove());
+    }
+    double median(){
+        if(low.isEmpty())throw new IllegalStateException();
+        return low.size()>high.size()?low.peek():((long)low.peek()+high.peek())/2.0;
+    }
+}
+
+@@ 9.7 js
+function mergeSorted(lists){
+  const h=new Heap((a,b)=>a[0]-b[0]),out=[];
+  lists.forEach((a,i)=>{if(a.length)h.push([a[0],i,0]);});
+  while(h.length){const [v,i,j]=h.pop();out.push(v);
+    if(j+1<lists[i].length)h.push([lists[i][j+1],i,j+1]);
+  }
+  return out;
+}
+
+@@ 9.7 py
+import heapq
+def merge_sorted(lists):
+    h=[(a[0],i,0) for i,a in enumerate(lists) if a]
+    heapq.heapify(h)
+    out=[]
+    while h:
+        v,i,j=heapq.heappop(h)
+        out.append(v)
+        if j+1<len(lists[i]): heapq.heappush(h,(lists[i][j+1],i,j+1))
+    return out
+
+@@ 9.7 java
+import java.util.*;
+static List<Integer> mergeSorted(int[][] lists){
+    PriorityQueue<int[]> h=new PriorityQueue<>((a,b)->Integer.compare(a[0],b[0]));
+    for(int i=0;i<lists.length;i++)if(lists[i].length>0)h.offer(new int[]{lists[i][0],i,0});
+    List<Integer> out=new ArrayList<>();
+    while(!h.isEmpty()){
+        int[] e=h.poll();out.add(e[0]);int i=e[1],j=e[2]+1;
+        if(j<lists[i].length)h.offer(new int[]{lists[i][j],i,j});
+    }return out;
+}
+
+@@ 9.8 js
+function smallestPairs(a,b,k){
+  if(k<=0||!a.length||!b.length)return [];
+  const h=new Heap((x,y)=>x[0]-y[0]),out=[];
+  for(let i=0;i<a.length&&i<k;i++)h.push([a[i]+b[0],i,0]);
+  while(h.length&&out.length<k){const [,i,j]=h.pop();out.push([a[i],b[j]]);
+    if(j+1<b.length)h.push([a[i]+b[j+1],i,j+1]);}
+  return out;
+}
+
+@@ 9.8 py
+import heapq
+def smallest_pairs(a,b,k):
+    if k<=0 or not a or not b: return []
+    h=[(a[i]+b[0],i,0) for i in range(min(k,len(a)))]
+    heapq.heapify(h);out=[]
+    while h and len(out)<k:
+        _,i,j=heapq.heappop(h);out.append([a[i],b[j]])
+        if j+1<len(b):heapq.heappush(h,(a[i]+b[j+1],i,j+1))
+    return out
+
+@@ 9.8 java
+import java.util.*;
+static List<int[]> smallestPairs(int[] a,int[] b,int k){
+    List<int[]> out=new ArrayList<>();
+    if(k<=0||a.length==0||b.length==0)return out;
+    PriorityQueue<int[]> h=new PriorityQueue<>((x,y)->Long.compare((long)a[x[0]]+b[x[1]],(long)a[y[0]]+b[y[1]]));
+    for(int i=0;i<a.length&&i<k;i++)h.offer(new int[]{i,0});
+    while(!h.isEmpty()&&out.size()<k){
+        int[] e=h.poll();int i=e[0],j=e[1];out.add(new int[]{a[i],b[j]});
+        if(j+1<b.length)h.offer(new int[]{i,j+1});
+    }return out;
+}
+
+@@ 9.9 js
+function minRooms(intervals){
+  const a=intervals.slice().sort((x,y)=>x[0]-y[0]),h=new Heap();let best=0;
+  for(const [s,e] of a){if(e<s)throw Error("Invalid interval");if(e===s)continue;
+    while(h.length&&h.peek()<=s)h.pop();
+    h.push(e);best=Math.max(best,h.length);
+  }return best;
+}
+
+@@ 9.9 py
+import heapq
+def min_rooms(intervals):
+    h=[];best=0
+    for s,e in sorted(intervals):
+        if e<s: raise ValueError("Invalid interval")
+        if e==s: continue
+        while h and h[0]<=s: heapq.heappop(h)
+        heapq.heappush(h,e);best=max(best,len(h))
+    return best
+
+@@ 9.9 java
+import java.util.*;
+static int minRooms(int[][] intervals){
+    int[][] a=intervals.clone();
+    Arrays.sort(a,(x,y)->Integer.compare(x[0],y[0]));
+    PriorityQueue<Integer> h=new PriorityQueue<>();int best=0;
+    for(int[] e:a){
+        if(e[1]<e[0])throw new IllegalArgumentException();
+        if(e[1]==e[0])continue;
+        while(!h.isEmpty()&&h.peek()<=e[0])h.poll();
+        h.offer(e[1]);best=Math.max(best,h.size());
+    }return best;
+}
+
+@@ 9.10 js
+function minMergeCost(lengths){
+  if(lengths.some(x=>x<0))throw Error("Negative length");
+  const h=new Heap((a,b)=>a-b,lengths);let cost=0;
+  while(h.length>1){const x=h.pop()+h.pop();cost+=x;h.push(x);}
+  return cost;
+}
+
+@@ 9.10 py
+import heapq
+def min_merge_cost(lengths):
+    h=list(lengths)
+    if any(x<0 for x in h): raise ValueError("Negative length")
+    heapq.heapify(h);cost=0
+    while len(h)>1:
+        x=heapq.heappop(h)+heapq.heappop(h)
+        cost+=x;heapq.heappush(h,x)
+    return cost
+
+@@ 9.10 java
+import java.util.*;
+static long minMergeCost(int[] lengths){
+    PriorityQueue<Long> h=new PriorityQueue<>();
+    for(int x:lengths){if(x<0)throw new IllegalArgumentException();h.offer((long)x);}
+    long cost=0;
+    while(h.size()>1){long x=h.remove()+h.remove();cost+=x;h.offer(x);}
+    return cost;
+}
+
+@@ 9.11 js
+class MutableQueue {
+  constructor(){this.live=new Map();this.seq=0;this.h=new Heap((a,b)=>a.p-b.p||a.v-b.v);}
+  set(id,p){const v=++this.seq;this.live.set(id,v);this.h.push({id,p,v});}
+  cancel(id){this.live.delete(id);}
+  pop(){while(this.h.length){const e=this.h.pop();if(this.live.get(e.id)===e.v){this.live.delete(e.id);return e.id;}}return null;}
+}
+
+@@ 9.11 py
+import heapq
+class MutableQueue:
+    def __init__(self):
+        self.live={};self.seq=0;self.h=[]
+    def set(self,id,priority):
+        self.seq+=1;self.live[id]=self.seq
+        heapq.heappush(self.h,(priority,self.seq,id))
+    def cancel(self,id):
+        self.live.pop(id,None)
+    def pop(self):
+        while self.h:
+            _,v,id=heapq.heappop(self.h)
+            if self.live.get(id)==v:
+                del self.live[id];return id
+        return None
+
+@@ 9.11 java
+import java.util.*;
+static class MutableQueue {
+    static class Entry {
+        final String id;final int p;final long v;
+        Entry(String id,int p,long v){this.id=id;this.p=p;this.v=v;}
+    }
+    Map<String,Long> live=new HashMap<>();
+    long seq=0;
+    PriorityQueue<Entry> h=new PriorityQueue<>((a,b)->{
+        int c=Integer.compare(a.p,b.p);return c!=0?c:Long.compare(a.v,b.v);
+    });
+    void set(String id,int p){long v=++seq;live.put(id,v);h.offer(new Entry(id,p,v));}
+    void cancel(String id){live.remove(id);}
+    String pop(){
+        while(!h.isEmpty()){
+            Entry e=h.poll();
+            if(Objects.equals(live.get(e.id),e.v)){live.remove(e.id);return e.id;}
+        }return null;
+    }
+}
+
+@@ 9.12 js
+function heapWindowMax(a,k){
+  if(k<1||k>a.length)throw Error("Invalid k");
+  const h=new Heap((i,j)=>a[j]-a[i]),out=[];
+  for(let i=0;i<a.length;i++){h.push(i);while(h.length&&h.peek()<=i-k)h.pop();if(i>=k-1)out.push(a[h.peek()]);}
+  return out;
+}
+
+@@ 9.12 py
+import heapq
+def heap_window_max(a,k):
+    if not 1<=k<=len(a): raise ValueError("Invalid k")
+    h=[];out=[]
+    for i,x in enumerate(a):
+        heapq.heappush(h,(-x,i))
+        while h and h[0][1]<=i-k: heapq.heappop(h)
+        if i>=k-1: out.append(-h[0][0])
+    return out
+
+@@ 9.12 java
+import java.util.*;
+static List<Integer> heapWindowMax(int[] a,int k){
+    if(k<1||k>a.length)throw new IllegalArgumentException();
+    PriorityQueue<Integer> h=new PriorityQueue<>((i,j)->Integer.compare(a[j],a[i]));
+    List<Integer> out=new ArrayList<>();
+    for(int i=0;i<a.length;i++){
+        h.offer(i);while(!h.isEmpty()&&h.peek()<=i-k)h.poll();
+        if(i>=k-1)out.add(a[h.peek()]);
+    }return out;
+}
+
+@@ 9.13 js
+function kthBySort(a,k){
+  if(k<1||k>a.length)throw Error("Invalid k");
+  return a.slice().sort((a,b)=>b-a)[k-1];
+}
+
+@@ 9.13 py
+def kth_by_sort(a,k):
+    if not 1<=k<=len(a): raise ValueError("Invalid k")
+    return sorted(a,reverse=True)[k-1]
+
+@@ 9.13 java
+import java.util.*;
+static int kthBySort(int[] a,int k){
+    if(k<1||k>a.length)throw new IllegalArgumentException();
+    int[] b=a.clone();Arrays.sort(b);return b[b.length-k];
+}
+
+@@ 9.14 js
+function kthFullHeap(a,k){
+  if(k<1||k>a.length)throw Error("Invalid k");
+  const h=new Heap((a,b)=>b-a,a);
+  for(let i=1;i<k;i++)h.pop();return h.peek();
+}
+
+@@ 9.14 py
+import heapq
+def kth_full_heap(a,k):
+    if not 1<=k<=len(a): raise ValueError("Invalid k")
+    h=[-x for x in a];heapq.heapify(h)
+    for _ in range(k-1): heapq.heappop(h)
+    return -h[0]
+
+@@ 9.14 java
+import java.util.*;
+static int kthFullHeap(int[] a,int k){
+    if(k<1||k>a.length)throw new IllegalArgumentException();
+    List<Long> values=new ArrayList<>();
+    for(int x:a)values.add(-(long)x);
+    PriorityQueue<Long> h=new PriorityQueue<>(values);
+    for(int i=1;i<k;i++)h.remove();
+    return (int)(-h.element());
+}
+
+@@ 9.15 js
+function kthLargest(a,k){
+  if(k<1||k>a.length)throw Error("Invalid k");
+  // Use Heap from section 4.1. Root is weakest retained value.
+  const h=new Heap();
+  for(const x of a){
+    if(h.length<k)h.push(x);
+    else if(x>h.peek()){h.pop();h.push(x);}
+  }
+  return h.peek();
+}
+
+@@ 9.15 py
+import heapq
+def kth_largest(a,k):
+    if not 1<=k<=len(a): raise ValueError("Invalid k")
+    h=[]
+    for x in a:
+        if len(h)<k: heapq.heappush(h,x)
+        elif x>h[0]: heapq.heapreplace(h,x)
+    return h[0]
+
+@@ 9.15 java
+import java.util.*;
+static int kthLargest(int[] a,int k){
+    if(k<1||k>a.length)throw new IllegalArgumentException();
+    PriorityQueue<Integer> h=new PriorityQueue<>();
+    for(int x:a){
+        if(h.size()<k)h.offer(x);
+        else if(x>h.peek()){h.poll();h.offer(x);}
+    }return h.element();
+}
+
+@@ 10.1 js
+class TrieNode {
+  constructor(){this.children=new Map();this.terminal=false;}
+}
+class Trie {
+  constructor(){this.root=new TrieNode();}
+  insert(word){
+    let node=this.root;
+    for(const c of word){
+      if(!node.children.has(c))node.children.set(c,new TrieNode());
+      node=node.children.get(c);
+    }
+    node.terminal=true;
+  }
+  walk(text){
+    let node=this.root;
+    for(const c of text){node=node.children.get(c);if(!node)return null;}
+    return node;
+  }
+  search(word){return this.walk(word)?.terminal??false;}
+  startsWith(prefix){return this.walk(prefix)!==null;}
+}
+
+@@ 10.1 py
+class TrieNode:
+    def __init__(self):
+        self.children={}
+        self.terminal=False
+class Trie:
+    def __init__(self):
+        self.root=TrieNode()
+    def insert(self,word):
+        n=self.root
+        for c in word:
+            if c not in n.children: n.children[c]=TrieNode()
+            n=n.children[c]
+        n.terminal=True
+    def walk(self,text):
+        n=self.root
+        for c in text:
+            n=n.children.get(c)
+            if n is None: return None
+        return n
+    def search(self,word):
+        n=self.walk(word)
+        return n is not None and n.terminal
+    def starts_with(self,prefix):
+        return self.walk(prefix) is not None
+
+@@ 10.1 java
+import java.util.*;
+static class TrieNode {
+    final Map<Character,TrieNode> children=new HashMap<>();
+    boolean terminal;
+}
+static class Trie {
+    final TrieNode root=new TrieNode();
+    void insert(String word){
+        TrieNode n=root;
+        for(char c:word.toCharArray())n=n.children.computeIfAbsent(c,key->new TrieNode());
+        n.terminal=true;
+    }
+    TrieNode walk(String text){
+        TrieNode n=root;
+        for(int i=0;i<text.length();i++){
+            n=n.children.get(text.charAt(i));if(n==null)return null;
+        }return n;
+    }
+    boolean search(String word){TrieNode n=walk(word);return n!=null&&n.terminal;}
+    boolean startsWith(String prefix){return walk(prefix)!=null;}
+}
+
+@@ 10.2 js
+class ArrayNode {
+  constructor(){this.children=Array(26).fill(null);this.terminal=false;}
+}
+class ArrayTrie {
+  constructor(){this.root=new ArrayNode();}
+  insert(s){
+    let n=this.root;for(let i=0;i<s.length;i++){const j=s.charCodeAt(i)-97;n.children[j]??=new ArrayNode();n=n.children[j];}n.terminal=true;
+  }
+  walk(s){
+    let n=this.root;for(let i=0;i<s.length;i++){n=n.children[s.charCodeAt(i)-97];if(!n)return null;}return n;
+  }
+  search(s){return this.walk(s)?.terminal??false;}
+  startsWith(s){return this.walk(s)!==null;}
+}
+
+@@ 10.2 py
+class ArrayNode:
+    def __init__(self):
+        self.children=[None]*26
+        self.terminal=False
+class ArrayTrie:
+    def __init__(self):
+        self.root=ArrayNode()
+    def insert(self,s):
+        n=self.root
+        for c in s:
+            j=ord(c)-97
+            if n.children[j] is None:n.children[j]=ArrayNode()
+            n=n.children[j]
+        n.terminal=True
+    def walk(self,s):
+        n=self.root
+        for c in s:
+            n=n.children[ord(c)-97]
+            if n is None:return None
+        return n
+    def search(self,s):
+        n=self.walk(s)
+        return n is not None and n.terminal
+    def starts_with(self,s):return self.walk(s) is not None
+
+@@ 10.2 java
+static class ArrayNode {
+    final ArrayNode[] children=new ArrayNode[26];
+    boolean terminal;
+}
+static class ArrayTrie {
+    final ArrayNode root=new ArrayNode();
+    void insert(String s){
+        ArrayNode n=root;
+        for(int i=0;i<s.length();i++){int j=s.charAt(i)-'a';
+            if(n.children[j]==null)n.children[j]=new ArrayNode();n=n.children[j];}
+        n.terminal=true;
+    }
+    ArrayNode walk(String s){
+        ArrayNode n=root;
+        for(int i=0;i<s.length();i++){n=n.children[s.charAt(i)-'a'];if(n==null)return null;}
+        return n;
+    }
+    boolean search(String s){ArrayNode n=walk(s);return n!=null&&n.terminal;}
+    boolean startsWith(String s){return walk(s)!=null;}
+}
+
+@@ 10.3 js
+class CountNode {
+  constructor(){this.children=new Map();this.pass=0;this.end=0;}
+}
+class CountTrie {
+  constructor(){this.root=new CountNode();}
+  insert(s){let n=this.root;n.pass++;for(const c of s){if(!n.children.has(c))n.children.set(c,new CountNode());n=n.children.get(c);n.pass++;}n.end++;}
+  walk(s){let n=this.root;for(const c of s){n=n.children.get(c);if(!n)return null;}return n;}
+  countEqual(s){return this.walk(s)?.end??0;}
+  countPrefix(s){return this.walk(s)?.pass??0;}
+  erase(s){
+    const path=[this.root];
+    for(const c of s){const n=path.at(-1).children.get(c);if(!n)return false;path.push(n);}
+    if(!path.at(-1).end)return false;path.at(-1).end--;
+    for(const n of path)n.pass--;
+    for(let i=s.length-1;i>=0;i--){if(path[i+1].pass===0)path[i].children.delete(s[i]);else break;}
+    return true;
+  }
+}
+
+@@ 10.3 py
+class CountNode:
+    def __init__(self):
+        self.children={}
+        self.passed=0
+        self.end=0
+class CountTrie:
+    def __init__(self):self.root=CountNode()
+    def insert(self,s):
+        n=self.root;n.passed+=1
+        for c in s:
+            if c not in n.children:n.children[c]=CountNode()
+            n=n.children[c];n.passed+=1
+        n.end+=1
+    def walk(self,s):
+        n=self.root
+        for c in s:
+            n=n.children.get(c)
+            if n is None:return None
+        return n
+    def count_equal(self,s):
+        n=self.walk(s)
+        return n.end if n else 0
+    def count_prefix(self,s):
+        n=self.walk(s)
+        return n.passed if n else 0
+    def erase(self,s):
+        path=[self.root]
+        for c in s:
+            n=path[-1].children.get(c)
+            if n is None:return False
+            path.append(n)
+        if not path[-1].end:return False
+        path[-1].end-=1
+        for n in path:n.passed-=1
+        for i in range(len(s)-1,-1,-1):
+            if path[i+1].passed==0:del path[i].children[s[i]]
+            else:break
+        return True
+
+@@ 10.3 java
+import java.util.*;
+static class CountNode {
+    final Map<Character,CountNode> children=new HashMap<>();
+    int pass,end;
+}
+static class CountTrie {
+    final CountNode root=new CountNode();
+    void insert(String s){
+        CountNode n=root;n.pass++;
+        for(char c:s.toCharArray()){n=n.children.computeIfAbsent(c,key->new CountNode());n.pass++;}
+        n.end++;
+    }
+    CountNode walk(String s){
+        CountNode n=root;for(int i=0;i<s.length();i++){n=n.children.get(s.charAt(i));if(n==null)return null;}return n;
+    }
+    int countEqual(String s){CountNode n=walk(s);return n==null?0:n.end;}
+    int countPrefix(String s){CountNode n=walk(s);return n==null?0:n.pass;}
+    boolean erase(String s){
+        List<CountNode> path=new ArrayList<>();path.add(root);
+        for(int i=0;i<s.length();i++){CountNode n=path.get(i).children.get(s.charAt(i));if(n==null)return false;path.add(n);}
+        if(path.get(s.length()).end==0)return false;
+        path.get(s.length()).end--;
+        for(CountNode n:path)n.pass--;
+        for(int i=s.length()-1;i>=0;i--){if(path.get(i+1).pass==0)path.get(i).children.remove(s.charAt(i));else break;}
+        return true;
+    }
+}
+
+@@ 10.4 js
+function autocomplete(trie,prefix,k){
+  const start=trie.walk(prefix),out=[];
+  if(!start||k<=0)return out;
+  const path=Array.from(prefix);
+  function dfs(n){
+    if(out.length>=k)return;
+    if(n.terminal)out.push(path.join(''));
+    for(const c of [...n.children.keys()].sort()){
+      if(out.length>=k)break;
+      path.push(c);dfs(n.children.get(c));path.pop();
+    }
+  }dfs(start);return out;
+}
+
+@@ 10.4 py
+def autocomplete(trie,prefix,k):
+    start=trie.walk(prefix);out=[]
+    if start is None or k<=0:return out
+    path=list(prefix)
+    def dfs(n):
+        if len(out)>=k:return
+        if n.terminal:out.append(''.join(path))
+        for c in sorted(n.children):
+            if len(out)>=k:break
+            path.append(c);dfs(n.children[c]);path.pop()
+    dfs(start);return out
+
+@@ 10.4 java
+import java.util.*;
+static List<String> autocomplete(Trie trie,String prefix,int k){
+    List<String> out=new ArrayList<>();TrieNode start=trie.walk(prefix);
+    if(start==null||k<=0)return out;
+    suggestDfs(start,new StringBuilder(prefix),k,out);return out;
+}
+static void suggestDfs(TrieNode n,StringBuilder path,int k,List<String> out){
+    if(out.size()>=k)return;
+    if(n.terminal)out.add(path.toString());
+    List<Character> keys=new ArrayList<>(n.children.keySet());Collections.sort(keys);
+    for(char c:keys){if(out.size()>=k)break;path.append(c);suggestDfs(n.children.get(c),path,k,out);path.setLength(path.length()-1);}
+}
+
+@@ 10.5 js
+function wildcardSearch(trie,p){
+  function dfs(n,i){
+    if(i===p.length)return n.terminal;
+    if(p[i]==='.'){for(const child of n.children.values())if(dfs(child,i+1))return true;return false;}
+    const next=n.children.get(p[i]);return !!next&&dfs(next,i+1);
+  }return dfs(trie.root,0);
+}
+
+@@ 10.5 py
+def wildcard_search(trie,p):
+    def dfs(n,i):
+        if i==len(p):return n.terminal
+        if p[i]=='.':return any(dfs(c,i+1) for c in n.children.values())
+        child=n.children.get(p[i])
+        return child is not None and dfs(child,i+1)
+    return dfs(trie.root,0)
+
+@@ 10.5 java
+static boolean wildcardSearch(Trie trie,String p){return wildcardDfs(trie.root,p,0);}
+static boolean wildcardDfs(TrieNode n,String p,int i){
+    if(i==p.length())return n.terminal;
+    if(p.charAt(i)=='.'){
+        for(TrieNode child:n.children.values())if(wildcardDfs(child,p,i+1))return true;
+        return false;
+    }
+    TrieNode child=n.children.get(p.charAt(i));
+    return child!=null&&wildcardDfs(child,p,i+1);
+}
+
+@@ 10.6 js
+function commonPrefix(words){
+  const trie=new Trie();for(const w of words)trie.insert(w);
+  let n=trie.root;const out=[];
+  while(!n.terminal&&n.children.size===1){const [c,child]=n.children.entries().next().value;out.push(c);n=child;}
+  return out.join('');
+}
+
+@@ 10.6 py
+def common_prefix(words):
+    trie=Trie()
+    for w in words:trie.insert(w)
+    n=trie.root;out=[]
+    while not n.terminal and len(n.children)==1:
+        c,n=next(iter(n.children.items()));out.append(c)
+    return ''.join(out)
+
+@@ 10.6 java
+static String commonPrefix(String[] words){
+    Trie trie=new Trie();for(String w:words)trie.insert(w);
+    TrieNode n=trie.root;StringBuilder out=new StringBuilder();
+    while(!n.terminal&&n.children.size()==1){
+        var e=n.children.entrySet().iterator().next();out.append(e.getKey());n=e.getValue();
+    }return out.toString();
+}
+
+@@ 10.7 js
+function longestBuildable(words){
+  const trie=new Trie();for(const w of words)trie.insert(w);
+  let best='';const path=[];
+  function dfs(n){for(const [c,child] of n.children){if(!child.terminal)continue;path.push(c);const s=path.join('');if(s.length>best.length||(s.length===best.length&&s<best))best=s;dfs(child);path.pop();}}
+  dfs(trie.root);return best;
+}
+
+@@ 10.7 py
+def longest_buildable(words):
+    trie=Trie()
+    for w in words:trie.insert(w)
+    best='';path=[]
+    def dfs(n):
+        nonlocal best
+        for c,child in n.children.items():
+            if not child.terminal:continue
+            path.append(c);s=''.join(path)
+            if len(s)>len(best) or (len(s)==len(best) and s<best):best=s
+            dfs(child);path.pop()
+    dfs(trie.root);return best
+
+@@ 10.7 java
+static String longestBuildable(String[] words){
+    Trie trie=new Trie();for(String w:words)trie.insert(w);
+    return buildableDfs(trie.root,new StringBuilder(),"");
+}
+static String buildableDfs(TrieNode n,StringBuilder path,String best){
+    for(var e:n.children.entrySet()){
+        if(!e.getValue().terminal)continue;
+        path.append(e.getKey());String s=path.toString();
+        if(s.length()>best.length()||(s.length()==best.length()&&s.compareTo(best)<0))best=s;
+        best=buildableDfs(e.getValue(),path,best);path.setLength(path.length()-1);
+    }return best;
+}
+
+@@ 10.8 js
+function prefixScores(words){
+  const t=new CountTrie();for(const w of words)t.insert(w);
+  return words.map(w=>{let n=t.root,sum=0;for(const c of w){n=n.children.get(c);sum+=n.pass;}return sum;});
+}
+
+@@ 10.8 py
+def prefix_scores(words):
+    t=CountTrie()
+    for w in words:t.insert(w)
+    out=[]
+    for w in words:
+        n=t.root;total=0
+        for c in w:n=n.children[c];total+=n.passed
+        out.append(total)
+    return out
+
+@@ 10.8 java
+static long[] prefixScores(String[] words){
+    CountTrie t=new CountTrie();for(String w:words)t.insert(w);
+    long[] out=new long[words.length];
+    for(int i=0;i<words.length;i++){CountNode n=t.root;
+        for(int j=0;j<words[i].length();j++){n=n.children.get(words[i].charAt(j));out[i]+=n.pass;}
+    }return out;
+}
+
+@@ 10.9 js
+function findWords(board,words){
+  if(!board.length||!board[0].length)return [];
+  const t=new Trie();for(const w of words)if(w.length)t.insert(w);
+  const rows=board.length,cols=board[0].length,used=Array.from({length:rows},()=>Array(cols).fill(false)),out=[],path=[];
+  function dfs(r,c,parent){
+    if(r<0||r>=rows||c<0||c>=cols||used[r][c])return;
+    const ch=board[r][c],n=parent.children.get(ch);if(!n)return;
+    used[r][c]=true;path.push(ch);
+    if(n.terminal){out.push(path.join(''));n.terminal=false;}
+    dfs(r-1,c,n);dfs(r+1,c,n);dfs(r,c-1,n);dfs(r,c+1,n);
+    path.pop();used[r][c]=false;
+  }
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)dfs(r,c,t.root);
+  return out;
+}
+
+@@ 10.9 py
+def find_words(board,words):
+    if not board or not board[0]:return []
+    t=Trie()
+    for w in words:
+        if w:t.insert(w)
+    rows,cols=len(board),len(board[0])
+    used=[[False]*cols for _ in range(rows)]
+    out=[];path=[]
+    def dfs(r,c,parent):
+        if not(0<=r<rows and 0<=c<cols) or used[r][c]:return
+        ch=board[r][c];n=parent.children.get(ch)
+        if n is None:return
+        used[r][c]=True;path.append(ch)
+        if n.terminal:out.append(''.join(path));n.terminal=False
+        for dr,dc in ((-1,0),(1,0),(0,-1),(0,1)):dfs(r+dr,c+dc,n)
+        path.pop();used[r][c]=False
+    for r in range(rows):
+        for c in range(cols):dfs(r,c,t.root)
+    return out
+
+@@ 10.9 java
+import java.util.*;
+static List<String> findWords(char[][] board,String[] words){
+    List<String> out=new ArrayList<>();
+    if(board.length==0||board[0].length==0)return out;
+    Trie t=new Trie();for(String w:words)if(!w.isEmpty())t.insert(w);
+    boolean[][] used=new boolean[board.length][board[0].length];
+    StringBuilder path=new StringBuilder();
+    for(int r=0;r<board.length;r++)for(int c=0;c<board[0].length;c++)boardDfs(board,r,c,t.root,used,path,out);
+    return out;
+}
+static void boardDfs(char[][] a,int r,int c,TrieNode parent,boolean[][] used,StringBuilder path,List<String> out){
+    if(r<0||r>=a.length||c<0||c>=a[0].length||used[r][c])return;
+    TrieNode n=parent.children.get(a[r][c]);if(n==null)return;
+    used[r][c]=true;path.append(a[r][c]);
+    if(n.terminal){out.add(path.toString());n.terminal=false;}
+    boardDfs(a,r-1,c,n,used,path,out);boardDfs(a,r+1,c,n,used,path,out);
+    boardDfs(a,r,c-1,n,used,path,out);boardDfs(a,r,c+1,n,used,path,out);
+    path.setLength(path.length()-1);used[r][c]=false;
+}
+
+@@ 10.10 js
+function wordBreak(s,words){
+  const t=new Trie();for(const w of words)if(w.length)t.insert(w);
+  const dp=Array(s.length+1).fill(false);dp[0]=true;
+  for(let i=0;i<s.length;i++){if(!dp[i])continue;let n=t.root;
+    for(let j=i;j<s.length;j++){n=n.children.get(s[j]);if(!n)break;if(n.terminal)dp[j+1]=true;}
+  }return dp[s.length];
+}
+
+@@ 10.10 py
+def word_break(s,words):
+    t=Trie()
+    for w in words:
+        if w:t.insert(w)
+    dp=[False]*(len(s)+1);dp[0]=True
+    for i in range(len(s)):
+        if not dp[i]:continue
+        n=t.root
+        for j in range(i,len(s)):
+            n=n.children.get(s[j])
+            if n is None:break
+            if n.terminal:dp[j+1]=True
+    return dp[-1]
+
+@@ 10.10 java
+static boolean wordBreak(String s,String[] words){
+    Trie t=new Trie();for(String w:words)if(!w.isEmpty())t.insert(w);
+    boolean[] dp=new boolean[s.length()+1];dp[0]=true;
+    for(int i=0;i<s.length();i++){
+        if(!dp[i])continue;TrieNode n=t.root;
+        for(int j=i;j<s.length();j++){n=n.children.get(s.charAt(j));if(n==null)break;if(n.terminal)dp[j+1]=true;}
+    }return dp[s.length()];
+}
+
+@@ 10.11 js
+class BitNode{constructor(){this.next=[null,null];}}
+class BitTrie{
+  constructor(){this.root=new BitNode();this.size=0;}
+  insert(x){let n=this.root;for(let b=29;b>=0;b--){const bit=(x>>>b)&1;n.next[bit]??=new BitNode();n=n.next[bit];}this.size++;}
+  maxXor(x){
+    if(!this.size)throw Error("Empty binary trie");let n=this.root,score=0;
+    for(let b=29;b>=0;b--){const bit=(x>>>b)&1,opp=1-bit;if(n.next[opp]){score|=1<<b;n=n.next[opp];}else n=n.next[bit];}
+    return score;
+  }
+}
+function maxPairXor(a){const t=new BitTrie();let best=0;for(const x of a){if(t.size)best=Math.max(best,t.maxXor(x));t.insert(x);}return best;}
+
+@@ 10.11 py
+class BitNode:
+    def __init__(self):self.next=[None,None]
+class BitTrie:
+    def __init__(self):self.root=BitNode();self.size=0
+    def insert(self,x):
+        n=self.root
+        for b in range(29,-1,-1):
+            bit=(x>>b)&1
+            if n.next[bit] is None:n.next[bit]=BitNode()
+            n=n.next[bit]
+        self.size+=1
+    def max_xor(self,x):
+        if not self.size:raise ValueError("Empty binary trie")
+        n=self.root;score=0
+        for b in range(29,-1,-1):
+            bit=(x>>b)&1;opp=1-bit
+            if n.next[opp] is not None:score|=1<<b;n=n.next[opp]
+            else:n=n.next[bit]
+        return score
+def max_pair_xor(a):
+    t=BitTrie();best=0
+    for x in a:
+        if t.size:best=max(best,t.max_xor(x))
+        t.insert(x)
+    return best
+
+@@ 10.11 java
+static class BitNode {final BitNode[] next=new BitNode[2];}
+static class BitTrie {
+    final BitNode root=new BitNode();int size;
+    void insert(int x){
+        BitNode n=root;
+        for(int b=29;b>=0;b--){int bit=(x>>>b)&1;
+            if(n.next[bit]==null)n.next[bit]=new BitNode();n=n.next[bit];}
+        size++;
+    }
+    int maxXor(int x){
+        if(size==0)throw new IllegalStateException();BitNode n=root;int score=0;
+        for(int b=29;b>=0;b--){int bit=(x>>>b)&1,opp=1-bit;
+            if(n.next[opp]!=null){score|=1<<b;n=n.next[opp];}else n=n.next[bit];}
+        return score;
+    }
+}
+static int maxPairXor(int[] a){
+    BitTrie t=new BitTrie();int best=0;
+    for(int x:a){if(t.size>0)best=Math.max(best,t.maxXor(x));t.insert(x);}return best;
+}
+
+@@ 10.12 js
+function constrainedXor(nums,queries){
+  const a=nums.slice().sort((a,b)=>a-b),ids=queries.map((_,i)=>i).sort((i,j)=>queries[i][1]-queries[j][1]);
+  const t=new BitTrie(),out=Array(queries.length).fill(-1);let p=0;
+  for(const i of ids){const [x,m]=queries[i];while(p<a.length&&a[p]<=m)t.insert(a[p++]);if(t.size)out[i]=t.maxXor(x);}
+  return out;
+}
+
+@@ 10.12 py
+def constrained_xor(nums,queries):
+    a=sorted(nums);ids=sorted(range(len(queries)),key=lambda i:queries[i][1])
+    t=BitTrie();out=[-1]*len(queries);p=0
+    for i in ids:
+        x,m=queries[i]
+        while p<len(a) and a[p]<=m:t.insert(a[p]);p+=1
+        if t.size:out[i]=t.max_xor(x)
+    return out
+
+@@ 10.12 java
+import java.util.*;
+static int[] constrainedXor(int[] nums,int[][] queries){
+    int[] a=nums.clone();Arrays.sort(a);Integer[] ids=new Integer[queries.length];
+    for(int i=0;i<ids.length;i++)ids[i]=i;
+    Arrays.sort(ids,(i,j)->Integer.compare(queries[i][1],queries[j][1]));
+    BitTrie t=new BitTrie();int[] out=new int[ids.length];Arrays.fill(out,-1);int p=0;
+    for(int i:ids){int x=queries[i][0],m=queries[i][1];while(p<a.length&&a[p]<=m)t.insert(a[p++]);if(t.size>0)out[i]=t.maxXor(x);}
+    return out;
+}
+
+@@ 10.13 js
+function longestStoredPrefix(trie,s){
+  let n=trie.root,best=n.terminal?0:-1;
+  for(let i=0;i<s.length;i++){n=n.children.get(s[i]);if(!n)break;if(n.terminal)best=i+1;}
+  return best<0?null:s.slice(0,best);
+}
+
+@@ 10.13 py
+def longest_stored_prefix(trie,s):
+    n=trie.root;best=0 if n.terminal else -1
+    for i,c in enumerate(s):
+        n=n.children.get(c)
+        if n is None:break
+        if n.terminal:best=i+1
+    return None if best<0 else s[:best]
+
+@@ 10.13 java
+static String longestStoredPrefix(Trie trie,String s){
+    TrieNode n=trie.root;int best=n.terminal?0:-1;
+    for(int i=0;i<s.length();i++){n=n.children.get(s.charAt(i));if(n==null)break;if(n.terminal)best=i+1;}
+    return best<0?null:s.substring(0,best);
+}
+
+@@ 10.14 js
+function replaceWordsBrute(roots,sentence){
+  if(!sentence)return '';
+  return sentence.split(' ').map(w=>{let best=w;for(const r of roots)if(r.length&&r.length<best.length&&w.startsWith(r))best=r;return best;}).join(' ');
+}
+
+@@ 10.14 py
+def replace_words_brute(roots,sentence):
+    if not sentence:return ''
+    out=[]
+    for w in sentence.split(' '):
+        best=w
+        for r in roots:
+            if r and len(r)<len(best) and w.startswith(r):best=r
+        out.append(best)
+    return ' '.join(out)
+
+@@ 10.14 java
+static String replaceWordsBrute(String[] roots,String sentence){
+    if(sentence.isEmpty())return "";
+    String[] words=sentence.split(" ");
+    for(int i=0;i<words.length;i++){String w=words[i],best=w;
+        for(String r:roots)if(!r.isEmpty()&&r.length()<best.length()&&w.startsWith(r))best=r;
+        words[i]=best;
+    }return String.join(" ",words);
+}
+
+@@ 10.15 js
+function replaceWordsSet(roots,sentence){
+  const set=new Set(roots);if(!sentence)return '';
+  return sentence.split(' ').map(w=>{for(let i=1;i<=w.length;i++){const p=w.slice(0,i);if(set.has(p))return p;}return w;}).join(' ');
+}
+
+@@ 10.15 py
+def replace_words_set(roots,sentence):
+    roots=set(roots)
+    if not sentence:return ''
+    out=[]
+    for w in sentence.split(' '):
+        best=w
+        for i in range(1,len(w)+1):
+            p=w[:i]
+            if p in roots:best=p;break
+        out.append(best)
+    return ' '.join(out)
+
+@@ 10.15 java
+import java.util.*;
+static String replaceWordsSet(String[] roots,String sentence){
+    Set<String> set=new HashSet<>(Arrays.asList(roots));
+    if(sentence.isEmpty())return "";
+    String[] words=sentence.split(" ");
+    for(int i=0;i<words.length;i++){String w=words[i];
+        for(int j=1;j<=w.length();j++){String p=w.substring(0,j);if(set.contains(p)){words[i]=p;break;}}
+    }return String.join(" ",words);
+}
+
+@@ 10.16 js
+function replaceWords(roots,sentence){
+  // Reuse Trie from section 4.1.
+  if(!sentence)return '';
+  const t=new Trie();for(const r of roots)if(r.length)t.insert(r);
+  return sentence.split(' ').map(w=>{
+    let n=t.root;
+    for(let i=0;i<w.length;i++){
+      n=n.children.get(w[i]);if(!n)return w;
+      if(n.terminal)return w.slice(0,i+1);
+    }
+    return w;
+  }).join(' ');
+}
+
+@@ 10.16 py
+def replace_words(roots,sentence):
+    if not sentence:return ''
+    t=Trie()
+    for r in roots:
+        if r:t.insert(r)
+    out=[]
+    for w in sentence.split(' '):
+        n=t.root;best=w
+        for i,c in enumerate(w):
+            n=n.children.get(c)
+            if n is None:break
+            if n.terminal:best=w[:i+1];break
+        out.append(best)
+    return ' '.join(out)
+
+@@ 10.16 java
+static String replaceWords(String[] roots,String sentence){
+    if(sentence.isEmpty())return "";
+    Trie t=new Trie();for(String r:roots)if(!r.isEmpty())t.insert(r);
+    String[] words=sentence.split(" ");
+    for(int i=0;i<words.length;i++){
+        String w=words[i];TrieNode n=t.root;
+        for(int j=0;j<w.length();j++){
+            n=n.children.get(w.charAt(j));if(n==null)break;
+            if(n.terminal){words[i]=w.substring(0,j+1);break;}
+        }
+    }return String.join(" ",words);
+}

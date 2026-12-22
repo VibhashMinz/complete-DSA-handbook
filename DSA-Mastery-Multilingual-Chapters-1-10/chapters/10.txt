@@ -1,0 +1,454 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Store shared prefixes instead of repeated words
+A trie (prefix tree, pronounced like “try”) represents a collection of sequences by sharing common prefixes. The root represents the empty sequence; each outgoing edge is labeled with one character (or symbol). A path from the root spells a prefix. A terminal marker distinguishes a stored complete word from a path that exists merely because a longer word uses it. For example if we insert "app" and "apple", both share a-p-p, and both the third and fifth nodes are terminal.
+A trie is a rooted tree, but unlike a binary search tree its branching depends on the alphabet. A node can have zero, one or many children. Edges with the same label from a parent are forbidden. Searching proceeds character by character; at each step the next character determines the only possible child. An absent child proves no stored string has the queried prefix. A prefix existing does not prove the full string is a member.
+If total indexed characters are S and maximum word length L, a trie has at most S+1 nodes, often fewer due to shared prefixes. Exact search, insert and prefix search take O(L) expected time using hash-map children with constant-size character keys; fixed-size array children give O(L) deterministic character transitions for a bounded alphabet. Space O(S) nodes for a sparse map, or O(A*S) slots in the worst case for a fixed alphabet of size A. For fixed A=26 both are asymptotically linear, but constants matter.
+## 1.2 Real-world: autocomplete and dictionary services
+A search field suggests completions after a user types "pro". A trie can find the prefix node without scanning every word, then enumerate descendant terminal nodes. A production autocomplete service may additionally store popularity scores, top suggestions per prefix, personalization or a compressed index. A naive trie does not rank by relevance; ranking is a separate policy and caching top results trades memory and update cost against query latency.
+## 1.3 Real-world: routing and structured identifiers
+A binary trie can index bit prefixes such as network address prefixes, supporting longest-prefix matching: walk bits of an address while remembering the latest terminal prefix. This is a conceptual data structure used in prefix lookup; practical routers can use compressed trees or specialized hardware. The same prefix sharing can index command names, configuration paths or token sequences. Be explicit about what a symbol means: this chapter's text templates use lowercase English a-z, and binary examples use nonnegative representable integers with a declared bit width. Production Unicode requires normalization, code-point or grapheme semantics, and locale-aware ordering when appropriate. Dart/JS string indexing is UTF-16 code units, Python strings are Unicode code points, Java char is UTF-16; do not assume these are equivalent for arbitrary text.
+# 2. Visual Mental Model
+## 2.1 A shared prefix is one node path
+```text
+(root)
+  ├── a
+  │   └── p
+  │       └── p*          "app"
+  │           └── l
+  │               └── e*  "apple"
+  └── b
+      ├── a
+      │   └── t*          "bat"
+      └── e*              "be"
+
+* = terminal word. Each edge has one character.
+```
+Each node stores terminal information and a child representation. The diagram shows logical references, not a contiguous memory layout. For a fixed alphabet, a node has an array children[26]; for character c, index=c-'a'. For sparse children, use a map keyed by character. The root can itself be terminal when empty strings are allowed.
+@insert10
+## 2.2 Exact lookup versus prefix lookup
+@search10
+| Query | Path exists? | Terminal? | Exact | Prefix |
+|---|---|---|---|---|
+| app | Yes | Yes | true | true |
+| appl | Yes | No | false | true |
+| apple | Yes | Yes | true | true |
+| apt | No | No | false | false |
+| empty string | Root | No (example) | false | true |
+For prefix search, reaching the last character is enough (assuming paths are live, not dead remnants). Exact search requires a terminal marker. An empty prefix is a prefix of all words; the basic trie reports true even when the dictionary is empty because the root exists. Counted tries distinguish whether any stored words actually match.
+## 2.3 Counts and deletion
+@delete10
+Suppose app is inserted twice and apple once. Node p at depth 3 has terminal count 2 and pass count 3; after deleting one app, terminal count becomes 1, pass count 2. After deleting the second app, app ceases to be exact member but remains a prefix of apple. After deleting apple, the a-p-p-l-e branch has no remaining words, so zero-pass children can be removed along the path. Verify existence before decrementing anything; a failed deletion must not corrupt counts.
+## 2.4 Autocomplete and wildcard
+@auto10
+Find prefix ap, then DFS descendants, emitting only terminal words. Sort child keys for lexicographic suggestions; a terminal prefix itself precedes longer words. Stop after k results to avoid enumerating the entire subtree. This lexicographic scheme is not a relevance ranker.
+@wild10
+For a wildcard "." meaning any single character, branch into every existing child at that position. A literal follows exactly one edge. With pattern "a.p", matching a-p-p succeeds; pattern "a.." matches three-character words only. Exhausted pattern is accepted only at a terminal node. Multiple wildcards may create exponentially many explored possibilities.
+## 2.5 Board search with a trie
+@board10
+A board word forms by using adjacent cells (four directions), never reusing a cell in the same path. In DFS, pass the trie node for the path spelled so far. If a board character is not a child, prune immediately. If terminal, record its word; continue because a longer word may share that prefix. Mark visited only for the active DFS path and undo on return. Deduplicate output independently of visited marking. One trie shares computation across candidate words.
+## 2.6 Binary trie: maximize XOR one bit at a time
+@xor10
+For 5-bit values x=00101 (5), candidates 00010 (2), 01000 (8), 11001 (25): at highest bit x=0, choose 1 if available. A differing high bit contributes more than the sum of all lower bits, so greedily take opposite bit if present. Continue within that subtree; x XOR 25 = 11100 (28). A binary trie uses exactly two child slots. For an empty index there is no candidate. This chapter assumes 0 <= x < 2^30, safely using bits 29..0 in all four languages; wider or signed values require different handling.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Keywords and shapes
+| Wording / input | Candidate technique | Why |
+|---|---|---|
+| many strings sharing prefixes; startsWith | Trie | Reuse prefix paths |
+| exact dictionary lookups only | Hash set | Simpler membership |
+| autocomplete, top prefix words | Trie + ordered DFS or ranked cache | Locate subtree |
+| add/delete word, count with prefix | Counted trie | Aggregate multiplicities |
+| wildcard matches one letter | Trie + DFS | Branch only at wildcard |
+| replace with shortest dictionary root | Terminal while walking | Stop at first terminal |
+| multi-word search on character board | Trie + backtracking | Prune shared prefixes |
+| longest common prefix of static words | Vertical scan or trie | Shared unique-child chain |
+| maximum XOR pair, offline constrained XOR | Binary trie | Greedy most significant bit |
+| many patterns anywhere in text | Aho–Corasick | Trie plus failure transitions |
+## 3.2 Constraint-to-complexity map
+| Input | Target | Rationale |
+|---|---|---|
+| W=10^5 words, total S<=10^6 characters | O(S) build | Avoid pairwise prefix comparisons |
+| Q=10^5 exact/prefix queries, total query chars T | O(T) lookup expected | Each query traverses its own length |
+| Prefix with K results | O(P+visited+output) | Output and branching cannot be free |
+| W=10^5 patterns with many wildcards | Worst exponential in wildcard count, capped by trie size | No guaranteed linear query |
+| Board R*C cells, max dictionary length L | Exponential worst case in min(L,R*C) | Pruning reduces explored paths in practice |
+| N=10^5 nonnegative <= 10^9 | O(N*30) max XOR | Better than O(N²) pairs |
+For map-based nodes, expected O(1) child lookup assumes bounded-size character keys and suitable hashing. For autocomplete sorted-child traversal adds sorting cost; with fixed 26 alphabet it is bounded per visited node. For wildcard matching, if w wildcards and pattern length m, loose bound O(m*A^w), capped by number of reachable trie nodes since each node represents one unique prefix. Board search: O(S + R*C*4*3^(D-1)) upper bound for D>=1, where D=min(max word length,R*C); first step has at most four neighbors, later steps have at most three because the predecessor is already marked. Recursive stack O(D), trie O(S), output separate. This is a worst-case bound, not a claim that every board reaches it.
+## 3.3 Decide before coding
+Clarify alphabet and normalization, whether empty words are legal, whether duplicates count, whether output order matters, how deletion behaves for missing words, wildcard syntax (one character versus glob), whether board can mutate temporarily, and whether numeric values are signed or unsigned. Prefix queries are different from substring searches: a plain trie of words cannot find arbitrary substrings without starting at all positions or using additional structure.
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Sparse map trie: insertion, exact search, prefix search
+Invariant: every reachable node represents the unique concatenation of edge labels along its root path; terminal means an inserted exact word. Insertion creates missing children, marks only final node, and duplicate insert is idempotent. Traversal returns node or null when a character is absent. Empty word is supported; empty prefix returns true even for an empty dictionary. All code below assumes lowercase ASCII input unless explicitly stated.
+```dart
+class TrieNode {
+  final children = <String, TrieNode>{};
+  bool terminal = false;
+}
+class Trie {
+  final root = TrieNode();
+  void insert(String word) {
+    var node = root;
+    for (int i=0; i<word.length; i++) {
+      node = node.children.putIfAbsent(word[i], () => TrieNode());
+    }
+    node.terminal = true;
+  }
+  TrieNode? walk(String text) {
+    TrieNode? node = root;
+    for (int i=0; i<text.length; i++) {
+      node = node!.children[text[i]];
+      if (node == null) return null;
+    }
+    return node;
+  }
+  bool search(String word) => walk(word)?.terminal ?? false;
+  bool startsWith(String prefix) => walk(prefix) != null;
+}
+```
+Expected O(L) time for insert, exact lookup or prefix lookup. Insertion allocates at most L nodes. Reuse this Trie and TrieNode definition in later examples unless a different specialized node class is provided. Java snippets are class members, with imports outside the class; Python and JavaScript snippets reuse earlier definitions as noted. Avoid Python setdefault(c, TrieNode()) on every lookup when object creation overhead matters; the default argument is evaluated even if key exists.
+## 4.2 Fixed array trie: direct indexing
+Invariant is identical but only 26 lowercase English letters are allowed. Each node allocates 26 slots initialized null; code uses ASCII index. Do not use out-of-range indexing for nonletters. Assumed valid input. O(L) deterministic transitions, O(26*S) slots; in practice faster or more memory-heavy depending on branching and runtime. The map variant is more flexible for sparse alphabets.
+```dart
+class ArrayNode {
+  final children=List<ArrayNode?>.filled(26,null);
+  bool terminal=false;
+}
+class ArrayTrie {
+  final root=ArrayNode();
+  int index(String s,int i)=>s.codeUnitAt(i)-97;
+  void insert(String word) {
+    var n=root;
+    for(int i=0;i<word.length;i++) {
+      final j=index(word,i);
+      n.children[j] ??= ArrayNode();
+      n=n.children[j]!;
+    }
+    n.terminal=true;
+  }
+  ArrayNode? walk(String s) {
+    ArrayNode? n=root;
+    for(int i=0;i<s.length;i++) {
+      n=n!.children[index(s,i)];
+      if(n==null) return null;
+    }
+    return n;
+  }
+  bool search(String s)=>walk(s)?.terminal??false;
+  bool startsWith(String s)=>walk(s)!=null;
+}
+```
+## 4.3 Counted trie: duplicate insertion, prefix count and erase
+Invariant: pass counts total inserted occurrences whose path visits the node (including exact words at that node); end counts exact occurrences. Root pass gives total multiset size. To erase, first collect path; if missing or end=0 return false with no mutation. Otherwise decrement the terminal end and pass on every path node, then prune zero-pass children bottom-up. This also handles the empty word. O(L) expected time and O(L) temporary path space for deletion; counters assume representable values.
+```dart
+class CountNode {
+  final children=<String,CountNode>{};
+  int pass=0,end=0;
+}
+class CountTrie {
+  final root=CountNode();
+  void insert(String s) {
+    var n=root; n.pass++;
+    for(int i=0;i<s.length;i++) {
+      n=n.children.putIfAbsent(s[i],()=>CountNode()); n.pass++;
+    }
+    n.end++;
+  }
+  CountNode? walk(String s) {
+    CountNode? n=root;
+    for(int i=0;i<s.length;i++) { n=n!.children[s[i]]; if(n==null)return null; }
+    return n;
+  }
+  int countEqual(String s)=>walk(s)?.end??0;
+  int countPrefix(String s)=>walk(s)?.pass??0;
+  bool erase(String s) {
+    final path=<CountNode>[root];
+    for(int i=0;i<s.length;i++) {
+      final child=path.last.children[s[i]];
+      if(child==null)return false;
+      path.add(child);
+    }
+    if(path.last.end==0)return false;
+    path.last.end--;
+    for(final n in path) { n.pass--; }
+    for(int i=s.length-1;i>=0;i--) {
+      if(path[i+1].pass==0)path[i].children.remove(s[i]);
+      else break;
+    }
+    return true;
+  }
+}
+```
+## 4.4 Autocomplete: enumerate terminal descendants with limit
+Invariant: recursive node represents the prefix plus the current mutable path. Emit when terminal and recurse children in ascending order. On return undo appended character. Stop once k results collected. This returns lexicographically first k words including the prefix itself if terminal. If k<=0 or no prefix, return empty. Cost O(P + V + C) for fixed alphabet, where V=visited nodes, C=total characters emitted; sorting children at each node adds sum d log d for varying alphabet. Working path and recursion O(L), excluding output and child-key lists (bounded alphabet).
+```dart
+List<String> autocomplete(Trie trie,String prefix,int k) {
+  final start=trie.walk(prefix),out=<String>[];
+  if(start==null || k<=0)return out;
+  final path=prefix.split('');
+  void dfs(TrieNode n) {
+    if(out.length>=k)return;
+    if(n.terminal)out.add(path.join());
+    final keys=n.children.keys.toList()..sort();
+    for(final c in keys) {
+      if(out.length>=k)break;
+      path.add(c);dfs(n.children[c]!);path.removeLast();
+    }
+  }
+  dfs(start);return out;
+}
+```
+Ranked autocomplete variation: store top-K candidate IDs at each prefix node (with relevance and deterministic tie rule); query O(P+K) plus output text, but updates must maintain rankings on all ancestors. Storing only K candidates makes arbitrary deletions difficult because the next-best omitted candidate is unknown; either keep a full per-prefix index, recompute, or accept a cached approximation. Space O(number of nodes*K) for cached IDs.
+## 4.5 Wildcard dictionary (one-character placeholder)
+Invariant: search(node,i) answers whether the suffix pattern[i:] can complete exactly one terminal word below node. Literal follows a single child, dot branches; if i==len return terminal. No branch means false. Do not mistakenly allow dot to match zero or multiple symbols. Recursive stack O(m); visited states bounded by trie nodes for a fixed query, with exponential worst-case branching in wildcard count. For unbounded string lengths prefer explicit stack to avoid recursion overflow.
+```dart
+bool wildcardSearch(Trie trie,String pattern) {
+  bool dfs(TrieNode n,int i) {
+    if(i==pattern.length)return n.terminal;
+    final c=pattern[i];
+    if(c=='.') {
+      for(final child in n.children.values) {
+        if(dfs(child,i+1))return true;
+      }
+      return false;
+    }
+    final next=n.children[c];
+    return next!=null && dfs(next,i+1);
+  }
+  return dfs(trie.root,0);
+}
+```
+## 4.6 Longest common prefix of a dictionary
+Invariant: while there is exactly one child and current node is not terminal, every inserted word must continue through that same edge. Stop at branch, leaf or terminal because one word ends there. Empty dictionary returns empty. Building trie O(S), walking O(L), space O(S). For this single static question, a vertical scan comparing each column across all strings uses O(1) working space and O(S) worst-case time; trie is useful if already indexed. Include empty words and duplicates correctly.
+```dart
+String commonPrefix(List<String> words) {
+  final trie=Trie();
+  for(final w in words) { trie.insert(w); }
+  var n=trie.root; final out=StringBuffer();
+  while(!n.terminal && n.children.length==1) {
+    final e=n.children.entries.single;
+    out.write(e.key);n=e.value;
+  }
+  return out.toString();
+}
+```
+## 4.7 Longest word buildable one character at a time
+Given words, find the longest word all of whose nonempty prefixes are present; ties choose lexicographically smaller. Example ["w","wo","wor","worl","world","word"] -> "world". Only recurse via a terminal child. To avoid repeatedly creating long strings, use a mutable path and remember the deepest candidate node; this simple version materializes each visited candidate, so total character-copying cost O(sum of candidate lengths), bounded by S of input words after deduplication. Lexicographic child order not needed because ties compared explicitly. Recursion O(L); trie O(S).
+```dart
+String longestBuildable(List<String> words) {
+  final trie=Trie();for(final w in words) { trie.insert(w); }
+  String best='';final path=<String>[];
+  void dfs(TrieNode n) {
+    for(final e in n.children.entries) {
+      if(!e.value.terminal)continue;
+      path.add(e.key);
+      final s=path.join();
+      if(s.length>best.length || (s.length==best.length && s.compareTo(best)<0))best=s;
+      dfs(e.value);path.removeLast();
+    }
+  }
+  dfs(trie.root);return best;
+}
+```
+## 4.8 Prefix score: aggregate pass counts
+For each word, sum the number of word occurrences sharing each nonempty prefix. Invariant: after reading j characters, count of that node equals frequency of prefix length j. With ["abc","ab","bc","b"], scores are [5,4,3,2]. Reuse CountTrie to insert all words, then walk each word once. O(S) expected time and space; avoid repeatedly slicing prefixes and restarting from root (can cost O(L²) per word). Empty score is zero; use sufficient-width accumulator.
+```dart
+List<int> prefixScores(List<String> words) {
+  final trie=CountTrie();for(final w in words){trie.insert(w);}
+  return words.map((w) {
+    var n=trie.root;int sum=0;
+    for(int i=0;i<w.length;i++){n=n.children[w[i]]!;sum+=n.pass;}
+    return sum;
+  }).toList();
+}
+```
+## 4.9 Word Search II: trie plus grid backtracking
+Invariant: current trie node represents exactly the letters on the active simple board path. Mark a cell visited only while exploring from it; restore on return. A terminal word is reported once; clear its terminal flag in this query-local trie to deduplicate, not to remove descendants. Use path buffer to materialize found words, and keep separate visited flags so input board stays unchanged. Rectangular board of lowercase letters, nonempty dictionary words only; empty board returns empty. Output order unspecified. Complexity follows the board bound from section 3 plus output characters. Further optimization: maintain unreported word counts in subtrees and prune exhausted branches, but only if counts correctly reflect duplicate handling and current search.
+```dart
+List<String> findWords(List<List<String>> board,List<String> words) {
+  if(board.isEmpty || board[0].isEmpty)return [];
+  final t=Trie();for(final w in words){if(w.isNotEmpty)t.insert(w);}
+  final rows=board.length,cols=board[0].length;
+  final used=List.generate(rows,(_)=>List.filled(cols,false));
+  final out=<String>[],path=<String>[];
+  void dfs(int r,int c,TrieNode parent) {
+    if(r<0||r>=rows||c<0||c>=cols||used[r][c])return;
+    final ch=board[r][c],n=parent.children[ch];
+    if(n==null)return;
+    used[r][c]=true;path.add(ch);
+    if(n.terminal){out.add(path.join());n.terminal=false;}
+    dfs(r-1,c,n);dfs(r+1,c,n);dfs(r,c-1,n);dfs(r,c+1,n);
+    path.removeLast();used[r][c]=false;
+  }
+  for(int r=0;r<rows;r++){for(int c=0;c<cols;c++){dfs(r,c,t.root);}}
+  return out;
+}
+```
+## 4.10 Word break: trie plus dynamic programming preview
+Given text and dictionary, determine whether text can be segmented into nonempty dictionary words. dp[i] is true iff prefix text[0:i] can be segmented. From every reachable i, walk the trie along text starting at i; whenever terminal reached at j, set dp[j+1]=true. Missing edge stops that attempt. dp[0]=true. Dictionary empty words ignored to ensure forward progress. O(S+n*min(n,L)) expected time, O(S+n) space; DP avoids recomputing the same suffix exponentially. Chapter 14 covers DP fully. A trie is useful when many candidate dictionary words share prefixes.
+```dart
+bool wordBreak(String s,List<String> words) {
+  final t=Trie();for(final w in words){if(w.isNotEmpty)t.insert(w);}
+  final dp=List.filled(s.length+1,false);dp[0]=true;
+  for(int i=0;i<s.length;i++){
+    if(!dp[i])continue;
+    var n=t.root;
+    for(int j=i;j<s.length;j++){
+      final child=n.children[s[j]];if(child==null)break;
+      n=child;if(n.terminal)dp[j+1]=true;
+    }
+  }
+  return dp[s.length];
+}
+```
+## 4.11 Binary trie and maximum XOR of distinct positions
+Represent each number as fixed-width bit sequence, including leading zeros. Invariant: current trie node represents prefix of some previously inserted number. At bit b, choose opposite bit if it exists else same bit; greedy proof: setting XOR bit b gives 2^b, strictly greater than sum of lower bits 2^b-1. Therefore earliest differing high bit dominates. Query before insert to ensure pair uses two different positions; duplicates can pair with each other (XOR 0). Return 0 for fewer than two values by convention. Assume 0<=x<2^30; no negatives; validate externally. O(N*B) time and <=1+N*B nodes for B=30, constant for bounded ints. Trie query returns maximum XOR score, not partner; to return partner accumulate chosen bits or store item at leaf.
+```dart
+class BitNode {
+  final next=List<BitNode?>.filled(2,null);
+}
+class BitTrie {
+  final root=BitNode();int size=0;
+  void insert(int x){
+    var n=root;
+    for(int b=29;b>=0;b--){
+      final bit=(x>>b)&1;
+      n.next[bit]??=BitNode();n=n.next[bit]!;
+    }
+    size++;
+  }
+  int maxXor(int x){
+    if(size==0)throw StateError('Empty binary trie');
+    var n=root;int score=0;
+    for(int b=29;b>=0;b--){
+      final bit=(x>>b)&1,opp=1-bit;
+      if(n.next[opp]!=null){score|=1<<b;n=n.next[opp]!;}
+      else {n=n.next[bit]!;}
+    }
+    return score;
+  }
+}
+int maxPairXor(List<int> a){
+  final t=BitTrie();int best=0;
+  for(final x in a){if(t.size>0){final v=t.maxXor(x);if(v>best)best=v;}t.insert(x);}
+  return best;
+}
+```
+## 4.12 Offline constrained maximum XOR queries
+Each query [x,m] asks maximum x XOR y among input nums where y<=m, or -1 if none. Sort nums ascending and query indices by m. Sweep once, insert eligible values; never remove because subsequent m is nondecreasing. Invariant: before answering a query, trie contains exactly all values <= current limit. Restore original output order using index. O(N log N + Q log Q + (N+Q)*B) time, O(N*B+N+Q) space for trie and copies. Values x,y use same nonnegative 30-bit contract; m may be negative (no eligible values).
+```dart
+List<int> constrainedXor(List<int> nums,List<List<int>> queries) {
+  final a=nums.toList()..sort();
+  final ids=List.generate(queries.length,(i)=>i)
+    ..sort((i,j)=>queries[i][1].compareTo(queries[j][1]));
+  final t=BitTrie(),out=List.filled(queries.length,-1);
+  int p=0;
+  for(final i in ids) {
+    final x=queries[i][0],m=queries[i][1];
+    while(p<a.length && a[p]<=m){t.insert(a[p++]);}
+    if(t.size>0)out[i]=t.maxXor(x);
+  }
+  return out;
+}
+```
+## 4.13 Longest stored prefix (routing-style match)
+Unlike shortest-root replacement, walk the entire candidate path or until missing edge; remember most recent terminal length. Invariant: best is length of longest terminal on the consumed path, -1 if none; root terminal represents the empty prefix if inserted. Return null/None when no match, otherwise one prefix substring. O(L) expected time and O(1) working state excluding output. For real binary address prefixes apply identical logic over bits and prefix lengths.
+```dart
+String? longestStoredPrefix(Trie trie,String s) {
+  var n=trie.root;int best=n.terminal?0:-1;
+  for(int i=0;i<s.length;i++){
+    final child=n.children[s[i]];if(child==null)break;
+    n=child;if(n.terminal)best=i+1;
+  }
+  return best<0?null:s.substring(0,best);
+}
+```
+## 4.14 Advanced concepts: compressed tries, suffix tries and Aho–Corasick
+A compressed radix trie merges nonterminal one-child chains into edges labeled with whole strings. Invariant: concatenated edge labels still spell the represented key; outgoing edge labels begin with distinct symbols. Insert by finding edge and matching its longest common prefix with remaining query. If partial edge match, split into shared label and old/new suffix branches; if new word ends at split mark split terminal. Deletion can merge a nonterminal single-child node back into its parent edge. O(L) character comparisons per lookup with suitable child dispatch; storage reduces node overhead but not necessarily all label bytes. Useful for long sparse identifiers; more complex than ordinary interview trie.
+Suffix trie inserts every suffix of text of length n, enabling substring existence via prefix lookup, but naive construction can take O(n²) time and nodes. Suffix trees/arrays or suffix automata improve indexing, and are specialized beyond core interview trie questions.
+Aho–Corasick finds multiple dictionary patterns anywhere in one text using a trie plus failure transitions. Invariant: current automaton state represents longest suffix of text processed so far that is also a dictionary prefix. Build failure links by BFS: root fails to itself, root children fail to root; for deeper transition (u,c)->v, follow failure(u) until a c transition exists or root is reached, then set failure(v) to that transition (or root). Record terminal outputs including suffix matches. During scan follow failure links on missing transitions, then take matching child and emit matched patterns. With fixed alphabet dense completed transitions and output links, build O(A*S), scan O(T+matches), space O(A*S) plus pattern output metadata. Copying all inherited output lists may use more space; output links avoid duplication. This automaton is distinct from plain prefix matching. Prefer a trie for dictionary-at-start queries; KMP for one pattern; automaton for many patterns across one stream.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Replace Words (shortest dictionary root)
+Given dictionary roots and a sentence, replace each word with shortest root that is its prefix; if no root matches, keep word. Example roots ["cat","bat","rat"], sentence "the cattle was rattled by the battery" -> "the cat was rat by the bat". Root "a" beats "ab" for word "abc". Duplicates have no effect. For consistency, inputs are nonempty lowercase roots and sentence consists of lowercase words separated by one ASCII space; empty sentence is allowed and returns empty. Ignore empty dictionary roots (they would otherwise match everything). Do not confuse this with substring replacement; only prefix qualifies.
+## 5.2 Baseline: scan every root for each word
+For each sentence word, maintain shortest prefix match or original word. Every processed root either does not match or updates current shortest. O(W*D*L) worst-case comparing roots (W sentence words, D dictionary count, L max compared prefix length), O(output+sentence tokenization) auxiliary space. Correct but repeats comparisons of shared root prefixes.
+```dart
+String replaceWordsBrute(List<String> roots,String sentence) {
+  if(sentence.isEmpty)return '';
+  return sentence.split(' ').map((w){
+    var best=w;
+    for(final r in roots){
+      if(r.isNotEmpty && r.length<best.length && w.startsWith(r))best=r;
+    }
+    return best;
+  }).join(' ');
+}
+```
+## 5.3 Better: hash set and growing prefix
+Build set of roots. For each word check prefixes from length 1 upward; first found is shortest. Hash lookup expected O(1) only for bounded-size keys or precomputed hash; creating/hash-computing each new substring may cost O(j). Worst-case O(S + sum L_i²) time, O(S+max L_i+output/tokenization) storage, where S dictionary character total and L_i sentence word length. This improves dependence on dictionary count but still repeatedly copies/hashes prefixes.
+```dart
+String replaceWordsSet(List<String> roots,String sentence) {
+  if(sentence.isEmpty)return '';
+  final set=roots.toSet();
+  return sentence.split(' ').map((w) {
+    for(int i=1;i<=w.length;i++){
+      final p=w.substring(0,i);if(set.contains(p))return p;
+    }
+    return w;
+  }).join(' ');
+}
+```
+## 5.4 Optimal shared-prefix approach: trie and early exit
+Insert nonempty roots. Process word from its first character: if edge missing, no root can match unless earlier terminal was already found; return original. At first terminal, return prefix immediately. Invariant: before reading position i, node represents word[0:i], and no shorter root has been found. The first terminal is shortest by increasing depth. Only one substring per replaced word. O(S+T) expected time and O(S) index storage, plus O(T) tokenization/output space (T sentence length). This is linear in input size and avoids copying all intermediate prefixes. Construction can be amortized across many sentences. For tiny dictionaries brute force is simpler; state the tradeoff.
+@replace10
+| Word | Walk | Stop | Result |
+|---|---|---|---|
+| the | t missing | no match | the |
+| cattle | c -> a -> t* | first terminal | cat |
+| was | w missing | no match | was |
+| rattled | r -> a -> t* | first terminal | rat |
+| by | b, y missing | no match | by |
+| battery | b -> a -> t* | first terminal | bat |
+```dart
+String replaceWords(List<String> roots,String sentence) {
+  if(sentence.isEmpty)return '';
+  final t=Trie();for(final r in roots){if(r.isNotEmpty)t.insert(r);}
+  return sentence.split(' ').map((w) {
+    var n=t.root;
+    for(int i=0;i<w.length;i++){
+      final child=n.children[w[i]];
+      if(child==null)return w;
+      n=child;
+      if(n.terminal)return w.substring(0,i+1);
+    }
+    return w;
+  }).join(' ');
+}
+```
+## 5.5 Test matrix and interview narration
+| Roots | Sentence | Expected |
+|---|---|---|
+| cat, bat, rat | the cattle was rattled by the battery | the cat was rat by the bat |
+| a, ab, abc | abc abcd z | a a z |
+| apple | app apple apples | app apple apple |
+| empty dictionary | keep words | keep words |
+| x, x | x xx axe | x x axe |
+| abc | empty sentence | empty sentence |
+Explain prefix vs terminal before coding. State that first terminal is shortest, and that missing edge immediately rules out any longer dictionary root. Demonstrate app when only apple is inserted; app path exists but no terminal, so must remain unchanged, not incorrectly replaced. Mention input tokenization contract; handling arbitrary whitespace while preserving original formatting would require a different tokenizer.
+# 6. Common Traps & Edge Cases
+## 6.1 Path is not terminal
+A path existing means prefix present, not word inserted. Separate terminal boolean/count; empty root requires a clear contract. For replace words stop only at terminal, not at arbitrary node or first branch.
+## 6.2 Duplicate counts and destructive deletion
+Boolean terminal trie represents a set, not multiset. Counted trie maintains pass/end including root, validates existence first, and removes nodes only after pass=0. Never erase all descendants of a terminal word just because that word was removed.
+## 6.3 Incorrect alphabet, Unicode, bit width
+Array slot indexing assumes a-z. Validate or normalize inputs outside the template. Unicode normalization and string iteration differ across languages. Fixed binary width must include leading zeros; JS bitwise operators use signed 32-bit coercion, so this lesson limits values to 30 bits. Do not silently extend maximum XOR template to arbitrary signed values without defining rank semantics.
+## 6.4 Overstated complexity and memory
+Hash-map transitions expected constant for single characters; substring creation/hash costs depend on length. Prefix enumeration costs output. Fixed alphabet arrays allocate many unused slots; wildcard and board recursion can be exponential. Very long paths risk stack overflow; use iterative traversal for unbounded depth. Never claim O(L) wildcard search independent of branching.
+## 6.5 State leakage and pruning mistakes
+Board visited is per active path, not global. Undo after recursion; clear query-local terminal only to deduplicate. Continue descendants after finding a terminal to discover longer words. Binary XOR greediness is most-significant first, not least-significant. Offline queries must restore original order and handle no eligible candidate.
+# 7. Active Practice Ladder
+@practice
+Solve in order: implement node transitions first, then wildcard and prefix counts, then advanced board and constrained-XOR problems. For each write the invariant, explain memory in terms of total input characters (or bit width), and test duplicate words or empty prefixes. Hints are one line per problem; no solutions in the practice ladder.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 11: Graphs Part 1.
