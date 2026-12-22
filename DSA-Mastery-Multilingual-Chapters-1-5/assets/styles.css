@@ -36,3 +36,15 @@
 .syntax-editor textarea::selection{background:#264f78aa;color:transparent}
 @media(prefers-contrast:more){.syntax-editor textarea{color:#fff!important;background:#1e1e1e!important}.editor-highlight{visibility:hidden}}
 @media print{.multi-code{break-inside:avoid}.multi-toolbar button{color:#111;background:white}.multi-code pre{white-space:pre-wrap;overflow:visible}.language-control{display:none}}
+
+/* Linked-list pointer traces */
+.ll-chain{margin:10px 0 15px}
+.ll-chain>small{display:block;margin-bottom:7px;font-weight:600}
+.ll-track{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:3px 1px 7px}
+.ll-node{min-width:62px;border:1px solid var(--border,#64748b);border-radius:7px;display:flex;flex-direction:column;text-align:center;flex-shrink:0;overflow:hidden;background:var(--panel,#29384e)}
+.ll-node strong{font-family:monospace;padding:8px 10px;background:#28436d;color:#fff}
+.ll-node small{font-size:10px;line-height:1.3;padding:5px 8px;background:#e3edff;color:#1c3d78;white-space:nowrap}
+.ll-node.ll-active{outline:2px solid #528bff;outline-offset:1px}
+.ll-node.ll-active strong{background:#174f99}
+.ll-arrow{font-size:19px;color:#6386c9;font-weight:700;flex-shrink:0}
+.ll-null{font-family:monospace;padding:5px 8px;background:#616b7d;color:#fff;border-radius:5px;flex-shrink:0}

@@ -1,0 +1,3243 @@
+@@ 1.8 js
+function factorial(n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+@@ 1.8 py
+def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+@@ 1.8 java
+static long factorial(int n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+@@ 1.10 js
+function linearSearch(numbers, target) {
+  for (let i = 0; i < numbers.length; i++) {
+    if (numbers[i] === target) return i;
+  }
+  return -1;
+}
+@@ 1.10 py
+def linear_search(numbers, target):
+    for i, value in enumerate(numbers):
+        if value == target:
+            return i
+    return -1
+@@ 1.10 java
+static int linearSearch(int[] numbers, int target) {
+    for (int i = 0; i < numbers.length; i++) {
+        if (numbers[i] == target) return i;
+    }
+    return -1;
+}
+@@ 1.19 js
+function isPrime(n) {
+  if (n < 2) return false;
+  for (let i = 2; i <= Math.floor(n / i); i++) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+@@ 1.19 py
+def is_prime(n):
+    if n < 2:
+        return False
+    i = 2
+    while i <= n // i:
+        if n % i == 0:
+            return False
+        i += 1
+    return True
+@@ 1.19 java
+static boolean isPrime(int n) {
+    if (n < 2) return false;
+    for (int i = 2; i <= n / i; i++) {
+        if (n % i == 0) return false;
+    }
+    return true;
+}
+@@ 1.20 js
+function generateSubsets(a, i, current, result) {
+  if (i === a.length) {
+    result.push([...current]);
+    return;
+  }
+  current.push(a[i]);
+  generateSubsets(a, i + 1, current, result);
+  current.pop();
+  generateSubsets(a, i + 1, current, result);
+}
+@@ 1.20 py
+def generate_subsets(a, i, current, result):
+    if i == len(a):
+        result.append(current.copy())
+        return
+    current.append(a[i])
+    generate_subsets(a, i + 1, current, result)
+    current.pop()
+    generate_subsets(a, i + 1, current, result)
+@@ 1.20 java
+// import java.util.*;
+static void generateSubsets(int[] a, int i,
+        List<Integer> current, List<List<Integer>> result) {
+    if (i == a.length) {
+        result.add(new ArrayList<>(current));
+        return;
+    }
+    current.add(a[i]);
+    generateSubsets(a, i + 1, current, result);
+    current.remove(current.size() - 1);
+    generateSubsets(a, i + 1, current, result);
+}
+@@ 1.21 js
+function permutations(a, used, current, result) {
+  if (current.length === a.length) {
+    result.push([...current]);
+    return;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    current.push(a[i]);
+    permutations(a, used, current, result);
+    current.pop();
+    used[i] = false;
+  }
+}
+@@ 1.21 py
+def permutations(a, used, current, result):
+    if len(current) == len(a):
+        result.append(current.copy())
+        return
+    for i in range(len(a)):
+        if used[i]:
+            continue
+        used[i] = True
+        current.append(a[i])
+        permutations(a, used, current, result)
+        current.pop()
+        used[i] = False
+@@ 1.21 java
+// import java.util.*;
+static void permutations(int[] a, boolean[] used,
+        List<Integer> current, List<List<Integer>> result) {
+    if (current.size() == a.length) {
+        result.add(new ArrayList<>(current));
+        return;
+    }
+    for (int i = 0; i < a.length; i++) {
+        if (used[i]) continue;
+        used[i] = true;
+        current.add(a[i]);
+        permutations(a, used, current, result);
+        current.remove(current.size() - 1);
+        used[i] = false;
+    }
+}
+@@ 1.29 js
+function twoSumBruteForce(a, target) {
+  for (let i = 0; i < a.length; i++) {
+    for (let j = i + 1; j < a.length; j++) {
+      if (a[i] + a[j] === target) return [i, j];
+    }
+  }
+  return [];
+}
+@@ 1.29 py
+def two_sum_brute_force(a, target):
+    for i in range(len(a)):
+        for j in range(i + 1, len(a)):
+            if a[i] + a[j] == target:
+                return [i, j]
+    return []
+@@ 1.29 java
+static int[] twoSumBruteForce(int[] a, int target) {
+    for (int i = 0; i < a.length; i++) {
+        for (int j = i + 1; j < a.length; j++) {
+            if ((long) a[i] + a[j] == target)
+                return new int[]{i, j};
+        }
+    }
+    return new int[0];
+}
+@@ 1.30 js
+function twoSumWithSorting(a, target) {
+  const indexed = a.map((value, index) => [value, index]);
+  indexed.sort((x, y) => x[0] - y[0]);
+  let l = 0, r = indexed.length - 1;
+  while (l < r) {
+    const sum = indexed[l][0] + indexed[r][0];
+    if (sum === target) return [indexed[l][1], indexed[r][1]];
+    if (sum < target) l++;
+    else r--;
+  }
+  return [];
+}
+@@ 1.30 py
+def two_sum_with_sorting(a, target):
+    indexed = sorted((value, i) for i, value in enumerate(a))
+    l, r = 0, len(indexed) - 1
+    while l < r:
+        total = indexed[l][0] + indexed[r][0]
+        if total == target:
+            return [indexed[l][1], indexed[r][1]]
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+    return []
+@@ 1.30 java
+// import java.util.*;
+static int[] twoSumWithSorting(int[] a, int target) {
+    int[][] indexed = new int[a.length][2];
+    for (int i = 0; i < a.length; i++) {
+        indexed[i] = new int[]{a[i], i};
+    }
+    Arrays.sort(indexed, Comparator.comparingInt(x -> x[0]));
+    int l = 0, r = a.length - 1;
+    while (l < r) {
+        long sum = (long) indexed[l][0] + indexed[r][0];
+        if (sum == target) return new int[]{indexed[l][1], indexed[r][1]};
+        if (sum < target) l++;
+        else r--;
+    }
+    return new int[0];
+}
+@@ 1.31 js
+function twoSum(a, target) {
+  const seen = new Map();
+  for (let i = 0; i < a.length; i++) {
+    const complement = target - a[i];
+    if (seen.has(complement)) return [seen.get(complement), i];
+    seen.set(a[i], i);
+  }
+  return [];
+}
+@@ 1.31 py
+def two_sum(a, target):
+    seen = {}
+    for i, x in enumerate(a):
+        complement = target - x
+        if complement in seen:
+            return [seen[complement], i]
+        seen[x] = i
+    return []
+@@ 1.31 java
+// import java.util.*;
+static int[] twoSum(int[] a, int target) {
+    Map<Long, Integer> seen = new HashMap<>();
+    for (int i = 0; i < a.length; i++) {
+        long complement = (long) target - a[i];
+        if (seen.containsKey(complement))
+            return new int[]{seen.get(complement), i};
+        seen.put((long) a[i], i);
+    }
+    return new int[0];
+}
+@@ 2.6 js
+function frequencies(a) {
+  const counts = new Map();
+  for (const x of a) {
+    counts.set(x, (counts.get(x) ?? 0) + 1);
+  }
+  return counts;
+}
+@@ 2.6 py
+def frequencies(a):
+    counts = {}
+    for x in a:
+        counts[x] = counts.get(x, 0) + 1
+    return counts
+@@ 2.6 java
+// import java.util.*;
+static Map<Integer, Integer> frequencies(int[] a) {
+    Map<Integer, Integer> counts = new HashMap<>();
+    for (int x : a) {
+        counts.put(x, counts.getOrDefault(x, 0) + 1);
+    }
+    return counts;
+}
+@@ 2.10 js
+function buildPrefix(a) {
+  const p = Array(a.length + 1).fill(0);
+  for (let i = 0; i < a.length; i++) {
+    p[i + 1] = p[i] + a[i];
+  }
+  return p;
+}
+function rangeSum(p, l, r) {
+  if (l < 0 || r < l || r >= p.length - 1) throw new RangeError();
+  return p[r + 1] - p[l];
+}
+@@ 2.10 py
+def build_prefix(a):
+    p = [0] * (len(a) + 1)
+    for i, x in enumerate(a):
+        p[i + 1] = p[i] + x
+    return p
+
+def range_sum(p, l, r):
+    if l < 0 or r < l or r >= len(p) - 1:
+        raise ValueError("Invalid query")
+    return p[r + 1] - p[l]
+@@ 2.10 java
+static long[] buildPrefix(int[] a) {
+    long[] p = new long[a.length + 1];
+    for (int i = 0; i < a.length; i++) {
+        p[i + 1] = p[i] + a[i];
+    }
+    return p;
+}
+static long rangeSum(long[] p, int l, int r) {
+    if (l < 0 || r < l || r >= p.length - 1)
+        throw new IllegalArgumentException("Invalid query");
+    return p[r + 1] - p[l];
+}
+@@ 2.11 js
+function productExceptSelf(a) {
+  const out = Array(a.length).fill(1);
+  let left = 1, right = 1;
+  for (let i = 0; i < a.length; i++) {
+    out[i] = left;
+    left *= a[i];
+  }
+  for (let i = a.length - 1; i >= 0; i--) {
+    out[i] *= right;
+    right *= a[i];
+  }
+  return out;
+}
+@@ 2.11 py
+def product_except_self(a):
+    out = [1] * len(a)
+    left = right = 1
+    for i, x in enumerate(a):
+        out[i] = left
+        left *= x
+    for i in range(len(a) - 1, -1, -1):
+        out[i] *= right
+        right *= a[i]
+    return out
+@@ 2.11 java
+static long[] productExceptSelf(int[] a) {
+    long[] out = new long[a.length];
+    long left = 1, right = 1;
+    for (int i = 0; i < a.length; i++) {
+        out[i] = left;
+        left *= a[i];
+    }
+    for (int i = a.length - 1; i >= 0; i--) {
+        out[i] *= right;
+        right *= a[i];
+    }
+    return out;
+}
+@@ 2.12 js
+function countSubarrays(a, k) {
+  const freq = new Map([[0, 1]]);
+  let prefix = 0, answer = 0;
+  for (const x of a) {
+    prefix += x;
+    answer += freq.get(prefix - k) ?? 0;
+    freq.set(prefix, (freq.get(prefix) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.12 py
+def count_subarrays(a, k):
+    freq = {0: 1}
+    prefix = answer = 0
+    for x in a:
+        prefix += x
+        answer += freq.get(prefix - k, 0)
+        freq[prefix] = freq.get(prefix, 0) + 1
+    return answer
+@@ 2.12 java
+// import java.util.*;
+static long countSubarrays(int[] a, int k) {
+    Map<Long, Long> freq = new HashMap<>();
+    freq.put(0L, 1L);
+    long prefix = 0, answer = 0;
+    for (int x : a) {
+        prefix += x;
+        answer += freq.getOrDefault(prefix - k, 0L);
+        freq.put(prefix, freq.getOrDefault(prefix, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.13 js
+function longestExactSum(a, k) {
+  const first = new Map([[0, 0]]);
+  let sum = 0, best = 0;
+  for (let i = 0; i < a.length; i++) {
+    sum += a[i];
+    if (first.has(sum - k)) best = Math.max(best, i + 1 - first.get(sum - k));
+    if (!first.has(sum)) first.set(sum, i + 1);
+  }
+  return best;
+}
+@@ 2.13 py
+def longest_exact_sum(a, k):
+    first = {0: 0}
+    total = best = 0
+    for i, x in enumerate(a, 1):
+        total += x
+        if total - k in first:
+            best = max(best, i - first[total - k])
+        first.setdefault(total, i)
+    return best
+@@ 2.13 java
+// import java.util.*;
+static int longestExactSum(int[] a, int k) {
+    Map<Long, Integer> first = new HashMap<>();
+    first.put(0L, 0);
+    long sum = 0;
+    int best = 0;
+    for (int i = 0; i < a.length; i++) {
+        sum += a[i];
+        Integer start = first.get(sum - k);
+        if (start != null) best = Math.max(best, i + 1 - start);
+        first.putIfAbsent(sum, i + 1);
+    }
+    return best;
+}
+@@ 2.16 js
+function maxSubarray(a) {
+  if (!a.length) throw new Error("Empty array");
+  let ending = a[0], best = a[0];
+  for (let i = 1; i < a.length; i++) {
+    ending = Math.max(a[i], ending + a[i]);
+    best = Math.max(best, ending);
+  }
+  return best;
+}
+@@ 2.16 py
+def max_subarray(a):
+    if not a:
+        raise ValueError("Empty array")
+    ending = best = a[0]
+    for i in range(1, len(a)):
+        ending = max(a[i], ending + a[i])
+        best = max(best, ending)
+    return best
+@@ 2.16 java
+static long maxSubarray(int[] a) {
+    if (a.length == 0) throw new IllegalArgumentException();
+    long ending = a[0], best = a[0];
+    for (int i = 1; i < a.length; i++) {
+        ending = Math.max(a[i], ending + a[i]);
+        best = Math.max(best, ending);
+    }
+    return best;
+}
+@@ 2.19 js
+function firstMissingPositive(a) {
+  const n = a.length;
+  for (let i = 0; i < n; i++) {
+    while (a[i] >= 1 && a[i] <= n && a[a[i] - 1] !== a[i]) {
+      const home = a[i] - 1;
+      [a[i], a[home]] = [a[home], a[i]];
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (a[i] !== i + 1) return i + 1;
+  }
+  return n + 1;
+}
+@@ 2.19 py
+def first_missing_positive(a):
+    n = len(a)
+    for i in range(n):
+        while 1 <= a[i] <= n and a[a[i] - 1] != a[i]:
+            home = a[i] - 1
+            a[i], a[home] = a[home], a[i]
+    for i, x in enumerate(a):
+        if x != i + 1:
+            return i + 1
+    return n + 1
+@@ 2.19 java
+static int firstMissingPositive(int[] a) {
+    int n = a.length;
+    for (int i = 0; i < n; i++) {
+        while (a[i] >= 1 && a[i] <= n && a[a[i] - 1] != a[i]) {
+            int home = a[i] - 1, t = a[i];
+            a[i] = a[home];
+            a[home] = t;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        if (a[i] != i + 1) return i + 1;
+    }
+    return n + 1;
+}
+@@ 2.21 js
+function brute(a, k) {
+  let ans = 0;
+  for (let l = 0; l < a.length; l++) {
+    for (let r = l; r < a.length; r++) {
+      let sum = 0;
+      for (let i = l; i <= r; i++) sum += a[i];
+      if (sum === k) ans++;
+    }
+  }
+  return ans;
+}
+@@ 2.21 py
+def brute(a, k):
+    ans = 0
+    for l in range(len(a)):
+        for r in range(l, len(a)):
+            total = 0
+            for i in range(l, r + 1):
+                total += a[i]
+            if total == k:
+                ans += 1
+    return ans
+@@ 2.21 java
+static long brute(int[] a, int k) {
+    long ans = 0;
+    for (int l = 0; l < a.length; l++) {
+        for (int r = l; r < a.length; r++) {
+            long sum = 0;
+            for (int i = l; i <= r; i++) sum += a[i];
+            if (sum == k) ans++;
+        }
+    }
+    return ans;
+}
+@@ 2.22 js
+function better(a, k) {
+  let ans = 0;
+  for (let l = 0; l < a.length; l++) {
+    let sum = 0;
+    for (let r = l; r < a.length; r++) {
+      sum += a[r];
+      if (sum === k) ans++;
+    }
+  }
+  return ans;
+}
+@@ 2.22 py
+def better(a, k):
+    ans = 0
+    for l in range(len(a)):
+        total = 0
+        for r in range(l, len(a)):
+            total += a[r]
+            if total == k:
+                ans += 1
+    return ans
+@@ 2.22 java
+static long better(int[] a, int k) {
+    long ans = 0;
+    for (int l = 0; l < a.length; l++) {
+        long sum = 0;
+        for (int r = l; r < a.length; r++) {
+            sum += a[r];
+            if (sum == k) ans++;
+        }
+    }
+    return ans;
+}
+@@ 3.1 js
+function sortedTwoSum(a, target) {
+  let l = 0, r = a.length - 1;
+  while (l < r) {
+    const sum = a[l] + a[r];
+    if (sum === target) return [l, r];
+    if (sum < target) l++;
+    else r--;
+  }
+  return [];
+}
+@@ 3.1 py
+def sorted_two_sum(a, target):
+    l, r = 0, len(a) - 1
+    while l < r:
+        total = a[l] + a[r]
+        if total == target:
+            return [l, r]
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+    return []
+@@ 3.1 java
+static int[] sortedTwoSum(int[] a, int target) {
+    int l = 0, r = a.length - 1;
+    while (l < r) {
+        long sum = (long) a[l] + a[r];
+        if (sum == target) return new int[]{l, r};
+        if (sum < target) l++;
+        else r--;
+    }
+    return new int[0];
+}
+@@ 3.3 js
+function removeDuplicates(a) {
+  if (!a.length) return 0;
+  let write = 1;
+  for (let read = 1; read < a.length; read++) {
+    if (a[read] !== a[write - 1]) a[write++] = a[read];
+  }
+  return write;
+}
+@@ 3.3 py
+def remove_duplicates(a):
+    if not a:
+        return 0
+    write = 1
+    for read in range(1, len(a)):
+        if a[read] != a[write - 1]:
+            a[write] = a[read]
+            write += 1
+    return write
+@@ 3.3 java
+static int removeDuplicates(int[] a) {
+    if (a.length == 0) return 0;
+    int write = 1;
+    for (int read = 1; read < a.length; read++) {
+        if (a[read] != a[write - 1]) a[write++] = a[read];
+    }
+    return write;
+}
+@@ 3.4 js
+function mergeSorted(a, b) {
+  const out = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] <= b[j]) out.push(a[i++]);
+    else out.push(b[j++]);
+  }
+  while (i < a.length) out.push(a[i++]);
+  while (j < b.length) out.push(b[j++]);
+  return out;
+}
+@@ 3.4 py
+def merge_sorted(a, b):
+    out = []
+    i = j = 0
+    while i < len(a) and j < len(b):
+        if a[i] <= b[j]:
+            out.append(a[i])
+            i += 1
+        else:
+            out.append(b[j])
+            j += 1
+    while i < len(a):
+        out.append(a[i])
+        i += 1
+    while j < len(b):
+        out.append(b[j])
+        j += 1
+    return out
+@@ 3.4 java
+static int[] mergeSorted(int[] a, int[] b) {
+    int[] out = new int[a.length + b.length];
+    int i = 0, j = 0, w = 0;
+    while (i < a.length && j < b.length) {
+        if (a[i] <= b[j]) out[w++] = a[i++];
+        else out[w++] = b[j++];
+    }
+    while (i < a.length) out[w++] = a[i++];
+    while (j < b.length) out[w++] = b[j++];
+    return out;
+}
+@@ 3.5 js
+function sortColors(a) {
+  let low = 0, mid = 0, high = a.length - 1;
+  while (mid <= high) {
+    if (a[mid] === 0) {
+      [a[low], a[mid]] = [a[mid], a[low]];
+      low++;
+      mid++;
+    } else if (a[mid] === 1) {
+      mid++;
+    } else {
+      [a[mid], a[high]] = [a[high], a[mid]];
+      high--;
+    }
+  }
+}
+@@ 3.5 py
+def sort_colors(a):
+    low = mid = 0
+    high = len(a) - 1
+    while mid <= high:
+        if a[mid] == 0:
+            a[low], a[mid] = a[mid], a[low]
+            low += 1
+            mid += 1
+        elif a[mid] == 1:
+            mid += 1
+        else:
+            a[mid], a[high] = a[high], a[mid]
+            high -= 1
+@@ 3.5 java
+static void sortColors(int[] a) {
+    int low = 0, mid = 0, high = a.length - 1;
+    while (mid <= high) {
+        if (a[mid] == 0) {
+            int t = a[low];
+            a[low++] = a[mid];
+            a[mid++] = t;
+        } else if (a[mid] == 1) {
+            mid++;
+        } else {
+            int t = a[mid];
+            a[mid] = a[high];
+            a[high--] = t;
+        }
+    }
+}
+@@ 3.6 js
+function threeSum(a) {
+  const b = [...a].sort((x, y) => x - y), out = [];
+  for (let i = 0; i + 2 < b.length; i++) {
+    if (i && b[i] === b[i - 1]) continue;
+    if (b[i] > 0) break;
+    let l = i + 1, r = b.length - 1;
+    while (l < r) {
+      const sum = b[i] + b[l] + b[r];
+      if (sum < 0) l++;
+      else if (sum > 0) r--;
+      else {
+        out.push([b[i], b[l], b[r]]);
+        const x = b[l], y = b[r];
+        while (l < r && b[l] === x) l++;
+        while (l < r && b[r] === y) r--;
+      }
+    }
+  }
+  return out;
+}
+@@ 3.6 py
+def three_sum(a):
+    b = sorted(a)
+    out = []
+    for i in range(len(b) - 2):
+        if i and b[i] == b[i - 1]:
+            continue
+        if b[i] > 0:
+            break
+        l, r = i + 1, len(b) - 1
+        while l < r:
+            total = b[i] + b[l] + b[r]
+            if total < 0:
+                l += 1
+            elif total > 0:
+                r -= 1
+            else:
+                out.append([b[i], b[l], b[r]])
+                x, y = b[l], b[r]
+                while l < r and b[l] == x:
+                    l += 1
+                while l < r and b[r] == y:
+                    r -= 1
+    return out
+@@ 3.6 java
+// import java.util.*;
+static List<List<Integer>> threeSum(int[] a) {
+    int[] b = a.clone();
+    Arrays.sort(b);
+    List<List<Integer>> out = new ArrayList<>();
+    for (int i = 0; i + 2 < b.length; i++) {
+        if (i > 0 && b[i] == b[i - 1]) continue;
+        if (b[i] > 0) break;
+        int l = i + 1, r = b.length - 1;
+        while (l < r) {
+            long sum = (long) b[i] + b[l] + b[r];
+            if (sum < 0) l++;
+            else if (sum > 0) r--;
+            else {
+                out.add(Arrays.asList(b[i], b[l], b[r]));
+                int x = b[l], y = b[r];
+                while (l < r && b[l] == x) l++;
+                while (l < r && b[r] == y) r--;
+            }
+        }
+    }
+    return out;
+}
+@@ 3.7 js
+function maxArea(h) {
+  let l = 0, r = h.length - 1, best = 0;
+  while (l < r) {
+    best = Math.max(best, Math.min(h[l], h[r]) * (r - l));
+    if (h[l] <= h[r]) l++;
+    else r--;
+  }
+  return best;
+}
+@@ 3.7 py
+def max_area(h):
+    l, r, best = 0, len(h) - 1, 0
+    while l < r:
+        best = max(best, min(h[l], h[r]) * (r - l))
+        if h[l] <= h[r]:
+            l += 1
+        else:
+            r -= 1
+    return best
+@@ 3.7 java
+static long maxArea(int[] h) {
+    int l = 0, r = h.length - 1;
+    long best = 0;
+    while (l < r) {
+        best = Math.max(best, (long) Math.min(h[l], h[r]) * (r - l));
+        if (h[l] <= h[r]) l++;
+        else r--;
+    }
+    return best;
+}
+@@ 3.8 js
+function maxFixedSum(a, k) {
+  if (k <= 0 || k > a.length) throw new RangeError("Invalid k");
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += a[i];
+  let best = sum;
+  for (let r = k; r < a.length; r++) {
+    sum += a[r] - a[r - k];
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+@@ 3.8 py
+def max_fixed_sum(a, k):
+    if k <= 0 or k > len(a):
+        raise ValueError("Invalid k")
+    total = 0
+    for i in range(k):
+        total += a[i]
+    best = total
+    for r in range(k, len(a)):
+        total += a[r] - a[r - k]
+        best = max(best, total)
+    return best
+@@ 3.8 java
+static long maxFixedSum(int[] a, int k) {
+    if (k <= 0 || k > a.length) throw new IllegalArgumentException();
+    long sum = 0;
+    for (int i = 0; i < k; i++) sum += a[i];
+    long best = sum;
+    for (int r = k; r < a.length; r++) {
+        sum += (long) a[r] - a[r - k];
+        best = Math.max(best, sum);
+    }
+    return best;
+}
+@@ 3.10 js
+function longestAtMostSum(a, limit) {
+  // Requires nonnegative values and limit.
+  let l = 0, sum = 0, best = 0;
+  for (let r = 0; r < a.length; r++) {
+    sum += a[r];
+    while (sum > limit && l <= r) sum -= a[l++];
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@ 3.10 py
+def longest_at_most_sum(a, limit):
+    # Requires nonnegative values and limit.
+    l = total = best = 0
+    for r, x in enumerate(a):
+        total += x
+        while total > limit and l <= r:
+            total -= a[l]
+            l += 1
+        best = max(best, r - l + 1)
+    return best
+@@ 3.10 java
+static int longestAtMostSum(int[] a, long limit) {
+    // Requires nonnegative values and limit.
+    long sum = 0;
+    int l = 0, best = 0;
+    for (int r = 0; r < a.length; r++) {
+        sum += a[r];
+        while (sum > limit && l <= r) sum -= a[l++];
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+@@ 3.11 js
+function shortestAtLeastSum(a, target) {
+  if (target <= 0) throw new Error("Positive target required");
+  let l = 0, sum = 0, best = a.length + 1;
+  for (let r = 0; r < a.length; r++) {
+    sum += a[r];
+    while (sum >= target) {
+      best = Math.min(best, r - l + 1);
+      sum -= a[l++];
+    }
+  }
+  return best > a.length ? 0 : best;
+}
+@@ 3.11 py
+def shortest_at_least_sum(a, target):
+    if target <= 0:
+        raise ValueError("Positive target required")
+    l = total = 0
+    best = len(a) + 1
+    for r, x in enumerate(a):
+        total += x
+        while total >= target:
+            best = min(best, r - l + 1)
+            total -= a[l]
+            l += 1
+    return 0 if best > len(a) else best
+@@ 3.11 java
+static int shortestAtLeastSum(int[] a, long target) {
+    if (target <= 0) throw new IllegalArgumentException();
+    long sum = 0;
+    int l = 0, best = a.length + 1;
+    for (int r = 0; r < a.length; r++) {
+        sum += a[r];
+        while (sum >= target) {
+            best = Math.min(best, r - l + 1);
+            sum -= a[l++];
+        }
+    }
+    return best > a.length ? 0 : best;
+}
+@@ 3.14 js
+function longestUnique(s) {
+  const last = new Map();
+  let l = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    const c = s[r];
+    if (last.has(c)) l = Math.max(l, last.get(c) + 1);
+    last.set(c, r);
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@ 3.14 py
+def longest_unique(s):
+    # Python indexes Unicode code points (ASCII matches all four languages).
+    last = {}
+    l = best = 0
+    for r, c in enumerate(s):
+        l = max(l, last.get(c, -1) + 1)
+        last[c] = r
+        best = max(best, r - l + 1)
+    return best
+@@ 3.14 java
+// import java.util.*;
+static int longestUnique(String s) {
+    Map<Character, Integer> last = new HashMap<>();
+    int l = 0, best = 0;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        l = Math.max(l, last.getOrDefault(c, -1) + 1);
+        last.put(c, r);
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+@@ 3.15 js
+function windowMaximum(a, k) {
+  if (k <= 0 || k > a.length) throw new RangeError("Invalid k");
+  // Indexed deque: no Array.shift() or O(k) movement.
+  const dq = [], out = [];
+  let head = 0, tail = 0;
+  for (let r = 0; r < a.length; r++) {
+    while (head < tail && dq[head % k] <= r - k) head++;
+    while (head < tail && a[dq[(tail - 1) % k]] <= a[r]) tail--;
+    dq[tail % k] = r;
+    tail++;
+    if (r >= k - 1) out.push(a[dq[head % k]]);
+  }
+  return out;
+}
+@@ 3.15 py
+from collections import deque
+
+def window_maximum(a, k):
+    if k <= 0 or k > len(a):
+        raise ValueError("Invalid k")
+    dq, out = deque(), []
+    for r, x in enumerate(a):
+        while dq and dq[0] <= r - k:
+            dq.popleft()
+        while dq and a[dq[-1]] <= x:
+            dq.pop()
+        dq.append(r)
+        if r >= k - 1:
+            out.append(a[dq[0]])
+    return out
+@@ 3.15 java
+// import java.util.*;
+static int[] windowMaximum(int[] a, int k) {
+    if (k <= 0 || k > a.length) throw new IllegalArgumentException();
+    Deque<Integer> dq = new ArrayDeque<>();
+    int[] out = new int[a.length - k + 1];
+    for (int r = 0; r < a.length; r++) {
+        while (!dq.isEmpty() && dq.peekFirst() <= r - k) dq.removeFirst();
+        while (!dq.isEmpty() && a[dq.peekLast()] <= a[r]) dq.removeLast();
+        dq.addLast(r);
+        if (r >= k - 1) out[r - k + 1] = a[dq.peekFirst()];
+    }
+    return out;
+}
+@@ 3.17 js
+function bruteUnique(s) {
+  let best = 0;
+  for (let l = 0; l < s.length; l++) {
+    for (let r = l; r < s.length; r++) {
+      const seen = new Set();
+      let valid = true;
+      for (let i = l; i <= r; i++) {
+        if (seen.has(s[i])) { valid = false; break; }
+        seen.add(s[i]);
+      }
+      if (valid) best = Math.max(best, r - l + 1);
+    }
+  }
+  return best;
+}
+@@ 3.17 py
+def brute_unique(s):
+    best = 0
+    for l in range(len(s)):
+        for r in range(l, len(s)):
+            seen = set()
+            valid = True
+            for i in range(l, r + 1):
+                if s[i] in seen:
+                    valid = False
+                    break
+                seen.add(s[i])
+            if valid:
+                best = max(best, r - l + 1)
+    return best
+@@ 3.17 java
+// import java.util.*;
+static int bruteUnique(String s) {
+    int best = 0;
+    for (int l = 0; l < s.length(); l++) {
+        for (int r = l; r < s.length(); r++) {
+            Set<Character> seen = new HashSet<>();
+            boolean valid = true;
+            for (int i = l; i <= r; i++) {
+                if (!seen.add(s.charAt(i))) { valid = false; break; }
+            }
+            if (valid) best = Math.max(best, r - l + 1);
+        }
+    }
+    return best;
+}
+@@ 3.18 js
+function betterUnique(s) {
+  let best = 0;
+  for (let l = 0; l < s.length; l++) {
+    const seen = new Set();
+    for (let r = l; r < s.length; r++) {
+      if (seen.has(s[r])) break;
+      seen.add(s[r]);
+      best = Math.max(best, r - l + 1);
+    }
+  }
+  return best;
+}
+@@ 3.18 py
+def better_unique(s):
+    best = 0
+    for l in range(len(s)):
+        seen = set()
+        for r in range(l, len(s)):
+            if s[r] in seen:
+                break
+            seen.add(s[r])
+            best = max(best, r - l + 1)
+    return best
+@@ 3.18 java
+// import java.util.*;
+static int betterUnique(String s) {
+    int best = 0;
+    for (int l = 0; l < s.length(); l++) {
+        Set<Character> seen = new HashSet<>();
+        for (int r = l; r < s.length(); r++) {
+            if (!seen.add(s.charAt(r))) break;
+            best = Math.max(best, r - l + 1);
+        }
+    }
+    return best;
+}
+@@ 3.19 js
+function longestUniqueSet(s) {
+  const window = new Set();
+  let l = 0, best = 0;
+  for (let r = 0; r < s.length; r++) {
+    while (window.has(s[r])) window.delete(s[l++]);
+    window.add(s[r]);
+    best = Math.max(best, r - l + 1);
+  }
+  return best;
+}
+@@ 3.19 py
+def longest_unique_set(s):
+    window = set()
+    l = best = 0
+    for r, c in enumerate(s):
+        while c in window:
+            window.remove(s[l])
+            l += 1
+        window.add(c)
+        best = max(best, r - l + 1)
+    return best
+@@ 3.19 java
+// import java.util.*;
+static int longestUniqueSet(String s) {
+    Set<Character> window = new HashSet<>();
+    int l = 0, best = 0;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        while (window.contains(c)) window.remove(s.charAt(l++));
+        window.add(c);
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}
+@@ 3.12 js
+function minCover(s, t) {
+  if (!t.length || t.length > s.length) return "";
+  const need = new Map(), have = new Map();
+  for (let i = 0; i < t.length; i++) {
+    need.set(t[i], (need.get(t[i]) ?? 0) + 1);
+  }
+  let l = 0, formed = 0, start = 0, best = s.length + 1;
+  for (let r = 0; r < s.length; r++) {
+    const c = s[r];
+    if (need.has(c)) {
+      have.set(c, (have.get(c) ?? 0) + 1);
+      if (have.get(c) === need.get(c)) formed++;
+    }
+    while (formed === need.size) {
+      if (r - l + 1 < best) { best = r - l + 1; start = l; }
+      const x = s[l++];
+      if (need.has(x)) {
+        if (have.get(x) === need.get(x)) formed--;
+        have.set(x, have.get(x) - 1);
+      }
+    }
+  }
+  return best > s.length ? "" : s.slice(start, start + best);
+}
+@@ 3.12 py
+from collections import Counter
+
+def min_cover(s, t):
+    if not t or len(t) > len(s):
+        return ""
+    need, have = Counter(t), Counter()
+    l = formed = start = 0
+    best = len(s) + 1
+    for r, c in enumerate(s):
+        if c in need:
+            have[c] += 1
+            if have[c] == need[c]:
+                formed += 1
+        while formed == len(need):
+            if r - l + 1 < best:
+                best, start = r - l + 1, l
+            x = s[l]
+            l += 1
+            if x in need:
+                if have[x] == need[x]:
+                    formed -= 1
+                have[x] -= 1
+    return "" if best > len(s) else s[start:start + best]
+@@ 3.12 java
+// import java.util.*;
+static String minCover(String s, String t) {
+    if (t.isEmpty() || t.length() > s.length()) return "";
+    Map<Character, Integer> need = new HashMap<>(), have = new HashMap<>();
+    for (char c : t.toCharArray()) need.merge(c, 1, Integer::sum);
+    int l = 0, formed = 0, start = 0, best = s.length() + 1;
+    for (int r = 0; r < s.length(); r++) {
+        char c = s.charAt(r);
+        if (need.containsKey(c)) {
+            have.merge(c, 1, Integer::sum);
+            if (have.get(c).equals(need.get(c))) formed++;
+        }
+        while (formed == need.size()) {
+            if (r - l + 1 < best) { best = r - l + 1; start = l; }
+            char x = s.charAt(l++);
+            if (need.containsKey(x)) {
+                if (have.get(x).equals(need.get(x))) formed--;
+                have.merge(x, -1, Integer::sum);
+            }
+        }
+    }
+    return best > s.length() ? "" : s.substring(start, start + best);
+}
+@@ 3.13 js
+function atMostDistinct(a, k) {
+  if (k < 0) return 0;
+  const count = new Map();
+  let l = 0, answer = 0;
+  for (let r = 0; r < a.length; r++) {
+    count.set(a[r], (count.get(a[r]) ?? 0) + 1);
+    while (count.size > k) {
+      const x = a[l++], c = count.get(x) - 1;
+      if (c === 0) count.delete(x);
+      else count.set(x, c);
+    }
+    answer += r - l + 1;
+  }
+  return answer;
+}
+function exactlyDistinct(a, k) {
+  return atMostDistinct(a, k) - atMostDistinct(a, k - 1);
+}
+@@ 3.13 py
+def at_most_distinct(a, k):
+    if k < 0:
+        return 0
+    count = {}
+    l = answer = 0
+    for r, x in enumerate(a):
+        count[x] = count.get(x, 0) + 1
+        while len(count) > k:
+            y = a[l]
+            l += 1
+            count[y] -= 1
+            if count[y] == 0:
+                del count[y]
+        answer += r - l + 1
+    return answer
+
+def exactly_distinct(a, k):
+    return at_most_distinct(a, k) - at_most_distinct(a, k - 1)
+@@ 3.13 java
+// import java.util.*;
+static long atMostDistinct(int[] a, int k) {
+    if (k < 0) return 0;
+    Map<Integer, Integer> count = new HashMap<>();
+    int l = 0;
+    long answer = 0;
+    for (int r = 0; r < a.length; r++) {
+        count.merge(a[r], 1, Integer::sum);
+        while (count.size() > k) {
+            int x = a[l++], c = count.get(x) - 1;
+            if (c == 0) count.remove(x);
+            else count.put(x, c);
+        }
+        answer += r - l + 1;
+    }
+    return answer;
+}
+static long exactlyDistinct(int[] a, int k) {
+    return atMostDistinct(a, k) - atMostDistinct(a, k - 1);
+}
+@@ 1.2 js
+function calculateSum(numbers) {
+  let sum = 0;
+  for (const number of numbers) sum += number;
+  return sum;
+}
+function doubleNumbers(numbers) {
+  const result = [];
+  for (const number of numbers) result.push(number * 2);
+  return result;
+}
+@@ 1.2 py
+def calculate_sum(numbers):
+    total = 0
+    for number in numbers:
+        total += number
+    return total
+
+def double_numbers(numbers):
+    result = []
+    for number in numbers:
+        result.append(number * 2)
+    return result
+@@ 1.2 java
+static long calculateSum(int[] numbers) {
+    long sum = 0;
+    for (int number : numbers) sum += number;
+    return sum;
+}
+static long[] doubleNumbers(int[] numbers) {
+    long[] result = new long[numbers.length];
+    for (int i = 0; i < numbers.length; i++) result[i] = 2L * numbers[i];
+    return result;
+}
+@@ 1.5 js
+function findMaximum(numbers) {
+  if (!numbers.length) throw new Error("Empty array");
+  let maximum = numbers[0];
+  for (let i = 1; i < numbers.length; i++) {
+    if (numbers[i] > maximum) maximum = numbers[i];
+  }
+  return maximum;
+}
+@@ 1.5 py
+def find_maximum(numbers):
+    if not numbers:
+        raise ValueError("Empty array")
+    maximum = numbers[0]
+    for i in range(1, len(numbers)):
+        if numbers[i] > maximum:
+            maximum = numbers[i]
+    return maximum
+@@ 1.5 java
+static int findMaximum(int[] numbers) {
+    if (numbers.length == 0) throw new IllegalArgumentException();
+    int maximum = numbers[0];
+    for (int i = 1; i < numbers.length; i++) {
+        if (numbers[i] > maximum) maximum = numbers[i];
+    }
+    return maximum;
+}
+@@ 1.6 js
+function printPairs(numbers) {
+  for (let i = 0; i < numbers.length; i++) {
+    for (let j = 0; j < numbers.length; j++) {
+      console.log(numbers[i], numbers[j]);
+    }
+  }
+}
+@@ 1.6 py
+def print_pairs(numbers):
+    for i in range(len(numbers)):
+        for j in range(len(numbers)):
+            print(numbers[i], numbers[j])
+@@ 1.6 java
+static void printPairs(int[] numbers) {
+    for (int i = 0; i < numbers.length; i++) {
+        for (int j = 0; j < numbers.length; j++) {
+            System.out.println(numbers[i] + ", " + numbers[j]);
+        }
+    }
+}
+@@ 1.12 js
+function countHalvings(n) {
+  let count = 0;
+  while (n > 1) {
+    n = Math.floor(n / 2);
+    count++;
+  }
+  return count;
+}
+function countDoublings(n) {
+  let value = 1, count = 0;
+  while (value < n) {
+    value *= 2;
+    count++;
+  }
+  return count;
+}
+@@ 1.12 py
+def count_halvings(n):
+    count = 0
+    while n > 1:
+        n //= 2
+        count += 1
+    return count
+
+def count_doublings(n):
+    value, count = 1, 0
+    while value < n:
+        value *= 2
+        count += 1
+    return count
+@@ 1.12 java
+static int countHalvings(int n) {
+    int count = 0;
+    while (n > 1) {
+        n /= 2;
+        count++;
+    }
+    return count;
+}
+static int countDoublings(int n) {
+    long value = 1;
+    int count = 0;
+    while (value < n) {
+        value *= 2;
+        count++;
+    }
+    return count;
+}
+@@ 1.34 js
+const mid = left + Math.floor((right - left) / 2);
+@@ 1.34 py
+mid = left + (right - left) // 2
+@@ 1.34 java
+int mid = left + (right - left) / 2;
+@@ 2.5 js
+function uniqueInOrder(a) {
+  const seen = new Set(), result = [];
+  for (const x of a) {
+    if (!seen.has(x)) {
+      seen.add(x);
+      result.push(x);
+    }
+  }
+  return result;
+}
+function hasDuplicate(a) {
+  const seen = new Set();
+  for (const x of a) {
+    if (seen.has(x)) return true;
+    seen.add(x);
+  }
+  return false;
+}
+@@ 2.5 py
+def unique_in_order(a):
+    seen, result = set(), []
+    for x in a:
+        if x not in seen:
+            seen.add(x)
+            result.append(x)
+    return result
+
+def has_duplicate(a):
+    seen = set()
+    for x in a:
+        if x in seen:
+            return True
+        seen.add(x)
+    return False
+@@ 2.5 java
+// import java.util.*;
+static List<Integer> uniqueInOrder(int[] a) {
+    Set<Integer> seen = new HashSet<>();
+    List<Integer> result = new ArrayList<>();
+    for (int x : a) if (seen.add(x)) result.add(x);
+    return result;
+}
+static boolean hasDuplicate(int[] a) {
+    Set<Integer> seen = new HashSet<>();
+    for (int x : a) if (!seen.add(x)) return true;
+    return false;
+}
+@@ 2.9 js
+function countPairs(a, target) {
+  const seen = new Map();
+  let answer = 0;
+  for (const x of a) {
+    answer += seen.get(target - x) ?? 0;
+    seen.set(x, (seen.get(x) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.9 py
+def count_pairs(a, target):
+    seen = {}
+    answer = 0
+    for x in a:
+        answer += seen.get(target - x, 0)
+        seen[x] = seen.get(x, 0) + 1
+    return answer
+@@ 2.9 java
+// import java.util.*;
+static long countPairs(int[] a, int target) {
+    Map<Long, Long> seen = new HashMap<>();
+    long answer = 0;
+    for (long x : a) {
+        answer += seen.getOrDefault(target - x, 0L);
+        seen.put(x, seen.getOrDefault(x, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.14 js
+function countDivisible(a, k) {
+  if (k <= 0) throw new Error("Positive k required");
+  const freq = new Map([[0, 1]]);
+  let rem = 0, answer = 0;
+  for (const x of a) {
+    rem = ((rem + x) % k + k) % k;
+    answer += freq.get(rem) ?? 0;
+    freq.set(rem, (freq.get(rem) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.14 py
+def count_divisible(a, k):
+    if k <= 0:
+        raise ValueError("Positive k required")
+    freq = {0: 1}
+    rem = answer = 0
+    for x in a:
+        rem = (rem + x) % k
+        answer += freq.get(rem, 0)
+        freq[rem] = freq.get(rem, 0) + 1
+    return answer
+@@ 2.14 java
+// import java.util.*;
+static long countDivisible(int[] a, int k) {
+    if (k <= 0) throw new IllegalArgumentException();
+    Map<Long, Long> freq = new HashMap<>();
+    freq.put(0L, 1L);
+    long rem = 0, answer = 0;
+    for (int x : a) {
+        rem = Math.floorMod(rem + x, (long) k);
+        answer += freq.getOrDefault(rem, 0L);
+        freq.put(rem, freq.getOrDefault(rem, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.15 js
+function countXor(a, k) {
+  // JavaScript bitwise operations are signed 32-bit.
+  const freq = new Map([[0, 1]]);
+  let x = 0, answer = 0;
+  for (const v of a) {
+    x ^= v;
+    answer += freq.get(x ^ k) ?? 0;
+    freq.set(x, (freq.get(x) ?? 0) + 1);
+  }
+  return answer;
+}
+@@ 2.15 py
+def count_xor(a, k):
+    freq = {0: 1}
+    x = answer = 0
+    for v in a:
+        x ^= v
+        answer += freq.get(x ^ k, 0)
+        freq[x] = freq.get(x, 0) + 1
+    return answer
+@@ 2.15 java
+// import java.util.*;
+static long countXor(int[] a, int k) {
+    Map<Integer, Long> freq = new HashMap<>();
+    freq.put(0, 1L);
+    int x = 0;
+    long answer = 0;
+    for (int v : a) {
+        x ^= v;
+        answer += freq.getOrDefault(x ^ k, 0L);
+        freq.put(x, freq.getOrDefault(x, 0L) + 1);
+    }
+    return answer;
+}
+@@ 2.20 js
+function longestConsecutive(a) {
+  const values = new Set(a);
+  let best = 0;
+  for (const x of values) {
+    if (values.has(x - 1)) continue;
+    let y = x, len = 1;
+    while (values.has(y + 1)) { y++; len++; }
+    best = Math.max(best, len);
+  }
+  return best;
+}
+@@ 2.20 py
+def longest_consecutive(a):
+    values = set(a)
+    best = 0
+    for x in values:
+        if x - 1 in values:
+            continue
+        y, length = x, 1
+        while y + 1 in values:
+            y += 1
+            length += 1
+        best = max(best, length)
+    return best
+@@ 2.20 java
+// import java.util.*;
+static int longestConsecutive(int[] a) {
+    Set<Long> values = new HashSet<>();
+    for (int x : a) values.add((long) x);
+    int best = 0;
+    for (long x : values) {
+        if (values.contains(x - 1)) continue;
+        long y = x;
+        int len = 1;
+        while (values.contains(y + 1)) { y++; len++; }
+        best = Math.max(best, len);
+    }
+    return best;
+}
+@@ 3.16 js
+function maxCircularFixedSum(a, k) {
+  const n = a.length;
+  if (k <= 0 || k > n) throw new RangeError("Invalid k");
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += a[i];
+  let best = sum;
+  for (let start = 1; start < n; start++) {
+    sum += a[(start + k - 1) % n] - a[start - 1];
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+@@ 3.16 py
+def max_circular_fixed_sum(a, k):
+    n = len(a)
+    if k <= 0 or k > n:
+        raise ValueError("Invalid k")
+    total = 0
+    for i in range(k):
+        total += a[i]
+    best = total
+    for start in range(1, n):
+        total += a[(start + k - 1) % n] - a[start - 1]
+        best = max(best, total)
+    return best
+@@ 3.16 java
+static long maxCircularFixedSum(int[] a, int k) {
+    int n = a.length;
+    if (k <= 0 || k > n) throw new IllegalArgumentException();
+    long sum = 0;
+    for (int i = 0; i < k; i++) sum += a[i];
+    long best = sum;
+    for (int start = 1; start < n; start++) {
+        sum += (long) a[(int)((start + (long) k - 1) % n)] - a[start - 1];
+        best = Math.max(best, sum);
+    }
+    return best;
+}
+@@ 4.1 js
+function binarySearch(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+@@ 4.1 py
+def binary_search(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+@@ 4.1 java
+static int binarySearch(int[] a, int target) {
+    int lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] == target) return mid;
+        if (a[mid] < target) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -1;
+}
+@@ 4.2 js
+function lowerBound(a, target) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] >= target) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+function upperBound(a, target) {
+  let lo = 0, hi = a.length;
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] > target) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+@@ 4.2 py
+def lower_bound(a, target):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] >= target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+def upper_bound(a, target):
+    lo, hi = 0, len(a)
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] > target:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+@@ 4.2 java
+static int lowerBound(int[] a, int target) {
+    int lo = 0, hi = a.length;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] >= target) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+static int upperBound(int[] a, int target) {
+    int lo = 0, hi = a.length;
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (a[mid] > target) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+@@ 4.3 js
+// Uses lowerBound and upperBound from the previous example.
+function equalRange(a, target) {
+  const first = lowerBound(a, target);
+  if (first === a.length || a[first] !== target) return [-1, -1];
+  return [first, upperBound(a, target) - 1];
+}
+function frequency(a, target) {
+  return upperBound(a, target) - lowerBound(a, target);
+}
+@@ 4.3 py
+# Uses lower_bound and upper_bound from the previous example.
+def equal_range(a, target):
+    first = lower_bound(a, target)
+    if first == len(a) or a[first] != target:
+        return [-1, -1]
+    return [first, upper_bound(a, target) - 1]
+
+def frequency(a, target):
+    return upper_bound(a, target) - lower_bound(a, target)
+@@ 4.3 java
+// Uses lowerBound and upperBound from the previous example.
+static int[] equalRange(int[] a, int target) {
+    int first = lowerBound(a, target);
+    if (first == a.length || a[first] != target) return new int[]{-1, -1};
+    return new int[]{first, upperBound(a, target) - 1};
+}
+static int frequency(int[] a, int target) {
+    return upperBound(a, target) - lowerBound(a, target);
+}
+@@ 4.4 js
+function firstTrue(lo, hi, ok) {
+  // ok(hi) must be true; nonnegative safe integer bounds.
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (ok(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+function lastTrue(lo, hi, ok) {
+  // ok(lo) must be true.
+  while (lo < hi) {
+    const mid = lo + Math.ceil((hi - lo) / 2);
+    if (ok(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+@@ 4.4 py
+def first_true(lo, hi, ok):
+    # ok(hi) must be true.
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if ok(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+
+def last_true(lo, hi, ok):
+    # ok(lo) must be true.
+    while lo < hi:
+        mid = lo + (hi - lo + 1) // 2
+        if ok(mid):
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+@@ 4.4 java
+// import java.util.function.LongPredicate;
+static long firstTrue(long lo, long hi, LongPredicate ok) {
+    // Nonnegative bounds, ok(hi) must be true.
+    while (lo < hi) {
+        long mid = lo + (hi - lo) / 2;
+        if (ok.test(mid)) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+static long lastTrue(long lo, long hi, LongPredicate ok) {
+    // Nonnegative bounds, ok(lo) must be true.
+    while (lo < hi) {
+        long diff = hi - lo;
+        long mid = lo + diff / 2 + diff % 2;
+        if (ok.test(mid)) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
+}
+@@ 4.5 js
+function searchRotated(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (a[m] === target) return m;
+    if (a[lo] <= a[m]) {
+      if (a[lo] <= target && target < a[m]) hi = m - 1;
+      else lo = m + 1;
+    } else {
+      if (a[m] < target && target <= a[hi]) lo = m + 1;
+      else hi = m - 1;
+    }
+  }
+  return -1;
+}
+@@ 4.5 py
+def search_rotated(a, target):
+    lo, hi = 0, len(a) - 1
+    while lo <= hi:
+        m = lo + (hi - lo) // 2
+        if a[m] == target:
+            return m
+        if a[lo] <= a[m]:
+            if a[lo] <= target < a[m]:
+                hi = m - 1
+            else:
+                lo = m + 1
+        else:
+            if a[m] < target <= a[hi]:
+                lo = m + 1
+            else:
+                hi = m - 1
+    return -1
+@@ 4.5 java
+static int searchRotated(int[] a, int target) {
+    int lo = 0, hi = a.length - 1;
+    while (lo <= hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] == target) return m;
+        if (a[lo] <= a[m]) {
+            if (a[lo] <= target && target < a[m]) hi = m - 1;
+            else lo = m + 1;
+        } else {
+            if (a[m] < target && target <= a[hi]) lo = m + 1;
+            else hi = m - 1;
+        }
+    }
+    return -1;
+}
+@@ 4.6 js
+function findRotatedMin(a) {
+  if (!a.length) throw new Error("Nonempty input required");
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (a[m] > a[hi]) lo = m + 1;
+    else if (a[m] < a[hi]) hi = m;
+    else hi--;
+  }
+  return a[lo];
+}
+@@ 4.6 py
+def find_rotated_min(a):
+    if not a:
+        raise ValueError("Nonempty input required")
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        m = lo + (hi - lo) // 2
+        if a[m] > a[hi]:
+            lo = m + 1
+        elif a[m] < a[hi]:
+            hi = m
+        else:
+            hi -= 1
+    return a[lo]
+@@ 4.6 java
+static int findRotatedMin(int[] a) {
+    if (a.length == 0) throw new IllegalArgumentException();
+    int lo = 0, hi = a.length - 1;
+    while (lo < hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] > a[hi]) lo = m + 1;
+        else if (a[m] < a[hi]) hi = m;
+        else hi--;
+    }
+    return a[lo];
+}
+@@ 4.7 js
+function findPeak(a) {
+  if (!a.length) return -1;
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (a[m] < a[m + 1]) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+@@ 4.7 py
+def find_peak(a):
+    if not a:
+        return -1
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        m = lo + (hi - lo) // 2
+        if a[m] < a[m + 1]:
+            lo = m + 1
+        else:
+            hi = m
+    return lo
+@@ 4.7 java
+static int findPeak(int[] a) {
+    if (a.length == 0) return -1;
+    int lo = 0, hi = a.length - 1;
+    while (lo < hi) {
+        int m = lo + (hi - lo) / 2;
+        if (a[m] < a[m + 1]) lo = m + 1;
+        else hi = m;
+    }
+    return lo;
+}
+@@ 4.8 js
+function integerSqrt(n) {
+  if (!Number.isSafeInteger(n) || n < 0) throw new RangeError();
+  if (n < 2) return n;
+  let lo = 1, hi = Math.floor(n / 2) + 1;
+  while (lo < hi) {
+    const m = lo + Math.ceil((hi - lo) / 2);
+    if (m <= Math.floor(n / m)) lo = m;
+    else hi = m - 1;
+  }
+  return lo;
+}
+@@ 4.8 py
+def integer_sqrt(n):
+    if n < 0:
+        raise ValueError("Nonnegative n required")
+    if n < 2:
+        return n
+    lo, hi = 1, n // 2 + 1
+    while lo < hi:
+        m = lo + (hi - lo + 1) // 2
+        if m <= n // m:
+            lo = m
+        else:
+            hi = m - 1
+    return lo
+@@ 4.8 java
+static long integerSqrt(long n) {
+    if (n < 0) throw new IllegalArgumentException();
+    if (n < 2) return n;
+    long lo = 1, hi = n / 2 + 1;
+    while (lo < hi) {
+        long m = lo + (hi - lo + 1) / 2;
+        if (m <= n / m) lo = m;
+        else hi = m - 1;
+    }
+    return lo;
+}
+@@ 4.9 js
+function searchMatrix(a, target) {
+  if (!a.length || !a[0].length) return false;
+  const rows = a.length, cols = a[0].length;
+  let lo = 0, hi = rows * cols - 1;
+  while (lo <= hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    const value = a[Math.floor(m / cols)][m % cols];
+    if (value === target) return true;
+    if (value < target) lo = m + 1;
+    else hi = m - 1;
+  }
+  return false;
+}
+@@ 4.9 py
+def search_matrix(a, target):
+    if not a or not a[0]:
+        return False
+    rows, cols = len(a), len(a[0])
+    lo, hi = 0, rows * cols - 1
+    while lo <= hi:
+        m = lo + (hi - lo) // 2
+        value = a[m // cols][m % cols]
+        if value == target:
+            return True
+        if value < target:
+            lo = m + 1
+        else:
+            hi = m - 1
+    return False
+@@ 4.9 java
+static boolean searchMatrix(int[][] a, int target) {
+    if (a.length == 0 || a[0].length == 0) return false;
+    int cols = a[0].length;
+    long lo = 0, hi = (long) a.length * cols - 1;
+    while (lo <= hi) {
+        long m = lo + (hi - lo) / 2;
+        int value = a[(int) (m / cols)][(int) (m % cols)];
+        if (value == target) return true;
+        if (value < target) lo = m + 1;
+        else hi = m - 1;
+    }
+    return false;
+}
+@@ 4.10 js
+function splitArray(a, k) {
+  if (!a.length || k < 1 || k > a.length) throw new Error("Invalid k");
+  let lo = 0, hi = 0;
+  for (const x of a) { lo = Math.max(lo, x); hi += x; }
+  function feasible(cap) {
+    let groups = 1, sum = 0;
+    for (const x of a) {
+      if (sum + x > cap) { groups++; sum = 0; }
+      sum += x;
+      if (groups > k) return false;
+    }
+    return true;
+  }
+  while (lo < hi) {
+    const m = lo + Math.floor((hi - lo) / 2);
+    if (feasible(m)) hi = m;
+    else lo = m + 1;
+  }
+  return lo;
+}
+@@ 4.10 py
+def split_array(a, k):
+    if not a or not 1 <= k <= len(a):
+        raise ValueError("Invalid k")
+    lo, hi = max(a), sum(a)
+    def feasible(cap):
+        groups, total = 1, 0
+        for x in a:
+            if total + x > cap:
+                groups += 1
+                total = 0
+            total += x
+            if groups > k:
+                return False
+        return True
+    while lo < hi:
+        m = lo + (hi - lo) // 2
+        if feasible(m):
+            hi = m
+        else:
+            lo = m + 1
+    return lo
+@@ 4.10 java
+static long splitArray(int[] a, int k) {
+    if (a.length == 0 || k < 1 || k > a.length)
+        throw new IllegalArgumentException();
+    long lo = 0, hi = 0;
+    for (int x : a) { lo = Math.max(lo, x); hi += x; }
+    while (lo < hi) {
+        long m = lo + (hi - lo) / 2;
+        int groups = 1;
+        long sum = 0;
+        for (int x : a) {
+            if (sum + x > m) { groups++; sum = 0; }
+            sum += x;
+            if (groups > k) break;
+        }
+        if (groups <= k) hi = m;
+        else lo = m + 1;
+    }
+    return lo;
+}
+@@ 4.11 js
+function maxMinDistance(positions, c) {
+  if (c < 2 || c > positions.length) throw new Error("Invalid c");
+  const a = [...positions].sort((x, y) => x - y);
+  let lo = 0, hi = a[a.length - 1] - a[0];
+  function feasible(gap) {
+    let count = 1, last = a[0];
+    for (let i = 1; i < a.length; i++) {
+      if (a[i] - last >= gap) {
+        count++;
+        last = a[i];
+        if (count >= c) return true;
+      }
+    }
+    return false;
+  }
+  while (lo < hi) {
+    const m = lo + Math.ceil((hi - lo) / 2);
+    if (feasible(m)) lo = m;
+    else hi = m - 1;
+  }
+  return lo;
+}
+@@ 4.11 py
+def max_min_distance(positions, c):
+    if not 2 <= c <= len(positions):
+        raise ValueError("Invalid c")
+    a = sorted(positions)
+    lo, hi = 0, a[-1] - a[0]
+    def feasible(gap):
+        count, last = 1, a[0]
+        for i in range(1, len(a)):
+            if a[i] - last >= gap:
+                count += 1
+                last = a[i]
+                if count >= c:
+                    return True
+        return False
+    while lo < hi:
+        m = lo + (hi - lo + 1) // 2
+        if feasible(m):
+            lo = m
+        else:
+            hi = m - 1
+    return lo
+@@ 4.11 java
+// import java.util.*;
+static long maxMinDistance(int[] positions, int c) {
+    if (c < 2 || c > positions.length) throw new IllegalArgumentException();
+    int[] a = positions.clone();
+    Arrays.sort(a);
+    long lo = 0, hi = (long) a[a.length - 1] - a[0];
+    while (lo < hi) {
+        long m = lo + (hi - lo + 1) / 2;
+        int count = 1, last = a[0];
+        for (int i = 1; i < a.length; i++) {
+            if ((long) a[i] - last >= m) {
+                count++;
+                last = a[i];
+                if (count >= c) break;
+            }
+        }
+        if (count >= c) lo = m;
+        else hi = m - 1;
+    }
+    return lo;
+}
+@@ 4.12 js
+function medianTwoSorted(a, b) {
+  if (a.length > b.length) return medianTwoSorted(b, a);
+  const m = a.length, n = b.length;
+  if (m + n === 0) throw new Error("Empty inputs");
+  let lo = 0, hi = m;
+  const half = Math.floor((m + n + 1) / 2);
+  while (lo <= hi) {
+    const i = lo + Math.floor((hi - lo) / 2), j = half - i;
+    const al = i === 0 ? -Infinity : a[i - 1];
+    const ar = i === m ? Infinity : a[i];
+    const bl = j === 0 ? -Infinity : b[j - 1];
+    const br = j === n ? Infinity : b[j];
+    if (al > br) hi = i - 1;
+    else if (bl > ar) lo = i + 1;
+    else {
+      const left = Math.max(al, bl);
+      if ((m + n) % 2) return left;
+      return left / 2 + Math.min(ar, br) / 2;
+    }
+  }
+  throw new Error("Arrays must be sorted");
+}
+@@ 4.12 py
+def median_two_sorted(a, b):
+    if len(a) > len(b):
+        return median_two_sorted(b, a)
+    m, n = len(a), len(b)
+    if m + n == 0:
+        raise ValueError("Empty inputs")
+    lo, hi = 0, m
+    half = (m + n + 1) // 2
+    while lo <= hi:
+        i = lo + (hi - lo) // 2
+        j = half - i
+        al = float("-inf") if i == 0 else a[i - 1]
+        ar = float("inf") if i == m else a[i]
+        bl = float("-inf") if j == 0 else b[j - 1]
+        br = float("inf") if j == n else b[j]
+        if al > br:
+            hi = i - 1
+        elif bl > ar:
+            lo = i + 1
+        else:
+            left = max(al, bl)
+            if (m + n) % 2:
+                return left
+            return left / 2 + min(ar, br) / 2
+    raise ValueError("Arrays must be sorted")
+@@ 4.12 java
+static double medianTwoSorted(int[] a, int[] b) {
+    if (a.length > b.length) return medianTwoSorted(b, a);
+    int m = a.length, n = b.length;
+    long total = (long) m + n;
+    if (total == 0) throw new IllegalArgumentException();
+    int lo = 0, hi = m, half = (int) ((total + 1) / 2);
+    while (lo <= hi) {
+        int i = lo + (hi - lo) / 2, j = half - i;
+        long al = i == 0 ? Long.MIN_VALUE : a[i - 1];
+        long ar = i == m ? Long.MAX_VALUE : a[i];
+        long bl = j == 0 ? Long.MIN_VALUE : b[j - 1];
+        long br = j == n ? Long.MAX_VALUE : b[j];
+        if (al > br) hi = i - 1;
+        else if (bl > ar) lo = i + 1;
+        else {
+            long left = Math.max(al, bl);
+            if (total % 2 == 1) return left;
+            return left / 2.0 + Math.min(ar, br) / 2.0;
+        }
+    }
+    throw new IllegalArgumentException("Arrays must be sorted");
+}
+@@ 4.13 js
+function minSpeedBrute(piles, h) {
+  if (!piles.length || h < piles.length) throw new Error("Invalid input");
+  let maxPile = 0;
+  for (const p of piles) {
+    if (p <= 0) throw new Error("Positive piles required");
+    maxPile = Math.max(maxPile, p);
+  }
+  for (let k = 1; k <= maxPile; k++) {
+    let hours = 0;
+    for (const p of piles) {
+      let remaining = p;
+      while (remaining > 0) {
+        remaining -= k;
+        hours++;
+      }
+    }
+    if (hours <= h) return k;
+  }
+  return maxPile;
+}
+@@ 4.13 py
+def min_speed_brute(piles, h):
+    if not piles or h < len(piles) or min(piles) <= 0:
+        raise ValueError("Invalid input")
+    max_pile = max(piles)
+    for k in range(1, max_pile + 1):
+        hours = 0
+        for p in piles:
+            remaining = p
+            while remaining > 0:
+                remaining -= k
+                hours += 1
+        if hours <= h:
+            return k
+    return max_pile
+@@ 4.13 java
+static int minSpeedBrute(int[] piles, long h) {
+    if (piles.length == 0 || h < piles.length) throw new IllegalArgumentException();
+    int maxPile = 0;
+    for (int p : piles) {
+        if (p <= 0) throw new IllegalArgumentException();
+        maxPile = Math.max(maxPile, p);
+    }
+    for (long k = 1; k <= maxPile; k++) {
+        long hours = 0;
+        for (int p : piles) {
+            long remaining = p;
+            while (remaining > 0) {
+                remaining -= k;
+                hours++;
+            }
+        }
+        if (hours <= h) return (int) k;
+    }
+    return maxPile;
+}
+@@ 4.14 js
+function minSpeedLinear(piles, h) {
+  if (!piles.length || h < piles.length) throw new Error("Invalid input");
+  let maxPile = 0;
+  for (const p of piles) {
+    if (p <= 0) throw new Error("Positive piles required");
+    maxPile = Math.max(maxPile, p);
+  }
+  for (let k = 1; k <= maxPile; k++) {
+    let hours = 0;
+    for (const p of piles) {
+      hours += 1 + Math.floor((p - 1) / k);
+      if (hours > h) break;
+    }
+    if (hours <= h) return k;
+  }
+  return maxPile;
+}
+@@ 4.14 py
+def min_speed_linear(piles, h):
+    if not piles or h < len(piles) or min(piles) <= 0:
+        raise ValueError("Invalid input")
+    max_pile = max(piles)
+    for k in range(1, max_pile + 1):
+        hours = 0
+        for p in piles:
+            hours += 1 + (p - 1) // k
+            if hours > h:
+                break
+        if hours <= h:
+            return k
+    return max_pile
+@@ 4.14 java
+static int minSpeedLinear(int[] piles, long h) {
+    if (piles.length == 0 || h < piles.length) throw new IllegalArgumentException();
+    int maxPile = 0;
+    for (int p : piles) {
+        if (p <= 0) throw new IllegalArgumentException();
+        maxPile = Math.max(maxPile, p);
+    }
+    for (long k = 1; k <= maxPile; k++) {
+        long hours = 0;
+        for (int p : piles) {
+            hours += 1 + (p - 1) / k;
+            if (hours > h) break;
+        }
+        if (hours <= h) return (int) k;
+    }
+    return maxPile;
+}
+@@ 4.15 js
+function minSpeed(piles, h) {
+  if (!piles.length || h < piles.length) throw new Error("Invalid input");
+  let lo = 1, hi = 0;
+  for (const p of piles) {
+    if (p <= 0) throw new Error("Positive piles required");
+    hi = Math.max(hi, p);
+  }
+  function feasible(speed) {
+    let hours = 0;
+    for (const p of piles) {
+      hours += 1 + Math.floor((p - 1) / speed);
+      if (hours > h) return false;
+    }
+    return true;
+  }
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (feasible(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+@@ 4.15 py
+def min_speed(piles, h):
+    if not piles or h < len(piles) or min(piles) <= 0:
+        raise ValueError("Invalid input")
+    lo, hi = 1, max(piles)
+    def feasible(speed):
+        hours = 0
+        for p in piles:
+            hours += 1 + (p - 1) // speed
+            if hours > h:
+                return False
+        return True
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if feasible(mid):
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo
+@@ 4.15 java
+static int minSpeed(int[] piles, long h) {
+    if (piles.length == 0 || h < piles.length) throw new IllegalArgumentException();
+    int lo = 1, hi = 0;
+    for (int p : piles) {
+        if (p <= 0) throw new IllegalArgumentException();
+        hi = Math.max(hi, p);
+    }
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        long hours = 0;
+        for (int p : piles) {
+            hours += 1L + (p - 1) / mid;
+            if (hours > h) break;
+        }
+        if (hours <= h) hi = mid;
+        else lo = mid + 1;
+    }
+    return lo;
+}
+@@ 5.1 js
+class ListNode {
+  constructor(val, next = null) {
+    this.val = val;
+    this.next = next;
+  }
+}
+
+function buildList(values) {
+  const dummy = new ListNode(0);
+  let tail = dummy;
+  for (const value of values) {
+    tail.next = new ListNode(value);
+    tail = tail.next;
+  }
+  return dummy.next;
+}
+
+function toValues(head) {
+  const result = [];
+  for (let cur = head; cur !== null; cur = cur.next) {
+    result.push(cur.val);
+  }
+  return result;
+}
+@@ 5.1 py
+class ListNode:
+    def __init__(self, val, next=None):
+        self.val = val
+        self.next = next
+
+def build_list(values):
+    dummy = tail = ListNode(0)
+    for value in values:
+        tail.next = ListNode(value)
+        tail = tail.next
+    return dummy.next
+
+def to_values(head):
+    result = []
+    cur = head
+    while cur is not None:
+        result.append(cur.val)
+        cur = cur.next
+    return result
+@@ 5.1 java
+// import java.util.*;
+static class ListNode {
+    int val;
+    ListNode next;
+    ListNode(int val) { this(val, null); }
+    ListNode(int val, ListNode next) {
+        this.val = val;
+        this.next = next;
+    }
+}
+
+static ListNode buildList(int[] values) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    for (int value : values) {
+        tail.next = new ListNode(value);
+        tail = tail.next;
+    }
+    return dummy.next;
+}
+
+static List<Integer> toValues(ListNode head) {
+    List<Integer> result = new ArrayList<>();
+    for (ListNode cur = head; cur != null; cur = cur.next) {
+        result.add(cur.val);
+    }
+    return result;
+}
+@@ 5.2 js
+function insertAfter(prev, value) {
+  const node = new ListNode(value, prev.next);
+  prev.next = node;
+  return node;
+}
+
+function removeValue(head, value) {
+  const dummy = new ListNode(0, head);
+  let prev = dummy;
+  while (prev.next !== null) {
+    const node = prev.next;
+    if (node.val === value) prev.next = node.next;
+    else prev = node;
+  }
+  return dummy.next;
+}
+@@ 5.2 py
+def insert_after(prev, value):
+    node = ListNode(value, prev.next)
+    prev.next = node
+    return node
+
+def remove_value(head, value):
+    dummy = ListNode(0, head)
+    prev = dummy
+    while prev.next is not None:
+        node = prev.next
+        if node.val == value:
+            prev.next = node.next
+        else:
+            prev = node
+    return dummy.next
+@@ 5.2 java
+static ListNode insertAfter(ListNode prev, int value) {
+    ListNode node = new ListNode(value, prev.next);
+    prev.next = node;
+    return node;
+}
+
+static ListNode removeValue(ListNode head, int value) {
+    ListNode dummy = new ListNode(0, head), prev = dummy;
+    while (prev.next != null) {
+        ListNode node = prev.next;
+        if (node.val == value) prev.next = node.next;
+        else prev = node;
+    }
+    return dummy.next;
+}
+@@ 5.3 js
+function middleNode(head) {
+  let slow = head, fast = head;
+  while (fast !== null && fast.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  return slow;
+}
+@@ 5.3 py
+def middle_node(head):
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    return slow
+@@ 5.3 java
+static ListNode middleNode(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    return slow;
+}
+@@ 5.4 js
+function detectCycle(head) {
+  let slow = head, fast = head;
+  while (fast !== null && fast.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+    if (slow === fast) {
+      let entry = head;
+      while (entry !== slow) {
+        entry = entry.next;
+        slow = slow.next;
+      }
+      return entry;
+    }
+  }
+  return null;
+}
+@@ 5.4 py
+def detect_cycle(head):
+    slow = fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            entry = head
+            while entry is not slow:
+                entry = entry.next
+                slow = slow.next
+            return entry
+    return None
+@@ 5.4 java
+static ListNode detectCycle(ListNode head) {
+    ListNode slow = head, fast = head;
+    while (fast != null && fast.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+        if (slow == fast) {
+            ListNode entry = head;
+            while (entry != slow) {
+                entry = entry.next;
+                slow = slow.next;
+            }
+            return entry;
+        }
+    }
+    return null;
+}
+@@ 5.5 js
+function removeNthFromEnd(head, n) {
+  if (!Number.isInteger(n) || n <= 0) throw new RangeError("Invalid n");
+  const dummy = new ListNode(0, head);
+  let fast = dummy, slow = dummy;
+  for (let i = 0; i < n; i++) {
+    if (fast.next === null) throw new RangeError("n exceeds length");
+    fast = fast.next;
+  }
+  while (fast.next !== null) {
+    fast = fast.next;
+    slow = slow.next;
+  }
+  slow.next = slow.next.next;
+  return dummy.next;
+}
+@@ 5.5 py
+def remove_nth_from_end(head, n):
+    if n <= 0:
+        raise ValueError("Positive n required")
+    dummy = ListNode(0, head)
+    fast = slow = dummy
+    for _ in range(n):
+        if fast.next is None:
+            raise ValueError("n exceeds length")
+        fast = fast.next
+    while fast.next is not None:
+        fast = fast.next
+        slow = slow.next
+    slow.next = slow.next.next
+    return dummy.next
+@@ 5.5 java
+static ListNode removeNthFromEnd(ListNode head, int n) {
+    if (n <= 0) throw new IllegalArgumentException();
+    ListNode dummy = new ListNode(0, head), fast = dummy, slow = dummy;
+    for (int i = 0; i < n; i++) {
+        if (fast.next == null) throw new IllegalArgumentException();
+        fast = fast.next;
+    }
+    while (fast.next != null) {
+        fast = fast.next;
+        slow = slow.next;
+    }
+    slow.next = slow.next.next;
+    return dummy.next;
+}
+@@ 5.6 js
+function mergeTwoLists(a, b) {
+  const dummy = new ListNode(0);
+  let tail = dummy;
+  while (a !== null && b !== null) {
+    if (a.val <= b.val) {
+      tail.next = a;
+      a = a.next;
+    } else {
+      tail.next = b;
+      b = b.next;
+    }
+    tail = tail.next;
+  }
+  tail.next = a ?? b;
+  return dummy.next;
+}
+@@ 5.6 py
+def merge_two_lists(a, b):
+    dummy = tail = ListNode(0)
+    while a is not None and b is not None:
+        if a.val <= b.val:
+            tail.next = a
+            a = a.next
+        else:
+            tail.next = b
+            b = b.next
+        tail = tail.next
+    tail.next = a if a is not None else b
+    return dummy.next
+@@ 5.6 java
+static ListNode mergeTwoLists(ListNode a, ListNode b) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    while (a != null && b != null) {
+        if (a.val <= b.val) {
+            tail.next = a;
+            a = a.next;
+        } else {
+            tail.next = b;
+            b = b.next;
+        }
+        tail = tail.next;
+    }
+    tail.next = a != null ? a : b;
+    return dummy.next;
+}
+@@ 5.7 js
+function getIntersectionNode(a, b) {
+  let p = a, q = b;
+  while (p !== q) {
+    p = p === null ? b : p.next;
+    q = q === null ? a : q.next;
+  }
+  return p;
+}
+@@ 5.7 py
+def get_intersection_node(a, b):
+    p, q = a, b
+    while p is not q:
+        p = b if p is None else p.next
+        q = a if q is None else q.next
+    return p
+@@ 5.7 java
+static ListNode getIntersectionNode(ListNode a, ListNode b) {
+    ListNode p = a, q = b;
+    while (p != q) {
+        p = p == null ? b : p.next;
+        q = q == null ? a : q.next;
+    }
+    return p;
+}
+@@ 5.8 js
+function addTwoNumbers(a, b) {
+  const dummy = new ListNode(0);
+  let tail = dummy, carry = 0;
+  while (a !== null || b !== null || carry !== 0) {
+    const sum = (a?.val ?? 0) + (b?.val ?? 0) + carry;
+    carry = Math.floor(sum / 10);
+    tail.next = new ListNode(sum % 10);
+    tail = tail.next;
+    a = a?.next ?? null;
+    b = b?.next ?? null;
+  }
+  return dummy.next ?? new ListNode(0);
+}
+@@ 5.8 py
+def add_two_numbers(a, b):
+    dummy = tail = ListNode(0)
+    carry = 0
+    while a is not None or b is not None or carry:
+        total = (a.val if a else 0) + (b.val if b else 0) + carry
+        carry, digit = divmod(total, 10)
+        tail.next = ListNode(digit)
+        tail = tail.next
+        a = a.next if a is not None else None
+        b = b.next if b is not None else None
+    return dummy.next if dummy.next is not None else ListNode(0)
+@@ 5.8 java
+static ListNode addTwoNumbers(ListNode a, ListNode b) {
+    ListNode dummy = new ListNode(0), tail = dummy;
+    int carry = 0;
+    while (a != null || b != null || carry != 0) {
+        int sum = (a == null ? 0 : a.val) + (b == null ? 0 : b.val) + carry;
+        carry = sum / 10;
+        tail.next = new ListNode(sum % 10);
+        tail = tail.next;
+        a = a == null ? null : a.next;
+        b = b == null ? null : b.next;
+    }
+    return dummy.next != null ? dummy.next : new ListNode(0);
+}
+@@ 5.9 js
+function reverseBetween(head, left, right) {
+  // Requires 1 <= left <= right <= length.
+  if (left === right) return head;
+  const dummy = new ListNode(0, head);
+  let before = dummy;
+  for (let i = 1; i < left; i++) before = before.next;
+  const cur = before.next;
+  for (let i = 0; i < right - left; i++) {
+    const moving = cur.next;
+    cur.next = moving.next;
+    moving.next = before.next;
+    before.next = moving;
+  }
+  return dummy.next;
+}
+@@ 5.9 py
+def reverse_between(head, left, right):
+    # Requires 1 <= left <= right <= length.
+    if left == right:
+        return head
+    dummy = ListNode(0, head)
+    before = dummy
+    for _ in range(left - 1):
+        before = before.next
+    cur = before.next
+    for _ in range(right - left):
+        moving = cur.next
+        cur.next = moving.next
+        moving.next = before.next
+        before.next = moving
+    return dummy.next
+@@ 5.9 java
+static ListNode reverseBetween(ListNode head, int left, int right) {
+    // Requires valid 1-indexed boundaries.
+    if (left == right) return head;
+    ListNode dummy = new ListNode(0, head), before = dummy;
+    for (int i = 1; i < left; i++) before = before.next;
+    ListNode cur = before.next;
+    for (int i = 0; i < right - left; i++) {
+        ListNode moving = cur.next;
+        cur.next = moving.next;
+        moving.next = before.next;
+        before.next = moving;
+    }
+    return dummy.next;
+}
+@@ 5.10 js
+// Uses reverseList from section 5.
+function reorderList(head) {
+  if (head === null || head.next === null) return;
+  let slow = head, fast = head;
+  while (fast.next !== null && fast.next.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  let b = reverseList(slow.next), a = head;
+  slow.next = null;
+  while (b !== null) {
+    const nextA = a.next, nextB = b.next;
+    a.next = b;
+    b.next = nextA;
+    a = nextA;
+    b = nextB;
+  }
+}
+
+function isPalindrome(head) {
+  if (head === null || head.next === null) return true;
+  let slow = head, fast = head;
+  while (fast.next !== null && fast.next.next !== null) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  const reversed = reverseList(slow.next);
+  let a = head, b = reversed, same = true;
+  while (b !== null) {
+    if (a.val !== b.val) same = false;
+    a = a.next;
+    b = b.next;
+  }
+  slow.next = reverseList(reversed);
+  return same;
+}
+@@ 5.10 py
+# Uses reverse_list from section 5.
+def reorder_list(head):
+    if head is None or head.next is None:
+        return
+    slow = fast = head
+    while fast.next is not None and fast.next.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    b = reverse_list(slow.next)
+    slow.next = None
+    a = head
+    while b is not None:
+        next_a, next_b = a.next, b.next
+        a.next = b
+        b.next = next_a
+        a, b = next_a, next_b
+
+def is_palindrome(head):
+    if head is None or head.next is None:
+        return True
+    slow = fast = head
+    while fast.next is not None and fast.next.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+    reversed_head = reverse_list(slow.next)
+    a, b, same = head, reversed_head, True
+    while b is not None:
+        if a.val != b.val:
+            same = False
+        a, b = a.next, b.next
+    slow.next = reverse_list(reversed_head)
+    return same
+@@ 5.10 java
+// Uses reverseList from section 5.
+static void reorderList(ListNode head) {
+    if (head == null || head.next == null) return;
+    ListNode slow = head, fast = head;
+    while (fast.next != null && fast.next.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    ListNode b = reverseList(slow.next), a = head;
+    slow.next = null;
+    while (b != null) {
+        ListNode nextA = a.next, nextB = b.next;
+        a.next = b;
+        b.next = nextA;
+        a = nextA;
+        b = nextB;
+    }
+}
+
+static boolean isPalindrome(ListNode head) {
+    if (head == null || head.next == null) return true;
+    ListNode slow = head, fast = head;
+    while (fast.next != null && fast.next.next != null) {
+        slow = slow.next;
+        fast = fast.next.next;
+    }
+    ListNode reversed = reverseList(slow.next);
+    ListNode a = head, b = reversed;
+    boolean same = true;
+    while (b != null) {
+        if (a.val != b.val) same = false;
+        a = a.next;
+        b = b.next;
+    }
+    slow.next = reverseList(reversed);
+    return same;
+}
+@@ 5.11 js
+function reverseKGroup(head, k) {
+  if (!Number.isInteger(k) || k <= 0) throw new RangeError("Invalid k");
+  const dummy = new ListNode(0, head);
+  let groupPrev = dummy;
+  while (true) {
+    let kth = groupPrev;
+    for (let i = 0; i < k && kth !== null; i++) kth = kth.next;
+    if (kth === null) break;
+    const groupNext = kth.next;
+    let prev = groupNext, cur = groupPrev.next;
+    while (cur !== groupNext) {
+      const next = cur.next;
+      cur.next = prev;
+      prev = cur;
+      cur = next;
+    }
+    const oldHead = groupPrev.next;
+    groupPrev.next = kth;
+    groupPrev = oldHead;
+  }
+  return dummy.next;
+}
+@@ 5.11 py
+def reverse_k_group(head, k):
+    if k <= 0:
+        raise ValueError("Positive k required")
+    dummy = ListNode(0, head)
+    group_prev = dummy
+    while True:
+        kth = group_prev
+        for _ in range(k):
+            kth = kth.next
+            if kth is None:
+                break
+        if kth is None:
+            break
+        group_next = kth.next
+        prev, cur = group_next, group_prev.next
+        while cur is not group_next:
+            next_node = cur.next
+            cur.next = prev
+            prev, cur = cur, next_node
+        old_head = group_prev.next
+        group_prev.next = kth
+        group_prev = old_head
+    return dummy.next
+@@ 5.11 java
+static ListNode reverseKGroup(ListNode head, int k) {
+    if (k <= 0) throw new IllegalArgumentException();
+    ListNode dummy = new ListNode(0, head), groupPrev = dummy;
+    while (true) {
+        ListNode kth = groupPrev;
+        for (int i = 0; i < k && kth != null; i++) kth = kth.next;
+        if (kth == null) break;
+        ListNode groupNext = kth.next, prev = groupNext, cur = groupPrev.next;
+        while (cur != groupNext) {
+            ListNode next = cur.next;
+            cur.next = prev;
+            prev = cur;
+            cur = next;
+        }
+        ListNode oldHead = groupPrev.next;
+        groupPrev.next = kth;
+        groupPrev = oldHead;
+    }
+    return dummy.next;
+}
+@@ 5.12 js
+class RandomNode {
+  constructor(val) {
+    this.val = val;
+    this.next = this.random = null;
+  }
+}
+function copyRandomList(head) {
+  const copies = new Map();
+  for (let cur = head; cur !== null; cur = cur.next) {
+    copies.set(cur, new RandomNode(cur.val));
+  }
+  for (let cur = head; cur !== null; cur = cur.next) {
+    const node = copies.get(cur);
+    node.next = copies.get(cur.next) ?? null;
+    node.random = copies.get(cur.random) ?? null;
+  }
+  return copies.get(head) ?? null;
+}
+@@ 5.12 py
+class RandomNode:
+    def __init__(self, val):
+        self.val = val
+        self.next = self.random = None
+
+def copy_random_list(head):
+    copies = {}
+    cur = head
+    while cur is not None:
+        copies[cur] = RandomNode(cur.val)
+        cur = cur.next
+    cur = head
+    while cur is not None:
+        node = copies[cur]
+        node.next = copies.get(cur.next)
+        node.random = copies.get(cur.random)
+        cur = cur.next
+    return copies.get(head)
+@@ 5.12 java
+// import java.util.*;
+static class RandomNode {
+    int val;
+    RandomNode next, random;
+    RandomNode(int val) { this.val = val; }
+}
+static RandomNode copyRandomList(RandomNode head) {
+    Map<RandomNode, RandomNode> copies = new IdentityHashMap<>();
+    for (RandomNode cur = head; cur != null; cur = cur.next) {
+        copies.put(cur, new RandomNode(cur.val));
+    }
+    for (RandomNode cur = head; cur != null; cur = cur.next) {
+        RandomNode node = copies.get(cur);
+        node.next = copies.get(cur.next);
+        node.random = copies.get(cur.random);
+    }
+    return copies.get(head);
+}
+@@ 5.13 js
+class DNode {
+  constructor(key, value) {
+    this.key = key;
+    this.value = value;
+    this.prev = this.next = null;
+  }
+}
+class LRUCache {
+  constructor(capacity) {
+    if (!Number.isInteger(capacity) || capacity < 0) throw new RangeError();
+    this.capacity = capacity;
+    this.map = new Map();
+    this.head = new DNode(0, 0);
+    this.tail = new DNode(0, 0);
+    this.head.next = this.tail;
+    this.tail.prev = this.head;
+  }
+  unlink(node) {
+    node.prev.next = node.next;
+    node.next.prev = node.prev;
+    node.prev = node.next = null;
+  }
+  addFront(node) {
+    node.prev = this.head;
+    node.next = this.head.next;
+    this.head.next.prev = node;
+    this.head.next = node;
+  }
+  get(key) {
+    if (!this.map.has(key)) return -1;
+    const node = this.map.get(key);
+    this.unlink(node);
+    this.addFront(node);
+    return node.value;
+  }
+  put(key, value) {
+    if (this.capacity === 0) return;
+    if (this.map.has(key)) {
+      const node = this.map.get(key);
+      node.value = value;
+      this.unlink(node);
+      this.addFront(node);
+      return;
+    }
+    const fresh = new DNode(key, value);
+    this.map.set(key, fresh);
+    this.addFront(fresh);
+    if (this.map.size > this.capacity) {
+      const victim = this.tail.prev;
+      this.unlink(victim);
+      this.map.delete(victim.key);
+    }
+  }
+}
+@@ 5.13 py
+class DNode:
+    def __init__(self, key, value):
+        self.key, self.value = key, value
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        if capacity < 0:
+            raise ValueError("Nonnegative capacity")
+        self.capacity = capacity
+        self.map = {}
+        self.head, self.tail = DNode(0, 0), DNode(0, 0)
+        self.head.next = self.tail
+        self.tail.prev = self.head
+
+    def unlink(self, node):
+        node.prev.next = node.next
+        node.next.prev = node.prev
+        node.prev = node.next = None
+
+    def add_front(self, node):
+        node.prev = self.head
+        node.next = self.head.next
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        node = self.map.get(key)
+        if node is None:
+            return -1
+        self.unlink(node)
+        self.add_front(node)
+        return node.value
+
+    def put(self, key, value):
+        if self.capacity == 0:
+            return
+        node = self.map.get(key)
+        if node is not None:
+            node.value = value
+            self.unlink(node)
+            self.add_front(node)
+            return
+        fresh = DNode(key, value)
+        self.map[key] = fresh
+        self.add_front(fresh)
+        if len(self.map) > self.capacity:
+            victim = self.tail.prev
+            self.unlink(victim)
+            del self.map[victim.key]
+@@ 5.13 java
+// import java.util.*;
+static class DNode {
+    int key, value;
+    DNode prev, next;
+    DNode(int key, int value) { this.key = key; this.value = value; }
+}
+static class LRUCache {
+    final int capacity;
+    final Map<Integer,DNode> map = new HashMap<>();
+    final DNode head = new DNode(0,0), tail = new DNode(0,0);
+
+    LRUCache(int capacity) {
+        if (capacity < 0) throw new IllegalArgumentException();
+        this.capacity = capacity;
+        head.next = tail;
+        tail.prev = head;
+    }
+    void unlink(DNode node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+        node.prev = node.next = null;
+    }
+    void addFront(DNode node) {
+        node.prev = head;
+        node.next = head.next;
+        head.next.prev = node;
+        head.next = node;
+    }
+    int get(int key) {
+        DNode node = map.get(key);
+        if (node == null) return -1;
+        unlink(node);
+        addFront(node);
+        return node.value;
+    }
+    void put(int key, int value) {
+        if (capacity == 0) return;
+        DNode node = map.get(key);
+        if (node != null) {
+            node.value = value;
+            unlink(node);
+            addFront(node);
+            return;
+        }
+        DNode fresh = new DNode(key, value);
+        map.put(key, fresh);
+        addFront(fresh);
+        if (map.size() > capacity) {
+            DNode victim = tail.prev;
+            unlink(victim);
+            map.remove(victim.key);
+        }
+    }
+}
+@@ 5.14 js
+function reverseWithArray(head) {
+  const nodes = [];
+  for (let cur = head; cur !== null; cur = cur.next) nodes.push(cur);
+  if (!nodes.length) return null;
+  for (let i = nodes.length - 1; i > 0; i--) {
+    nodes[i].next = nodes[i - 1];
+  }
+  nodes[0].next = null;
+  return nodes[nodes.length - 1];
+}
+@@ 5.14 py
+def reverse_with_array(head):
+    nodes = []
+    cur = head
+    while cur is not None:
+        nodes.append(cur)
+        cur = cur.next
+    if not nodes:
+        return None
+    for i in range(len(nodes) - 1, 0, -1):
+        nodes[i].next = nodes[i - 1]
+    nodes[0].next = None
+    return nodes[-1]
+@@ 5.14 java
+// import java.util.*;
+static ListNode reverseWithArray(ListNode head) {
+    List<ListNode> nodes = new ArrayList<>();
+    for (ListNode cur = head; cur != null; cur = cur.next) nodes.add(cur);
+    if (nodes.isEmpty()) return null;
+    for (int i = nodes.size() - 1; i > 0; i--) {
+        nodes.get(i).next = nodes.get(i - 1);
+    }
+    nodes.get(0).next = null;
+    return nodes.get(nodes.size() - 1);
+}
+@@ 5.15 js
+function reverseRecursive(head) {
+  if (head === null || head.next === null) return head;
+  const next = head.next;
+  const newHead = reverseRecursive(next);
+  next.next = head;
+  head.next = null;
+  return newHead;
+}
+@@ 5.15 py
+def reverse_recursive(head):
+    if head is None or head.next is None:
+        return head
+    next_node = head.next
+    new_head = reverse_recursive(next_node)
+    next_node.next = head
+    head.next = None
+    return new_head
+@@ 5.15 java
+static ListNode reverseRecursive(ListNode head) {
+    if (head == null || head.next == null) return head;
+    ListNode next = head.next;
+    ListNode newHead = reverseRecursive(next);
+    next.next = head;
+    head.next = null;
+    return newHead;
+}
+@@ 5.16 js
+function reverseList(head) {
+  let prev = null, cur = head;
+  while (cur !== null) {
+    const next = cur.next; // Preserve the remaining chain.
+    cur.next = prev;       // Reverse one edge.
+    prev = cur;
+    cur = next;
+  }
+  return prev;
+}
+@@ 5.16 py
+def reverse_list(head):
+    prev, cur = None, head
+    while cur is not None:
+        next_node = cur.next  # Preserve remaining chain.
+        cur.next = prev
+        prev, cur = cur, next_node
+    return prev
+@@ 5.16 java
+static ListNode reverseList(ListNode head) {
+    ListNode prev = null, cur = head;
+    while (cur != null) {
+        ListNode next = cur.next; // Preserve remaining chain.
+        cur.next = prev;
+        prev = cur;
+        cur = next;
+    }
+    return prev;
+}

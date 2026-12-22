@@ -1,0 +1,477 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Binary search is a decision procedure, not just a sorted-array trick
+Imagine a dictionary with a million alphabetically ordered entries. If you open it at the middle and the word there comes after your desired word, you can eliminate the entire second half without looking at every word. Repeating the decision leaves at most one candidate after roughly 20 halving steps.
+The fundamental principle is safe elimination. Binary search maintains a candidate interval and uses a comparison or a monotone predicate to prove that one part cannot contain the required result. A sorted array is one way to guarantee that property, but a numeric answer space can have exactly the same structure even when the original array is unsorted.
+For exact search, the invariant is that if the target exists, at least one occurrence remains inside the candidate interval. For boundary search, the invariant instead describes which region is known to be false and which region is known to be true. These are different contracts, even though the loops look similar.
+Some problems have no monotone ordering. If a predicate oscillates between true and false, finding its first true value generally cannot be done with binary search using that predicate alone. Always prove the structure before coding.
+## 1.2 Real engineering: timestamp lookup and pagination
+Imagine a Flutter application retaining a sorted timeline of transaction timestamps. To display everything on or after a selected date, find the first timestamp greater than or equal to that date with a lower-bound search. The result is an insertion index, not necessarily an exact match. If the date falls after the latest cached record, the index is the list length; no records match.
+With a static sorted random-access array, this lookup takes O(log n) comparisons and O(1) search overhead, whereas a sequential scan is O(n). Maintaining an array sorted during frequent middle insertions still costs O(n) per insertion. For large dynamic persistent datasets, ordered indexes such as B-trees are usually more suitable; their page-based multiway traversal is not literally a binary search over the whole database.
+## 1.3 Real engineering: capacity planning and configurable limits
+Suppose a backend must process an ordered sequence of work units in at most D batches, preserving order. Given a proposed batch capacity C, greedily pack units until the next unit would exceed C. If a capacity is feasible, increasing it cannot make the minimum required number of batches increase. This creates a false-to-true feasibility boundary.
+A linear scan checks each capacity; binary search finds the minimum feasible capacity without trying every integer. This abstraction is useful when seeking the smallest limit satisfying a deterministic model. Actual production throughput can be nonmonotone due to contention, throttling or caching, so do not apply binary search to noisy production measurements without validating the model.
+## 1.4 Complexity and the search domain
+Each iteration reduces the number of candidates approximately by half. If the initial domain contains M integers, after k halvings at most ceil(M/2^k) remain. Thus exact search has O(log n) comparisons, and answer search has O(log M) predicate calls. When a predicate scans n items, the total cost is O(n log M), not O(log n).
+Random-access arrays are ideal. Repeatedly finding the middle of a singly linked list costs traversal time; having an ordered linked list does not magically provide logarithmic elapsed time. Sorting an unsorted array for one query costs O(n log n), so compare against a single O(n) scan or a hash map for repeated exact membership queries.
+# 2. Visual Mental Model
+## 2.1 Random-access array: exact match
+@exact4
+Use a closed interval [lo, hi] including both endpoints. Search for 23 in [2,5,8,12,16,23,38,56,72].
+| Iteration | lo | hi | mid | a[mid] | Justification |
+|---|---:|---:|---:|---:|---|
+| 1 | 0 | 8 | 4 | 16 | Values at indices 0..4 are too small |
+| 2 | 5 | 8 | 6 | 38 | Values at indices 6..8 are too large |
+| 3 | 5 | 5 | 5 | 23 | Return index 5 |
+When lo > hi, the interval is empty. The target cannot exist. In each unsuccessful iteration the tested middle index is eliminated, so use mid+1 or mid-1, not mid itself.
+```text
+Index:  0  1  2   3   4   5   6   7   8
+Value:  2  5  8  12  16  23  38  56  72
+Step 1: lo=0, mid=4, hi=8
+Step 2: lo=5, mid=6, hi=8
+Step 3: lo=5, mid=5, hi=5
+```
+## 2.2 Lower bound and upper bound: duplicate runs
+@lower4
+Array [1,2,2,2,4,6], target 2:
+```text
+a[i] >= 2:   F T T T T T
+index:       0 1 2 3 4 5
+lower bound:   ^ index 1
+
+a[i] > 2:    F F F F T T
+index:       0 1 2 3 4 5
+upper bound:         ^ index 4
+
+all occurrences occupy [1,4) = indices 1,2,3.
+```
+A boundary-search interval [lo, hi) treats hi as an exclusive endpoint. Start hi = n, because n is a valid insertion position. The interval of unclassified indices shrinks without accessing a[n]. The return value is lo when lo == hi.
+| Step | lo | hi (exclusive) | mid | a[mid] >= 2? | New boundary |
+|---|---:|---:|---:|---|---|
+| 1 | 0 | 6 | 3 | true | hi=3 |
+| 2 | 0 | 3 | 1 | true | hi=1 |
+| 3 | 0 | 1 | 0 | false | lo=1 |
+| stop | 1 | 1 | — | — | return 1 |
+## 2.3 Rotated sorted array: detect the ordered half
+@rotated4
+[4,5,6,7,0,1,2] is a rotation of sorted distinct elements. For target 0, midpoint 7 identifies the left ordered half [4,5,6,7]. Target 0 is not within that half, so discard it. Repeat on [0,1,2]. At least one side is ordered when values are distinct. When duplicate endpoints hide that distinction, a separate ambiguity case may require trimming a boundary, producing an O(n) worst case.
+## 2.4 Binary search on answer: monotone feasibility
+@answer4
+Koko-style processing: piles [3,6,7,11], deadline H=8. At speed k, each pile needs ceil(pile/k) hours. The predicate feasible(k) is true if the total is at most 8.
+| Speed k | Hours | Feasible? |
+|---:|---:|---|
+| 1 | 27 | no |
+| 2 | 15 | no |
+| 3 | 10 | no |
+| 4 | 8 | yes |
+| 5 | 8 | yes |
+| 6 | 6 | yes |
+```text
+Speed:    1 2 3 4 5 6 7 8 9 10 11
+Feasible: F F F T T T T T T T  T
+                ^
+             first true
+```
+The piles themselves need not be sorted. The sorted object is the truth value over possible speeds. The answer is 4, not simply the first feasible midpoint encountered.
+## 2.5 Maximum feasible value: the mirrored boundary
+@last4
+Suppose placing three routers in sorted positions [1,2,4,8,9] requires a separation of at least d. Distances 0,1,2,3 are feasible; 4 and above are not. We seek the last true value. When computing mid in a closed interval that updates lo=mid on success, round upward: lo + (hi-lo+1)//2. This prevents lo=mid from stagnating when only two candidates remain.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Exact language clues
+Look for sorted ascending or descending arrays; first, last, earliest, latest, lower bound, upper bound, insertion position; rotated sorted array; peak; minimum possible maximum; maximum possible minimum; smallest rate meeting a deadline; minimum capacity; can we do X within K operations; find the kth smallest using a count predicate.
+Sorted is sufficient but not necessary. A monotone true/false predicate is the central generalization. For example, count how many matrix entries are <= candidate x: if x increases, the count cannot decrease. This permits binary searching a value rather than a physical index when the desired rank is known.
+## 3.2 Constraint-to-complexity rules
+| Input/domain | Candidate approach | Approximate comparison count |
+|---|---|---|
+| n up to 20 | Almost any simple scan | 20 |
+| n=10^5 sorted; single search | O(log n) | 17 |
+| n=10^6; 10^5 queries | O(q log n) after preparation | about 2 million |
+| integer answer range 1..10^9 | O(log M) checks | about 30 |
+| n=10^5, M=10^9, O(n) check | O(n log M) | about 3 million item checks |
+| huge domain, expensive check | Improve or bound check cost | depends on predicate |
+Runtime estimates are rough operation counts, not wall-clock promises. Judge time limits, allocation, data type, expensive APIs and language overhead matter. A binary search requiring 30 remote requests could still be slow; batching or caching may be better.
+## 3.3 The pre-coding interview checklist
+1. What is the domain: array indices, integer values, or continuous values?
+2. What is the contract: any match, first matching index, lower bound, first feasible, last feasible?
+3. Which direction does the predicate change? Prove false-to-true or true-to-false.
+4. What lower and upper bounds provably contain the solution? Is no solution possible, and how is it represented?
+5. What is the interval convention, loop condition, update, and return value? Does each iteration strictly shrink the unresolved region?
+6. How much does one check cost? Include preprocessing, sorting, and any auxiliary memory.
+# 4. The Complete Concept Map: Basic to Advanced
+## 4.1 Exact match in a sorted array
+Invariant: when the target exists, an occurrence remains in closed [lo,hi]. On equality return immediately. Otherwise eliminate mid and the impossible half. For descending order reverse the comparison. On duplicates this returns any matching index, not necessarily the first.
+```dart
+int binarySearch(List<int> a, int target) {
+  int lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    final mid = lo + (hi - lo) ~/ 2;
+    if (a[mid] == target) return mid;
+    if (a[mid] < target) {
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return -1;
+}
+```
+Time O(log n), auxiliary space O(1). A recursive version uses the same invariant and base case lo>hi, but consumes O(log n) stack frames, so iterative is preferred for interviews.
+## 4.2 Lower bound, upper bound, insertion index
+Invariant: indices strictly below lo do not satisfy the chosen predicate; indices at or beyond hi do satisfy it (except the sentinel n, which represents no such element). Unresolved indices lie in [lo,hi). Set hi=mid if the predicate is true, because mid might be the first true. If false, set lo=mid+1.
+```dart
+int lowerBound(List<int> a, int target) {
+  int lo = 0, hi = a.length;
+  while (lo < hi) {
+    final mid = lo + (hi - lo) ~/ 2;
+    if (a[mid] >= target) {
+      hi = mid;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return lo;
+}
+
+int upperBound(List<int> a, int target) {
+  int lo = 0, hi = a.length;
+  while (lo < hi) {
+    final mid = lo + (hi - lo) ~/ 2;
+    if (a[mid] > target) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+```
+Both O(log n) time, O(1) space. Python's bisect_left and bisect_right implement these semantics. Dart and JavaScript can use the template; Java Arrays.binarySearch may return an arbitrary equal index and otherwise encodes insertion point, so implement explicit bounds for duplicates.
+## 4.3 First/last occurrence, count and nearest elements
+Invariant: all copies of target occupy the half-open interval [lowerBound,upperBound). If no copy exists, bounds are equal. Check whether the first index is n or mismatches before indexing.
+```dart
+List<int> equalRange(List<int> a, int target) {
+  final first = lowerBound(a, target);
+  if (first == a.length || a[first] != target) return [-1, -1];
+  return [first, upperBound(a, target) - 1];
+}
+
+int frequency(List<int> a, int target) {
+  return upperBound(a, target) - lowerBound(a, target);
+}
+```
+Use the preceding helpers. The predecessor strict less than target is lowerBound-1; the floor less than or equal is upperBound-1; the ceiling greater than or equal is lowerBound; strict successor is upperBound. Check every index for bounds. For nearest value, consider both neighboring candidates and define tie policy. Complexity O(log n).
+## 4.4 First true / last true over integer answers
+Construct a pure predicate feasible(x) whose truth values transition at most once. With a guaranteed feasible upper bound, find first true in a closed interval; with a guaranteed feasible lower bound, find last true. If no feasible answer is guaranteed, test the relevant endpoint before searching. Predicates must avoid side effects across calls.
+```dart
+int firstTrue(int lo, int hi, bool Function(int) ok) {
+  // lo <= hi and ok(hi) must be true.
+  while (lo < hi) {
+    final mid = lo + (hi - lo) ~/ 2;
+    if (ok(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+int lastTrue(int lo, int hi, bool Function(int) ok) {
+  // lo <= hi and ok(lo) must be true.
+  while (lo < hi) {
+    final mid = lo + (hi - lo + 1) ~/ 2;
+    if (ok(mid)) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+```
+Invariant for firstTrue: the smallest true value remains in [lo,hi]; feasible(mid) allows the right side to be discarded but mid retained. For lastTrue the greatest true value remains inside. Complexity O(C log M) time if one predicate costs C; O(1) search overhead apart from the predicate.
+## 4.5 Rotated sorted arrays with distinct values
+Invariant: if target appears, it remains in [lo,hi]. At least one half is sorted. Compare target with the ordered half's endpoints to choose whether to stay there or discard it. Test mid for equality first.
+```dart
+int searchRotated(List<int> a, int target) {
+  int lo = 0, hi = a.length - 1;
+  while (lo <= hi) {
+    final m = lo + (hi - lo) ~/ 2;
+    if (a[m] == target) return m;
+    if (a[lo] <= a[m]) {
+      if (a[lo] <= target && target < a[m]) hi = m - 1;
+      else lo = m + 1;
+    } else {
+      if (a[m] < target && target <= a[hi]) lo = m + 1;
+      else hi = m - 1;
+    }
+  }
+  return -1;
+}
+```
+Time O(log n), space O(1), assuming no duplicates. With duplicates, if a[lo]==a[mid]==a[hi] and mid is not target, safely discard lo and hi, then continue. This can degrade to O(n), e.g. all equal except one hidden target. Be honest about worst case.
+## 4.6 Minimum in a rotated sorted array
+Invariant: at least one minimum remains in [lo,hi]. Compare middle with right endpoint. If middle > right, the minimum lies strictly right of middle. If middle < right, the minimum could be middle or earlier. If equal, drop right: a matching value remains at middle, so a minimum is not uniquely lost.
+```dart
+int findRotatedMin(List<int> a) {
+  if (a.isEmpty) throw ArgumentError('Nonempty input required');
+  int lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    final m = lo + (hi - lo) ~/ 2;
+    if (a[m] > a[hi]) lo = m + 1;
+    else if (a[m] < a[hi]) hi = m;
+    else hi--;
+  }
+  return a[lo];
+}
+```
+O(log n) for distinct values, O(n) worst-case with duplicates. O(1) space.
+## 4.7 Peak search: exploit a local slope, not a globally monotone predicate
+For nonempty array with unequal adjacent values and imaginary negative-infinity neighbors beyond the edges, a strict peak exists. If a[mid]<a[mid+1], follow the uphill direction: a peak must exist to the right. Otherwise one exists in the left part (including mid). An array may have many peaks, so this is not a generic first-true search.
+```dart
+int findPeak(List<int> a) {
+  if (a.isEmpty) return -1;
+  int lo = 0, hi = a.length - 1;
+  while (lo < hi) {
+    final m = lo + (hi - lo) ~/ 2;
+    if (a[m] < a[m + 1]) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+```
+Invariant: there is a peak in the current interval, with the outside slopes pointing inward as needed. Because m<hi when lo<hi, m+1 is safe. O(log n), O(1). For arbitrary equal values a strict peak may not exist; clarify the problem definition. In a strict mountain array this also finds the maximum, and you can binary search the two sorted sides for a target.
+## 4.8 Integer square root and overflow-safe predicates
+Find greatest x such that x*x <= n, n >= 0. The feasible domain is a true prefix. Avoid overflow in fixed-width integer multiplication by using x <= n/x when x>0. Use positive lower bound and handle 0 separately.
+```dart
+int integerSqrt(int n) {
+  if (n < 0) throw ArgumentError('Nonnegative n required');
+  if (n < 2) return n;
+  int lo = 1, hi = n ~/ 2 + 1;
+  while (lo < hi) {
+    final m = lo + (hi - lo + 1) ~/ 2;
+    if (m <= n ~/ m) lo = m;
+    else hi = m - 1;
+  }
+  return lo;
+}
+```
+O(log n) time and O(1) space. For real-valued approximation, use a bracket [lo,hi] and fixed iteration count or tolerance, guarding floating-point stagnation. After k ideal halvings, width is initialWidth/2^k. Floating-point arithmetic has finite precision; do not promise arbitrary accuracy.
+## 4.9 Search in a globally row-major sorted matrix
+If each row is sorted and the first element of each row is greater than the last element of the prior row, treat the matrix as a virtual sorted array. Convert virtual index m into row=m~/cols, col=m%cols. No physical flattening is required.
+```dart
+bool searchMatrix(List<List<int>> a, int target) {
+  if (a.isEmpty || a[0].isEmpty) return false;
+  final rows = a.length, cols = a[0].length;
+  int lo = 0, hi = rows * cols - 1;
+  while (lo <= hi) {
+    final m = lo + (hi - lo) ~/ 2;
+    final value = a[m ~/ cols][m % cols];
+    if (value == target) return true;
+    if (value < target) lo = m + 1;
+    else hi = m - 1;
+  }
+  return false;
+}
+```
+Assumes rectangular matrix and global ordering. O(log(rows*cols)) time, O(1) extra space. If only rows and columns are individually sorted, row-major ordering may fail; use staircase search O(rows+cols), or binary search individual rows. The kth-smallest value in a row/column sorted matrix can use value-space firstTrue with a staircase count of entries <= x.
+## 4.10 Minimum feasible capacity (split array, shipping)
+Given nonnegative work units and at most k nonempty contiguous groups, minimize the maximum group sum. A candidate capacity C is feasible if greedy packing into the fewest groups needs at most k groups. Greedy is safe because each group is extended as far as allowed, delaying the next group as far as possible. As C increases, required group count cannot grow. Bound capacity between max(a) and sum(a). For an exactly-k split with 1<=k<=n, feasible at most k implies feasible exactly k, because splitting nonnegative groups cannot increase the maximum.
+```dart
+int splitArray(List<int> a, int k) {
+  if (a.isEmpty || k < 1 || k > a.length) {
+    throw ArgumentError('Require 1 <= k <= n');
+  }
+  int lo = 0, hi = 0;
+  for (final x in a) {
+    if (x > lo) lo = x;
+    hi += x;
+  }
+  bool feasible(int cap) {
+    int groups = 1, sum = 0;
+    for (final x in a) {
+      if (sum + x > cap) {
+        groups++;
+        sum = 0;
+      }
+      sum += x;
+      if (groups > k) return false;
+    }
+    return true;
+  }
+  while (lo < hi) {
+    final m = lo + (hi - lo) ~/ 2;
+    if (feasible(m)) hi = m;
+    else lo = m + 1;
+  }
+  return lo;
+}
+```
+Invariant: smallest feasible capacity lies in [lo,hi]. O(n log(sum-max+1)) search time (plus O(n) bounds), O(1) auxiliary space. Negative inputs break the greedy proof. Use a wider numeric type for sum in Java and ensure JavaScript values stay within safe-integer arithmetic.
+## 4.11 Maximum feasible minimum distance
+Given positions and count c >= 2, place c devices to maximize the minimum gap. Sort positions. For distance d, greedily place the first device at the first position, and each subsequent one at the earliest position at least d away. Earlier placements leave at least as much room for succeeding devices as later ones. If d is feasible, every smaller gap is feasible. Search last true.
+```dart
+int maxMinDistance(List<int> positions, int c) {
+  if (c < 2 || c > positions.length) throw ArgumentError('Invalid c');
+  final a = [...positions]..sort();
+  int lo = 0, hi = a.last - a.first;
+  bool feasible(int gap) {
+    int count = 1, last = a.first;
+    for (int i = 1; i < a.length; i++) {
+      if (a[i] - last >= gap) {
+        count++;
+        last = a[i];
+        if (count >= c) return true;
+      }
+    }
+    return false;
+  }
+  while (lo < hi) {
+    final m = lo + (hi - lo + 1) ~/ 2;
+    if (feasible(m)) lo = m;
+    else hi = m - 1;
+  }
+  return lo;
+}
+```
+O(n log n + n log(range+1)) time, O(n) copy plus sorting workspace. Gap zero is feasible under the model if each input position is a separate allowed placement, even if positions duplicate.
+## 4.12 Median of two sorted arrays: binary search a partition
+This is a senior-level boundary problem. Put i items of shorter array A and j=(m+n+1)//2-i items of B on the left. Feasible cuts satisfy Aleft<=Bright and Bleft<=Aright. Missing endpoints act like negative or positive infinity. If Aleft>Bright, decrease i; if Bleft>Aright, increase i. The other cut follows automatically, so left size never changes.
+Invariant: a valid partition remains within the candidate cuts of the shorter array. On valid partition, odd total returns max(lefts), even total returns average of max(lefts) and min(rights).
+```dart
+double medianTwoSorted(List<int> a, List<int> b) {
+  if (a.length > b.length) return medianTwoSorted(b, a);
+  final m = a.length, n = b.length;
+  if (m + n == 0) throw ArgumentError('Empty inputs');
+  int lo = 0, hi = m;
+  final half = (m + n + 1) ~/ 2;
+  while (lo <= hi) {
+    final i = lo + (hi - lo) ~/ 2;
+    final j = half - i;
+    final num al = i == 0 ? double.negativeInfinity : a[i-1];
+    final num ar = i == m ? double.infinity : a[i];
+    final num bl = j == 0 ? double.negativeInfinity : b[j-1];
+    final num br = j == n ? double.infinity : b[j];
+    if (al > br) {
+      hi = i - 1;
+    } else if (bl > ar) {
+      lo = i + 1;
+    } else {
+      final left = al > bl ? al : bl;
+      if ((m+n).isOdd) return left.toDouble();
+      final right = ar < br ? ar : br;
+      return left / 2 + right / 2;
+    }
+  }
+  throw ArgumentError('Arrays must be sorted');
+}
+```
+Time O(log(min(m,n)+1)) and O(1) auxiliary space, assuming sorted arrays and typical representable median values. This is not a full sortedness validator. The initial swap happens at most once.
+## 4.13 Unbounded and exponential search
+If the answer is known to exist but no upper bound is available, probe 1,2,4,8,... until feasible, then search between the last failed and first successful probe. In a conceptual sorted unbounded sequence, this similarly brackets the target. O(log(answer+1)) probes plus binary search; check overflow, external API bounds, and whether the answer truly exists. This idea also informs galloping search in ordered lists.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: minimum eating/processing speed
+There are positive piles of work. Each hour, choose one pile and process at most k units from that pile. Any unused capacity in that hour cannot be transferred to another pile. Find minimum integer k such that all piles finish in at most H hours.
+Example piles [3,6,7,11], H=8, answer 4. At k=4, times are 1,2,2,3, total 8. At k=3 they are 1,2,3,4, total 10. Edge cases: one pile; H exactly number of piles implies answer max(pile); H sufficiently large implies speed 1; H less than pile count is impossible. In these templates require nonempty positive piles and H>=n (throw otherwise).
+## 5.2 Brute force: enumerate every speed and simulate each hour
+If M=max(piles), speed M finishes every pile in one hour, so answer lies in [1,M]. For each candidate speed, literally count the hours by removing at most k units repeatedly. This approach is correct but unnecessary work. The simulation at k=1 can take sum(piles) iterations, far too many.
+```dart
+int minSpeedBrute(List<int> piles, int h) {
+  if (piles.isEmpty || h < piles.length) throw ArgumentError('Invalid input');
+  int maxPile = 0;
+  for (final p in piles) {
+    if (p <= 0) throw ArgumentError('Positive piles required');
+    if (p > maxPile) maxPile = p;
+  }
+  for (int k = 1; k <= maxPile; k++) {
+    int hours = 0;
+    for (final p in piles) {
+      int remaining = p;
+      while (remaining > 0) {
+        remaining -= k;
+        hours++;
+      }
+    }
+    if (hours <= h) return k;
+  }
+  return maxPile;
+}
+```
+Worst-case time upper bound O(M * sum(piles)); this loose bound is sufficient to rule it out (the per-speed cost declines as k grows). O(1) auxiliary space.
+## 5.3 Better: arithmetic ceiling instead of hour-by-hour simulation
+A pile p takes ceil(p/k), calculated as 1 + (p-1)//k for positive integers. This avoids risky p+k-1 addition in fixed-width languages. Count hours for each candidate in O(n), but we still enumerate up to M speeds.
+```dart
+int minSpeedLinear(List<int> piles, int h) {
+  if (piles.isEmpty || h < piles.length) throw ArgumentError('Invalid input');
+  int maxPile = 0;
+  for (final p in piles) {
+    if (p <= 0) throw ArgumentError('Positive piles required');
+    if (p > maxPile) maxPile = p;
+  }
+  for (int k = 1; k <= maxPile; k++) {
+    int hours = 0;
+    for (final p in piles) {
+      hours += 1 + (p - 1) ~/ k;
+      if (hours > h) break;
+    }
+    if (hours <= h) return k;
+  }
+  return maxPile;
+}
+```
+O(nM) worst-case time, O(1) space. For n=10^4 and M=10^9 this is not viable. The key observation: increasing speed never increases hours, so feasibility is monotone. We do not need to enumerate every speed.
+## 5.4 Optimal: binary search first feasible speed
+@speed4
+| lo | hi | mid | Hours | Decision |
+|---:|---:|---:|---:|---|
+| 1 | 11 | 6 | 6 | feasible; hi=6 |
+| 1 | 6 | 3 | 10 | impossible; lo=4 |
+| 4 | 6 | 5 | 8 | feasible; hi=5 |
+| 4 | 5 | 4 | 8 | feasible; hi=4 |
+| 4 | 4 | — | — | return 4 |
+Justification: hours(k) is nonincreasing because each ceil(p/k) is nonincreasing. At speed maxPile all piles complete in n hours, so upper bound is feasible. Keep the first feasible speed in the candidate interval. At mid feasible, mid may be the smallest, retain it. If infeasible, all smaller speeds are infeasible, discard them.
+```dart
+int minSpeed(List<int> piles, int h) {
+  if (piles.isEmpty || h < piles.length) throw ArgumentError('Invalid input');
+  int hi = 0;
+  for (final p in piles) {
+    if (p <= 0) throw ArgumentError('Positive piles required');
+    if (p > hi) hi = p;
+  }
+  bool feasible(int speed) {
+    int hours = 0;
+    for (final p in piles) {
+      hours += 1 + (p - 1) ~/ speed;
+      if (hours > h) return false;
+    }
+    return true;
+  }
+  int lo = 1;
+  while (lo < hi) {
+    final mid = lo + (hi - lo) ~/ 2;
+    if (feasible(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+```
+Time O(n log(M+1)), including finding M. Auxiliary space O(1). Use a sufficiently wide accumulator and early exit in fixed-width languages. For JavaScript assume input and intermediate numbers are safe integers. In an interview, state the monotone proof before implementing the loop; that distinguishes a robust solution from template memorization.
+## 5.5 Test matrix
+| Piles | H | Expected |
+|---|---:|---:|
+| [3,6,7,11] | 8 | 4 |
+| [30,11,23,4,20] | 5 | 30 |
+| [30,11,23,4,20] | 6 | 23 |
+| [1] | 1 | 1 |
+| [9] | 3 | 3 |
+| [1,1,1] | 9 | 1 |
+| [1000000000,1000000000] | 2 | 1000000000 |
+# 6. Common Traps & Edge Cases
+## 6.1 Mixing interval conventions
+Using hi=n with lo<=hi can access a[n]; using hi=n-1 with lower bound excludes insertion index n. Write the invariant and interval on the whiteboard. Closed exact match uses [0,n-1] and lo<=hi; lower bound uses [0,n) and lo<hi but returns the sentinel n when appropriate.
+## 6.2 Non-shrinking updates and off-by-one errors
+When lo+1==hi and mid rounds down, setting lo=mid loops forever. Last-true searches retaining mid use an upper midpoint; first-true searches use lower midpoint. Test a two-element range, empty arrays, one-element arrays, and targets before/after all elements.
+## 6.3 Overflow, precision and invalid bounds
+Avoid (lo+hi)/2 in fixed-width arithmetic where addition can overflow; use lo+(hi-lo)/2 for nonnegative bounded indices. If hi-lo can itself overflow, widen arithmetic or constrain the domain. Java long is useful for sums/products; JavaScript Number is exact for integers only within safe range (avoid bitwise midpoint tricks, which coerce to signed 32-bit). Python has arbitrary-precision integers but large-number arithmetic is not constant cost. Dart integer semantics depend on target platform. Floating-point search requires precision-specific termination.
+## 6.4 Assuming monotonicity without proof
+Sorted arrays permit comparison-based elimination. Negative workloads can break greedy capacity checks; noisy benchmark outcomes can oscillate. SearchRotated requires rotated sorted structure, not arbitrary unsorted arrays. Prove what a failed candidate implies about all smaller or larger candidates.
+## 6.5 Returning a feasible midpoint rather than the boundary
+For optimization, finding any feasible candidate does not establish optimality. Continue until the candidate interval converges. Confirm that endpoints bracket the answer, handle impossibility before searching, and independently check that answer is feasible and its immediate better neighbor is not (when within domain).
+# 7. Active Practice Ladder
+Work through these five problems in order. For each, write the invariant, bounds, progression, complexity, and at least four boundary test cases before writing code. Try Dart and JavaScript first, then rewrite using Python and Java without copying syntax.
+@practice
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 5.

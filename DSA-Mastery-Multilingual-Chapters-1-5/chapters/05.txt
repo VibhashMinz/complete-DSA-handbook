@@ -1,0 +1,521 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 What a linked list really is
+In an array, a position is represented by an integer index. In a linked list, a position is represented by a reference to a node. Each node stores its payload and a link to the next node, and the head reference identifies the beginning of the chain.
+A singly linked node can hold any payload, but our interview templates use integers. The integer is not the node's identity. Two separate nodes with the same value are still distinct nodes. This distinction matters for cycle detection, intersection, random pointers and preserving the original nodes during reversal.
+The default interview representation is a finite acyclic singly linked list ending in null. Unless explicitly told otherwise, do not run an ordinary traversal on a cyclic list. An empty list has a null head; a one-node list has head.next == null. A node reference is a language-level handle, not a raw memory address you should perform arithmetic on.
+An array offers constant-time random access under the standard memory model. A linked list requires following links one at a time to reach the ith element. Knowing the predecessor of an insertion or deletion site, however, lets you rewire a constant number of links. The cost of finding that predecessor may still be linear. Singly linked lists do not support arbitrary constant-time deletion of a node if its predecessor is unknown.
+## 1.2 Singly, doubly and circular lists
+A singly linked list stores next. A doubly linked list additionally stores prev, allowing backward traversal and constant-time removal of a known attached node. This uses more memory and requires both directions to be maintained together. A circular list intentionally connects the last node back to the first; a traversal needs a stopping condition based on node identity or a known size rather than null.
+A tail pointer is optional but changes the append cost from O(n) to O(1). It must be updated when appending to an empty list, removing the final element, or reversing list orientation. A length field gives constant-time size but has to be updated on every structural mutation.
+A dummy or sentinel node does not represent user data. It exists to make the head behave like every other insertion/deletion site. In many interview solutions it is temporary and the result is dummy.next. Doubly linked structures often use permanent head and tail sentinels.
+## 1.3 Engineering example: LRU cache in mobile and backend systems
+An LRU (least recently used) cache maintains access recency and evicts the oldest item when full. For an image metadata cache in a Flutter client or an in-memory service cache, a hash map provides expected O(1) key lookup and a doubly linked list records recency. On a hit, unlink the attached node and move it to the most-recent end; on eviction, remove the least-recent node and its map entry. A plain singly linked list cannot efficiently move arbitrary known nodes without access to predecessors.
+Real caching systems may also use expiration, byte-size limits, concurrent access protection, or more sophisticated admission/eviction policies. The textbook LRU model isolates the recency mechanism. In production, use an established library unless you specifically need to implement the policy.
+## 1.4 Engineering example: free lists, queues and ordered mutation
+An allocator can maintain a linked chain of free blocks, allowing a reusable block to be removed from the head without shifting memory. Other allocators use segregated size classes, trees and many additional mechanisms; a linked free list is a conceptual example, not a universal allocator design.
+A queue can use a singly linked chain plus head and tail: enqueue at the tail and dequeue from the head, updating both when the queue becomes empty. A deque can use doubly linked nodes. In real Dart, JavaScript, Python and Java applications, array-based or ring-buffer queues are often more cache-efficient; linked nodes carry reference overhead, allocation cost and pointer-chasing latency. Choose based on operations, not simply because a list is "dynamic".
+# 2. Visual Mental Model
+## 2.1 Logical memory layout and identity
+```text
+head
+ |
+ v
+Node A       Node B       Node C
++---+----+   +---+----+   +---+----+
+| 7 |next|-->| 7 |next|-->| 9 |null|
++---+----+   +---+----+   +---+----+
+A != B even though A.value == B.value.
+
+Doubly linked:
+null <- [A] <-> [B] <-> [C] -> null
+```
+This is logical structure, not a claim that objects are adjacent in physical RAM. Runtime allocation places objects wherever suitable. A linked node stores references, and following a reference may involve accessing a different memory region.
+## 2.2 Reversal: the next reference must be saved
+@reverse5
+We start with A -> B -> C -> D -> null. A reversed prefix starts empty and the unprocessed suffix starts at A. Before redirecting current.next, save the old next node. Then redirect to prev, advance prev to current, and current to saved next.
+| Step | prev (reversed prefix) | current (remaining chain) |
+|---|---|---|
+| Initial | null | A→B→C→D→null |
+| 1 | A→null | B→C→D→null |
+| 2 | B→A→null | C→D→null |
+| 3 | C→B→A→null | D→null |
+| 4 | D→C→B→A→null | null |
+The old head becomes the new tail. Return prev, not current. At each step the two chains are disjoint and together contain the original nodes exactly once.
+## 2.3 Dummy head: delete the actual head without a special case
+@dummy5
+```text
+Before: dummy -> A(3) -> B(4) -> C(5) -> null
+Remove A by setting dummy.next = A.next
+After : dummy --------> B(4) -> C(5) -> null
+Return dummy.next.
+```
+For an interior deletion the same assignment is made to the real predecessor. The dummy only provides a predecessor for the first node; it is not part of the result.
+## 2.4 Fast/slow pointers: find the middle
+@middle5
+For 1→2→3→4→5→null, start both pointers at 1. Advance slow once and fast twice while fast and fast.next exist.
+| Round | slow | fast |
+|---:|---:|---:|
+| 0 | 1 | 1 |
+| 1 | 2 | 3 |
+| 2 | 3 | 5 |
+Stop because fast.next is null. Slow is 3. For an even number of nodes this convention returns the second middle; starting fast at head.next instead gives the first middle. Both are valid if the problem specifies which one.
+## 2.5 Cycle detection and entrance
+@cycle5
+Consider A→B→C→D→E, where E.next points to C. The prefix length mu is 2 and cycle length lambda is 3. Slow and fast start at A. Slow advances one, fast two.
+| Round | slow | fast |
+|---:|---|---|
+| 0 | A | A |
+| 1 | B | C |
+| 2 | C | E |
+| 3 | D | D |
+Once they collide, keep one at D and reset the other to A. Move both one at a time: (B,E), then (C,C). Their new collision is the cycle entrance, C. Do not report a cycle at round 0 merely because both start at the head.
+## 2.6 Gap pointers: remove the nth node from the end
+@gap5
+First advance fast n links from a dummy node. Then move slow and fast together until fast.next is null. Slow is now immediately before the nth node from the end. For 1→2→3→4→5, n=2, fast starts at 2 and slow at dummy. After three joint moves, fast is 5 and slow is 3. Rewire slow.next to 5, removing 4. This also handles removal of the first node because slow may remain on the dummy.
+## 2.7 Merge two sorted lists by rewiring nodes
+@merge5
+Maintain a dummy tail for the output. Compare the current nodes of two disjoint sorted input chains. Link the smaller to tail, advance its input, and move tail to that appended node. After either chain ends, attach the remainder. The output is a sorted prefix containing all consumed nodes; unconsumed candidates are still reachable through their input pointers.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Problem clues
+A head node, Node.next, null-terminated chain, fast/slow runner, reverse in place, middle element, remove nth from end, merge sorted lists, detect cycle, find entrance, two lists intersect by reference, reorder list, palindrome chain, reverse in groups, copy arbitrary random references, maintain recent items and key lookup. These are strong linked-list signatures.
+If the problem gives a list of values but no links and needs random indexing, an array is usually more natural. If it requires a node-based modification, clarify whether you must reuse the original nodes, preserve order, keep identity, or may allocate new nodes.
+## 3.2 Constraint-to-complexity rules
+| Constraint / operation | Typical target | Explanation |
+|---|---|---|
+| n <= 10^5 nodes; reverse or scan | O(n) time, O(1) auxiliary | One or two forward passes |
+| Detect cycle | O(n) time, O(1) auxiliary | Fast/slow; n counts unique nodes |
+| Merge two sorted chains | O(n+m), O(1) extra | Rewire if disjoint |
+| Merge k sorted chains | O(N log k) | Heap or divide-and-conquer; see Chapter 9 |
+| Find middle/nth from end | O(n) time | Fast/slow or two passes |
+| Random pointer copy | O(n) time, O(n) map or O(1) extra weave | Excluding newly allocated output |
+| LRU get/put | Expected O(1) | Hash map plus doubly linked list |
+| Deep recursion n <= 10^5 | Prefer iterative | Stack overflow risk |
+Do not hide the cost of creating or searching for a predecessor. A mutation is O(1) only after the appropriate reference is already known. A traversal that repeatedly scans from the head to obtain index i is O(n²). Space complexity should distinguish call stack, temporary collections and returned objects.
+## 3.3 Ask these questions before coding
+1. Is null head legal? Is the list acyclic? Can two input lists share nodes? Is n guaranteed valid?
+2. Do equal values mean equal data or the same node object?
+3. Will the caller expect the old head, a new head, or an in-place mutation with no return?
+4. Is destructive modification allowed? Must I restore the list after a check?
+5. Which links need to be saved before overwriting? What structural invariant is maintained?
+6. What happens at the head, tail, one-node case, even/odd length and incomplete final group?
+# 4. The Complete Concept Map: Basic to Advanced
+## 4.1 Node definition, construction and traversal
+The following node definitions are shared prerequisites for the remaining templates. Put them alongside whichever template you study. In Java, a static nested ListNode inside Main works; Python defines the class at module scope. Dart needs nullable references. In JavaScript, null is the explicit terminator.
+Invariant during traversal: every node before cur has been visited exactly once; cur is the first unvisited node. This assumes an acyclic list.
+```dart
+class ListNode {
+  int val;
+  ListNode? next;
+  ListNode(this.val, [this.next]);
+}
+
+ListNode? buildList(List<int> values) {
+  final dummy = ListNode(0);
+  var tail = dummy;
+  for (final value in values) {
+    final node = ListNode(value);
+    tail.next = node;
+    tail = node;
+  }
+  return dummy.next;
+}
+
+List<int> toValues(ListNode? head) {
+  final result = <int>[];
+  var cur = head;
+  while (cur != null) {
+    result.add(cur.val);
+    cur = cur.next;
+  }
+  return result;
+}
+```
+Build O(n) time and O(n) output nodes. Traversal O(n) time, O(n) result; excluding the result it uses O(1) auxiliary space. In an interview, a node class is commonly provided; do not redefine it unnecessarily.
+## 4.2 Insert and delete with a dummy predecessor
+Invariant: preserve the unchanged prefix and suffix, making only the targeted link change. For insert-after, save or use prev.next in the new node before linking prev to it. For deleting all nodes with a value, do not advance the predecessor when removing a node, or you skip adjacent matches.
+```dart
+ListNode insertAfter(ListNode prev, int value) {
+  final node = ListNode(value, prev.next);
+  prev.next = node;
+  return node;
+}
+
+ListNode? removeValue(ListNode? head, int value) {
+  final dummy = ListNode(0, head);
+  var prev = dummy;
+  while (prev.next != null) {
+    final node = prev.next!;
+    if (node.val == value) {
+      prev.next = node.next;
+    } else {
+      prev = node;
+    }
+  }
+  return dummy.next;
+}
+```
+Insert-after O(1) time and one output node; removeValue O(n) time O(1) auxiliary. If tail or size metadata exists, maintain it. A well-known “delete given node” technique copies successor data into the node and removes its successor; it cannot delete the last node and changes identity/payload semantics, so only use it when the problem explicitly permits that contract.
+## 4.3 Middle and fast/slow
+Invariant after k successful iterations: slow advanced k links, fast advanced 2k links. Fast reaches the end in about n/2 iterations. For even length, this version returns the second middle.
+```dart
+ListNode? middleNode(ListNode? head) {
+  var slow = head, fast = head;
+  while (fast != null && fast.next != null) {
+    slow = slow!.next;
+    fast = fast.next!.next;
+  }
+  return slow;
+}
+```
+O(n) time, O(1) space. To split a list for merge sort or palindrome comparison, you often need the first middle, so start fast at head.next for a nonempty head or check fast.next.next as well. Use a dummy predecessor or explicitly break the link after the split point.
+## 4.4 Cycle detection and entrance: Floyd's algorithm
+Use reference equality, not val equality. When a cycle exists, once both pointers enter, their relative distance changes by one modulo lambda each iteration, so they must meet within lambda more steps. If no cycle, fast reaches null.
+Proof for entrance: let t be slow's number of steps at collision. Fast took 2t, so t is a multiple of lambda. Slow has traversed prefix mu plus offset (t-mu) mod lambda. Moving it another mu steps reaches cycle entrance because t is divisible by lambda. A pointer reset to head also reaches entrance after mu steps.
+```dart
+ListNode? detectCycle(ListNode? head) {
+  var slow = head, fast = head;
+  while (fast != null && fast.next != null) {
+    slow = slow!.next;
+    fast = fast.next!.next;
+    if (identical(slow, fast)) {
+      var entry = head;
+      while (!identical(entry, slow)) {
+        entry = entry!.next;
+        slow = slow!.next;
+      }
+      return entry;
+    }
+  }
+  return null;
+}
+```
+O(mu + lambda) time and O(1) space. To check existence, return detectCycle(head)!=null. To count cycle length after detecting entrance, start at entry.next and count until returning to entry. A hash set of visited node references is an easier O(n) auxiliary-space alternative (ensure identity semantics in languages that permit custom equality).
+## 4.5 Remove nth from end with fixed gap
+Invariant: fast remains n links ahead of slow, starting at the dummy. As fast approaches the final node, slow approaches the predecessor of the target. Reject invalid n. The dummy ensures head removal works.
+```dart
+ListNode? removeNthFromEnd(ListNode? head, int n) {
+  if (n <= 0) throw ArgumentError('Positive n required');
+  final dummy = ListNode(0, head);
+  var fast = dummy, slow = dummy;
+  for (int i = 0; i < n; i++) {
+    if (fast.next == null) throw RangeError('n exceeds length');
+    fast = fast.next!;
+  }
+  while (fast.next != null) {
+    fast = fast.next!;
+    slow = slow.next!;
+  }
+  slow.next = slow.next!.next;
+  return dummy.next;
+}
+```
+O(nList) time and O(1) extra space. A two-pass alternative counts length then walks length-n steps to the predecessor. First pass plus second pass is still O(n); one-pass is not automatically faster in wall-clock time.
+## 4.6 Merge sorted disjoint chains
+Invariant: output through tail is sorted and each consumed node appears exactly once. The two input references point to unconsumed sorted suffixes. Attach the smaller head, then advance that input and tail. A tie favors the left input. Reusing nodes changes input chains; do not apply this directly if lists share a suffix.
+```dart
+ListNode? mergeTwoLists(ListNode? a, ListNode? b) {
+  final dummy = ListNode(0);
+  var tail = dummy;
+  while (a != null && b != null) {
+    if (a.val <= b.val) {
+      tail.next = a;
+      a = a.next;
+    } else {
+      tail.next = b;
+      b = b.next;
+    }
+    tail = tail.next!;
+  }
+  tail.next = a ?? b;
+  return dummy.next;
+}
+```
+O(n+m) time, O(1) auxiliary space. With a recursive merge, stack depth can be O(n+m). Merge sort of a linked list splits with fast/slow pointers, recursively sorts each half, then merges; O(n log n) time and O(log n) call stack for balanced splitting. A bottom-up iterative merge sort can use O(1) auxiliary node storage, maintaining run boundaries and doubling run size.
+## 4.7 Intersection of two acyclic lists
+Invariant: switch heads when reaching null. Pointer A traverses path A then B, pointer B traverses B then A. Total lengths become equal, so the pointers meet at the shared node or both reach null. Equal values do not establish intersection.
+```dart
+ListNode? getIntersectionNode(ListNode? a, ListNode? b) {
+  var p = a, q = b;
+  while (!identical(p, q)) {
+    p = p == null ? b : p.next;
+    q = q == null ? a : q.next;
+  }
+  return p;
+}
+```
+O(n+m) time and O(1) extra space. This works for acyclic lists. If cycles exist, first determine whether each list has a cycle and how the entrances relate; the simple switching loop is not guaranteed to terminate.
+## 4.8 Add two numbers in reverse digit order
+Invariant: output contains all lower-order digits processed so far and carry is the overflow to the next position. Process while either input or carry remains. Digits must be in 0..9 and least significant first; return a zero node for two empty inputs in this template.
+```dart
+ListNode addTwoNumbers(ListNode? a, ListNode? b) {
+  final dummy = ListNode(0);
+  var tail = dummy;
+  int carry = 0;
+  while (a != null || b != null || carry != 0) {
+    final sum = (a?.val ?? 0) + (b?.val ?? 0) + carry;
+    carry = sum ~/ 10;
+    tail.next = ListNode(sum % 10);
+    tail = tail.next!;
+    a = a?.next;
+    b = b?.next;
+  }
+  return dummy.next ?? ListNode(0);
+}
+```
+O(max(n,m)) time, O(max(n,m)) output, O(1) extra space. For forward-order digits, use stacks or reverse both chains if mutation is allowed and restore as required. Avoid building machine integers that overflow.
+## 4.9 Reverse a subrange [left,right]
+Pattern: dummy plus head insertion. For 1-indexed positions, let before point to node just before the range and cur to the original first node of range. Repeatedly extract cur.next and insert it immediately after before. After each step, the already moved nodes form a reversed prefix of the range and cur remains the tail.
+```dart
+ListNode? reverseBetween(ListNode? head, int left, int right) {
+  // Requires 1 <= left <= right <= length.
+  if (left == right) return head;
+  final dummy = ListNode(0, head);
+  var before = dummy;
+  for (int i = 1; i < left; i++) {
+    before = before.next!;
+  }
+  final cur = before.next!;
+  for (int i = 0; i < right - left; i++) {
+    final moving = cur.next!;
+    cur.next = moving.next;
+    moving.next = before.next;
+    before.next = moving;
+  }
+  return dummy.next;
+}
+```
+O(n) worst-case time and O(1) space. The template assumes valid indices. If the API accepts arbitrary indices, validate before mutating to avoid partially reversed output on invalid input.
+## 4.10 Reorder list and palindrome: split, reverse, merge
+For reorder L0→Ln→L1→Ln-1..., find first middle, detach second half, reverse it, and interleave the two halves. The first chain is at least as long as the second. For palindrome compare the first half against the reversed second; restore the second half before returning so callers see the same structure.
+```dart
+// Uses reverseList from section 5.
+void reorderList(ListNode? head) {
+  if (head == null || head.next == null) return;
+  ListNode slow = head, fast = head;
+  while (fast.next != null && fast.next!.next != null) {
+    slow = slow.next!;
+    fast = fast.next!.next!;
+  }
+  var b = reverseList(slow.next);
+  slow.next = null;
+  ListNode? a = head;
+  while (b != null) {
+    final nextA = a!.next, nextB = b.next;
+    a.next = b;
+    b.next = nextA;
+    a = nextA;
+    b = nextB;
+  }
+}
+
+bool isPalindrome(ListNode? head) {
+  if (head == null || head.next == null) return true;
+  ListNode slow = head, fast = head;
+  while (fast.next != null && fast.next!.next != null) {
+    slow = slow.next!;
+    fast = fast.next!.next!;
+  }
+  final reversed = reverseList(slow.next);
+  ListNode? a = head, b = reversed;
+  bool same = true;
+  while (b != null) {
+    if (a!.val != b.val) same = false;
+    a = a.next;
+    b = b.next;
+  }
+  slow.next = reverseList(reversed);
+  return same;
+}
+```
+Both O(n) time and O(1) extra space, disjoint halves after split for reorder. Palindrome restores even if mismatch. Empty and singleton are palindromes under standard definitions.
+## 4.11 Reverse k-group: check first, then rewire
+@group5
+Find the kth node after groupPrev. If absent, leave the incomplete suffix unchanged. Let groupNext=kth.next. Reverse the exactly k nodes with initial prev=groupNext, so reversal automatically points the old group head to the suffix. Reconnect groupPrev.next to kth and advance groupPrev to old group head. Never reverse a short final group unless required by the problem.
+```dart
+ListNode? reverseKGroup(ListNode? head, int k) {
+  if (k <= 0) throw ArgumentError('Positive k required');
+  final dummy = ListNode(0, head);
+  var groupPrev = dummy;
+  while (true) {
+    ListNode? kth = groupPrev;
+    for (int i = 0; i < k && kth != null; i++) {
+      kth = kth.next;
+    }
+    if (kth == null) break;
+    final groupNext = kth.next;
+    ListNode? prev = groupNext, cur = groupPrev.next;
+    while (!identical(cur, groupNext)) {
+      final next = cur!.next;
+      cur.next = prev;
+      prev = cur;
+      cur = next;
+    }
+    final oldHead = groupPrev.next!;
+    groupPrev.next = kth;
+    groupPrev = oldHead;
+  }
+  return dummy.next;
+}
+```
+Invariant: groups before groupPrev have been reversed exactly once, and the suffix remains originally ordered until a full group is confirmed. Each node is visited a constant number of times, O(n) and O(1) extra space.
+## 4.12 Copy a list with random pointers
+A random link may refer to any node in the same chain or null. First allocate one new object per original node and associate by identity. Then populate clone.next and clone.random by lookup. The output must not reference any original node.
+```dart
+class RandomNode {
+  int val;
+  RandomNode? next, random;
+  RandomNode(this.val);
+}
+
+RandomNode? copyRandomList(RandomNode? head) {
+  final copies = Map<RandomNode, RandomNode>.identity();
+  for (var cur = head; cur != null; cur = cur.next) {
+    copies[cur] = RandomNode(cur.val);
+  }
+  for (var cur = head; cur != null; cur = cur.next) {
+    final node = copies[cur]!;
+    node.next = copies[cur.next];
+    node.random = copies[cur.random];
+  }
+  return copies[head];
+}
+```
+O(n) expected time, O(n) map space, O(n) output. An in-place weaving variant temporarily inserts each clone after its original, sets clone.random = original.random?.next, then unweaves both chains. It is O(1) auxiliary excluding output, but temporarily mutates the source and requires careful restoration. If random pointers can point outside the chain, or next has a cycle, clarify the graph-cloning contract and use visited traversal.
+## 4.13 Doubly linked sentinel operations and LRU
+A doubly linked list node is attached between two neighbors. To unlink it, set previous.next to next and next.prev to previous. To insert after the head sentinel, connect node to head and its old successor in both directions. The invariant is x.next.prev == x and x.prev.next == x for live interior nodes. A sentinel is not evicted as data.
+```dart
+class DNode {
+  int key, value;
+  DNode? prev, next;
+  DNode(this.key, this.value);
+}
+
+class LRUCache {
+  final int capacity;
+  final map = <int,DNode>{};
+  final head = DNode(0,0), tail = DNode(0,0);
+  LRUCache(this.capacity) {
+    if (capacity < 0) throw ArgumentError('Nonnegative capacity');
+    head.next = tail;
+    tail.prev = head;
+  }
+  void unlink(DNode node) {
+    node.prev!.next = node.next;
+    node.next!.prev = node.prev;
+    node.prev = null;
+    node.next = null;
+  }
+  void addFront(DNode node) {
+    node.prev = head;
+    node.next = head.next;
+    head.next!.prev = node;
+    head.next = node;
+  }
+  int get(int key) {
+    final node = map[key];
+    if (node == null) return -1;
+    unlink(node);
+    addFront(node);
+    return node.value;
+  }
+  void put(int key, int value) {
+    if (capacity == 0) return;
+    final node = map[key];
+    if (node != null) {
+      node.value = value;
+      unlink(node);
+      addFront(node);
+      return;
+    }
+    final fresh = DNode(key,value);
+    map[key] = fresh;
+    addFront(fresh);
+    if (map.length > capacity) {
+      final victim = tail.prev!;
+      unlink(victim);
+      map.remove(victim.key);
+    }
+  }
+}
+```
+Expected O(1) get/put, O(capacity) storage. This interview API returns -1 for misses, so it cannot distinguish a missing key from a cached value -1; production APIs should represent absence explicitly. This is not thread-safe. Each map entry refers to exactly one attached data node, and head.next is most recent, tail.prev least recent.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: reverse a singly linked list
+Given the head of an acyclic linked chain, reverse the order of its existing nodes, changing links and returning the new head. Do not just print values in reverse. Do not allocate a substitute list: a caller holding a node reference should observe the same objects, in reversed structural order.
+Example 1→2→3→4→null becomes 4→3→2→1→null. Empty returns null. One node returns the same node. Two nodes swap links. Duplicate values and any integer payload must be preserved with original node identities.
+## 5.2 Brute force: store all node references, reconnect in reverse
+A straightforward approach records actual nodes in a resizable list, then walks backward and reconnects them. This preserves identity, unlike copying values. Time O(n), O(n) temporary space. It is already time-optimal because each link must be considered, but space can improve.
+```dart
+ListNode? reverseWithArray(ListNode? head) {
+  final nodes = <ListNode>[];
+  for (var cur = head; cur != null; cur = cur.next) {
+    nodes.add(cur);
+  }
+  if (nodes.isEmpty) return null;
+  for (int i = nodes.length - 1; i > 0; i--) {
+    nodes[i].next = nodes[i - 1];
+  }
+  nodes[0].next = null;
+  return nodes.last;
+}
+```
+The final tail assignment is essential: forgetting nodes[0].next=null leaves a cycle. During rewiring a temporary cycle can exist until the old head is cut; do not traverse the partially rewired chain.
+## 5.3 Better: recursive reversal using the call stack
+Reverse the suffix recursively. Let next be the second original node. After recursively reversing that suffix, next is its tail. Set next.next=head and head.next=null. Return the new head obtained from recursion. This avoids a separate explicit array, but the call stack still has O(n) frames and may overflow.
+```dart
+ListNode? reverseRecursive(ListNode? head) {
+  if (head == null || head.next == null) return head;
+  final next = head.next!;
+  final newHead = reverseRecursive(next);
+  next.next = head;
+  head.next = null;
+  return newHead;
+}
+```
+O(n) time and O(n) call-stack space. "No explicit collection" does not mean constant auxiliary space. This is a useful inductive proof, not a practical improvement in worst-case memory over the array solution.
+## 5.4 Optimal: reverse links iteratively
+@optimal5
+The next pointer is our bridge to the unprocessed suffix. Keep prev=null, cur=head. Save next before redirecting cur.next; move prev and cur one step. At termination prev is the new head. This algorithm maintains two acyclic disjoint chains; all original nodes are reachable from one of the two references.
+```dart
+ListNode? reverseList(ListNode? head) {
+  ListNode? prev = null, cur = head;
+  while (cur != null) {
+    final next = cur.next; // Preserve the remaining chain.
+    cur.next = prev;       // Reverse exactly one edge.
+    prev = cur;            // Extend the reversed prefix.
+    cur = next;            // Continue through original order.
+  }
+  return prev;
+}
+```
+Time O(n), auxiliary space O(1). The first iteration turns the original head into a tail pointing to null. No additional data nodes are allocated. This is optimal under the usual model because reversing a chain of n nodes requires processing its n references. If a separate tail field exists, set it to the old head.
+## 5.5 Test matrix and interview explanation
+| Input | Expected values | Special assertion |
+|---|---|---|
+| [] | [] | null result |
+| [1] | [1] | same object |
+| [1,2] | [2,1] | original head is now tail |
+| [1,2,3,4] | [4,3,2,1] | all original nodes reused |
+| [7,7,3] | [3,7,7] | duplicate nodes remain distinct |
+| [-2,0,9] | [9,0,-2] | payload unchanged |
+| [1,2,3] reversed twice | [1,2,3] | same original head and order |
+When explaining the algorithm aloud, name the invariant, explicitly state why saving next is required, and prove termination: cur advances along one original edge per step. Then state O(n) time and O(1) auxiliary space, independent of payload values.
+# 6. Common Traps & Edge Cases
+## 6.1 Dereferencing null or checking fast.next before fast
+Short-circuit fast != null && fast.next != null before advancing twice. Empty and singleton lists should not crash. Dart null assertion (!) is appropriate only when the invariant guarantees a non-null node; do not scatter assertions to silence compiler warnings.
+## 6.2 Losing the suffix or returning the wrong head
+Once cur.next is overwritten, the old next may become unreachable if not saved. Store next first, then redirect. At completion cur is null and prev is the new head. Return dummy.next in dummy-based methods; the dummy is not a real payload.
+## 6.3 Confusing values with identity
+Cycle detection and intersection compare object references, not values. Duplicate numbers may be adjacent, distant, or appear in separate lists. In Dart use identical; Python use is; Java use == for references; JS uses === for objects. Maps that use value equality require identity-safe key handling.
+## 6.4 Introducing cycles, skipped nodes or broken metadata
+After deletion don't advance the predecessor if another candidate remains at prev.next. For merging or reordering, detach/split as needed, do not merge shared chains as disjoint, and ensure the new tail ends at null. In doubly linked lists update both directions; if head/tail/length fields exist keep them consistent. Validate the final list with a bounded walk or cycle check in tests.
+## 6.5 Ignoring hidden stack costs and mutation contracts
+A recursive solution consumes stack space even if no auxiliary array exists. For n=10^5 prefer iterative traversal. Clarify whether the interviewer expects a read-only palindrome test, original-node identity, preservation of both inputs, or a deep copy. Restore temporary rewiring before returning when required.
+# 7. Active Practice Ladder
+Solve in order. Start with Dart, then implement the same invariant in JavaScript, Python and Java without copying the code. Test by object identity as well as printed values. The challenge runner checks reversal by identity and bounded traversal so cycles or copied nodes cannot silently pass.
+@practice
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 6.
