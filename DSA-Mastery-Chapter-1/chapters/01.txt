@@ -1,0 +1,717 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 What is an algorithm?
+An algorithm is a finite sequence of instructions used to solve a problem. Consider finding an employee ID: scan a list, sort and binary search, or store IDs in a hash set. All can be correct, but their performance characteristics differ. A senior engineer chooses based on input size, frequency of operations, available memory and engineering constraints.
+## 1.2 What is time complexity?
+Time complexity describes how computational work grows as input size increases. It is not a direct measure of seconds: actual runtime depends on processor, compiler, runtime, memory access and input characteristics.
+```dart
+void printNumbers(List<int> numbers) {
+  for (final number in numbers) {
+    print(number);
+  }
+}
+```
+The loop runs once per element. Assuming constant work per operation, T(n) = an + b, so time is O(n). Printing itself may have nonconstant cost; complexity statements always specify the computational model.
+## 1.3 What is space complexity?
+Space complexity describes how memory requirements grow. Compare summing a list with constructing a new list.
+```dart
+int calculateSum(List<int> numbers) {
+  int sum = 0;
+  for (final number in numbers) {
+    sum += number;
+  }
+  return sum;
+}
+
+List<int> doubleNumbers(List<int> numbers) {
+  final result = <int>[];
+  for (final number in numbers) {
+    result.add(number * 2);
+  }
+  return result;
+}
+```
+Both take O(n) time under the fixed-width arithmetic and amortized append models. Summing needs O(1) auxiliary space. Doubling needs O(n) output space and O(1) extra working memory excluding output.
+| Memory category | Meaning |
+|---|---|
+| Input space | Memory occupied by supplied input |
+| Output space | Memory required for returned result |
+| Auxiliary space | Extra working memory, excluding input and usually output |
+| Total space | Input, output and other working memory |
+Always clarify whether your space analysis includes the output.
+## 1.4 Flutter widget performance
+Imagine rendering 10,000 products and checking whether each is among 1,000 favorites.
+```dart
+bool isFavorite(String id, List<String> favoriteIds) {
+  return favoriteIds.contains(id);
+}
+```
+List membership takes O(m) worst-case time, so n checks take O(nm), up to 10 million comparisons in this example. Build a set once and reuse it:
+```dart
+final Set<String> favoriteIds = {
+  'product_1', 'product_7', 'product_42'
+};
+bool isFavorite(String id) => favoriteIds.contains(id);
+```
+Hash-set membership is expected O(1) under normal hashing assumptions. Including construction, expected work becomes O(n + m), about 11,000 modeled operations rather than 10 million. Avoid rebuilding the set inside every widget build. The actual wall-clock difference depends on hashing, allocation and rendering overhead.
+## 1.5 Backend and database searches
+A full table scan may examine n records. A suitable balanced tree index may locate records with O(log n) comparisons; a hash index may support expected O(1) exact lookup. Real database costs also depend on query planning, I/O, selectivity and caching.
+The engineering principle is to use organization or additional memory to avoid repeated computation. An index makes reads faster but consumes space and adds write-maintenance costs.
+# 2. Visual Mental Model
+## 2.1 The growth hierarchy
+From generally most scalable to least scalable: O(1), O(log n), O(n), O(n log n), O(n²), O(n³), O(2ⁿ), O(n!).
+| Complexity | n = 10 | n = 100 | n = 1,000 |
+|---|---:|---:|---:|
+| O(1) | 1 | 1 | 1 |
+| O(log₂ n) | 3.3 | 6.6 | 10 |
+| O(n) | 10 | 100 | 1,000 |
+| O(n log₂ n) | 33 | 664 | 9,966 |
+| O(n²) | 100 | 10,000 | 1,000,000 |
+| O(n³) | 1,000 | 1,000,000 | 1 billion |
+| O(2ⁿ) | 1,024 | 1.27 × 10³⁰ | 1.07 × 10³⁰¹ |
+| O(n!) | 3,628,800 | 9.33 × 10¹⁵⁷ | 4.02 × 10²⁵⁶⁷ |
+These are mathematical estimates, not timings. Try the interactive complexity calculator below, comparing n and n² at n = 100,000.
+@complexity
+## 2.2 Linear traversal — O(n)
+Find the maximum in [8, 3, 12, 5, 9].
+```dart
+int findMaximum(List<int> numbers) {
+  if (numbers.isEmpty) {
+    throw ArgumentError('List must not be empty');
+  }
+  int maximum = numbers[0];
+  for (int i = 1; i < numbers.length; i++) {
+    if (numbers[i] > maximum) maximum = numbers[i];
+  }
+  return maximum;
+}
+```
+@linear
+| Index | Current | Maximum so far | Action |
+|---|---:|---:|---|
+| 0 | 8 | 8 | Initialize |
+| 1 | 3 | 8 | Keep |
+| 2 | 12 | 12 | Update |
+| 3 | 5 | 12 | Keep |
+| 4 | 9 | 12 | Keep |
+Invariant: after processing index i, maximum is the largest of all processed elements. Time O(n); auxiliary space O(1).
+## 2.3 Logarithmic traversal — O(log n)
+Binary search cuts the number of candidates by approximately half each step. For a sorted array of 15 elements, search for 31:
+@binary
+```text
+15 candidates → 7 candidates → 3 candidates → 1 candidate
+n → n/2 → n/4 → n/8 → ... → 1
+```
+After k halvings, n/2ᵏ = 1. Hence 2ᵏ = n and k = log₂ n. The number of levels grows logarithmically.
+## 2.4 Quadratic traversal — O(n²)
+```dart
+void printPairs(List<int> numbers) {
+  for (int i = 0; i < numbers.length; i++) {
+    for (int j = 0; j < numbers.length; j++) {
+      print('${numbers[i]}, ${numbers[j]}');
+    }
+  }
+}
+```
+@pairs
+Independent loops execute n × n times. Unique pairs require only j > i:
+```dart
+for (int i = 0; i < n; i++) {
+  for (int j = i + 1; j < n; j++) {
+    // Compare unique pair (i, j).
+  }
+}
+```
+Work = (n − 1) + (n − 2) + ... + 1 = n(n − 1)/2 = Θ(n²). Halving the amount of work improves constants, not its growth class.
+## 2.5 Memory layout and copying
+```text
+Existing input: [8] [3] [12] [5] [9]
+Iterative sum:         sum = 37, i = 5
+                       O(1) working memory
+
+Existing input: [8] [3] [12] [5] [9]
+                  ↓   ↓    ↓   ↓   ↓
+Copy:           [8] [3] [12] [5] [9]
+                       O(n) additional memory
+```
+These diagrams are conceptual; actual Dart object layout depends on the runtime and compilation target.
+## 2.6 Recursive call-stack memory
+```dart
+int factorial(int n) {
+  if (n <= 1) return 1;
+  return n * factorial(n - 1);
+}
+```
+```text
+Calls descend                 Returns unwind
+factorial(4) ───────────────→ 4 × 6 = 24
+  factorial(3) ─────────────→ 3 × 2 = 6
+    factorial(2) ───────────→ 2 × 1 = 2
+      factorial(1) ─────────→ 1
+```
+At maximum depth four stack frames are active. For nonnegative n and fixed-width arithmetic, time O(n), auxiliary space O(n). Iterative factorial uses O(1) working space. Recursion can allocate memory without explicitly creating a collection.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 The first 60 seconds
+Before coding, ask: maximum input size? Multiple independent inputs? Number of test cases or queries? Sorted input or special properties? Can input be mutated? Required output size? Time and memory constraints?
+## 3.2 Constraint-to-complexity cheat sheet
+| Maximum n | Common feasible target | Candidate patterns |
+|---|---|---|
+| ≤ 10 | O(n!) | Permutations |
+| ≤ 20 | O(2ⁿ), sometimes O(n × 2ⁿ) | Subsets, bitmask DP |
+| ≤ 40 | O(2ⁿ/²) | Meet-in-the-middle |
+| ≤ 100 | O(n³) | Triple loops, Floyd-Warshall |
+| ≤ 500 | Prefer O(n²); cubic can sometimes fit | DP, graphs |
+| ≤ 1,000 | O(n²) | Pair enumeration, 2D DP |
+| ≤ 10,000 | Prefer O(n log n) or O(n√n) | Sorting, blocks |
+| ≤ 100,000 | O(n log n) or O(n) | Hashing, sliding window |
+| ≤ 1,000,000 | Prefer O(n); efficient O(n log n) may fit | Prefix sums, scans |
+| numeric value ≤ 10⁹ | O(√n) or O(log n) | Math, binary search |
+| numeric value ≤ 10¹⁸ | O(log n) or O(1) | Exponentiation, formulas |
+These are heuristics, not guarantees. Time limits, runtime, expensive operations and total test-case size matter. A numeric bound of 10⁹ isn't necessarily a billion-element array.
+## 3.3 Operation budget
+A rough 10⁷–10⁸ simple-operation budget can help estimate feasibility, but is not a performance guarantee. At n = 100,000, log₂ n ≈ 17; n log₂ n ≈ 1.66 million; n² = 10 billion; n³ = one quadrillion. Immediately question any approach that compares every pair.
+## 3.4 Recognize interview patterns
+| Clue | Candidate pattern | Typical complexity |
+|---|---|---|
+| Duplicate, frequency, existence | Hashing | Expected O(n) |
+| Contiguous subarray or substring | Sliding window, prefix sum | Often O(n) |
+| Sorted, search target | Binary search | O(log n) |
+| Sorted, pair sum | Two pointers | O(n) |
+| Minimize maximum, maximize minimum | Binary search on answer | O(f(n) log R) |
+| All subsets | Backtracking, bitmasks | O(n × 2ⁿ) output |
+| All permutations | Backtracking | O(n × n!) output |
+| Repeated range sum | Prefix sum | O(n + q) |
+| Range queries with updates | Fenwick/segment trees | O(log n) per operation |
+| Top K elements | Heap, selection | O(n log k) with heap |
+| Next greater/smaller | Monotonic stack | O(n) |
+| Unweighted shortest path | BFS | O(V + E) |
+| Nonnegative weighted shortest path | Dijkstra | Commonly O((V + E) log V) |
+| Overlapping subproblems | DP | States × transition cost |
+| Connectivity, repeated unions | DSU | Near-constant amortized per operation |
+Patterns are clues rather than guarantees; sliding windows need suitable monotonic properties.
+## 3.5 Multiple input dimensions
+```dart
+void process(List<int> users, List<int> products) {
+  for (final user in users) {
+    for (final product in products) {
+      // Constant work.
+    }
+  }
+}
+```
+Time O(nm), not necessarily O(n²). A matrix traversal is O(rc), a tree or list traversal O(n), adjacency-list graph traversal O(V + E), adjacency-matrix traversal O(V²).
+## 3.6 Senior engineer decision tree
+```text
+Read constraints
+     |
+Can exhaustive search fit?
+   /                   \
+ Yes                   No
+ Simple baseline       Identify repeated work
+   \                   /
+ Choose pattern and state invariant
+     |
+ Prove correctness, analyze complexity
+     |
+ Implement and test edge cases
+```
+A correct brute-force baseline is valuable. Coding it without understanding its limitations is not.
+# 4. Complete Concept Map (Basic → Advanced)
+## 4.1 Big O, Omega and Theta
+Big O is an asymptotic upper bound, Ω a lower bound, Θ a tight bound. If T(n) = 3n² + 5n + 20, T(n) = Θ(n²), also O(n²) and Ω(n²). O(n³) is a valid but looser upper bound. Formally, Θ(g(n)) requires positive constants c₁, c₂ and n₀ so c₁g(n) ≤ T(n) ≤ c₂g(n) for n ≥ n₀. Big O does not technically mean worst case and Ω does not mean best case; each is a bound on a specified cost function.
+## 4.2 Best, average and worst case
+```dart
+int linearSearch(List<int> numbers, int target) {
+  for (int i = 0; i < numbers.length; i++) {
+    if (numbers[i] == target) return i;
+  }
+  return -1;
+}
+```
+For [10,20,30,40,50], searching 10 takes one comparison; 30 takes three; 50 or an absent target takes five. Best Θ(1), worst Θ(n). Under uniformly distributed successful target positions, average comparisons = (n + 1)/2, so average Θ(n). State the distribution when discussing average case.
+## 4.3 Constant complexity — O(1)
+Invariant: operations do not grow with input size.
+```dart
+int getFirst(List<int> numbers) {
+  if (numbers.isEmpty) throw ArgumentError('Empty list');
+  return numbers[0];
+}
+```
+Array indexing, assigning fixed-width integers, fixed-count arithmetic and stack-top operations are common examples. A single line is not necessarily constant time: numbers.contains(100) can scan n elements.
+## 4.4 Logarithmic complexity — O(log n)
+Invariant: each step shrinks or grows the relevant search space by a constant factor.
+```dart
+int countHalvings(int n) {
+  int count = 0;
+  while (n > 1) {
+    n ~/= 2;
+    count++;
+  }
+  return count;
+}
+
+int countDoublings(int n) {
+  int value = 1, count = 0;
+  while (value < n) {
+    value *= 2;
+    count++;
+  }
+  return count;
+}
+```
+32 → 16 → 8 → 4 → 2 → 1 is five halvings. Both methods are O(log n) time and O(1) auxiliary space, assuming operations remain representable. Different constant log bases differ only by a constant. Applications: binary search, balanced trees, heaps, binary exponentiation, segment and Fenwick trees.
+## 4.5 Linear complexity — O(n)
+Invariant: each element is processed a bounded number of times.
+```dart
+int countEvenNumbers(List<int> numbers) {
+  int count = 0;
+  for (final number in numbers) {
+    if (number.isEven) count++;
+  }
+  return count;
+}
+```
+Time cn+d = O(n). Applications: min/max, sum, expected linear-time frequency maps, prefix sums, list traversal.
+## 4.6 Sequential loops — addition rule
+```dart
+void processTwoLists(List<int> a, List<int> b) {
+  for (final value in a) { /* constant work */ }
+  for (final value in b) { /* constant work */ }
+}
+```
+Invariant: each independent phase contributes its own cost. O(n + m). Two sequential passes over the same n elements give O(2n) = O(n). Do not replace n+m by n without knowing the relationship between n and m.
+## 4.7 Independent nested loops — multiplication rule
+```dart
+void compareAllPairs(List<int> numbers) {
+  final n = numbers.length;
+  for (int i = 0; i < n; i++) {
+    for (int j = 0; j < n; j++) {
+      // Constant work for every pair.
+    }
+  }
+}
+```
+Invariant: each independent outer state triggers a full inner traversal. O(n²); for independent sizes n and m, O(nm). Three independent n loops give O(n³).
+## 4.8 Dependent nested loops and summations
+```dart
+for (int i = 0; i < n; i++) {
+  for (int j = 0; j < i; j++) { /* work */ }
+}
+```
+Total work 0+1+...+(n−1) = n(n−1)/2 = Θ(n²).
+```dart
+for (int i = 1; i <= n; i++) {
+  for (int j = 0; j < n; j += i) { /* work */ }
+}
+```
+Inner loop ≈ n/i iterations. Total n(1+1/2+...+1/n) = Θ(n log n) by the harmonic series. Invariant: count the work at each i, rather than the syntactic number of loops.
+## 4.9 Linearithmic complexity — O(n log n)
+```dart
+void processInLevels(List<int> numbers) {
+  final n = numbers.length;
+  for (int step = 1; step < n; step *= 2) {
+    for (int i = 0; i < n; i++) { /* work */ }
+  }
+}
+```
+Invariant: logarithmically many phases, each performs linear work.
+```text
+Merge sort: 8            work ≈ 8
+          4   4          work ≈ 8
+         2 2 2 2         work ≈ 8
+        1 1 1 1 1 1 1 1  base cases
+```
+Each merge level processes all n elements; O(log n) levels yield O(n log n).
+## 4.10 Square-root complexity — O(√n)
+```dart
+bool isPrime(int n) {
+  if (n < 2) return false;
+  for (int i = 2; i <= n ~/ i; i++) {
+    if (n % i == 0) return false;
+  }
+  return true;
+}
+```
+Invariant: any composite n has a nontrivial factor ≤ √n. For 36, pairs are 1×36, 2×18, 3×12, 4×9, 6×6; afterwards they reverse. Use i <= n ~/ i instead of i*i <= n to avoid overflow. Worst O(√n) time, O(1) auxiliary space.
+## 4.11 Exponential complexity — subsets
+```dart
+void generateSubsets(List<int> numbers, int index,
+    List<int> current, List<List<int>> result) {
+  if (index == numbers.length) {
+    result.add(List<int>.from(current));
+    return;
+  }
+  current.add(numbers[index]);
+  generateSubsets(numbers, index + 1, current, result);
+  current.removeLast();
+  generateSubsets(numbers, index + 1, current, result);
+}
+```
+```text
+                        []
+                include A / \ exclude A
+                       /     \
+                  include/exclude B
+                     / \     / \
+                  include/exclude C
+                  8 distinct subset leaves
+```
+Invariant: at depth i, decisions are made for the first i elements. O(2ⁿ) states, Θ(n × 2ⁿ) time and output space when explicitly copying all subsets; O(n) auxiliary space excluding output.
+## 4.12 Factorial complexity — permutations
+```dart
+void permutations(List<int> numbers, List<bool> used,
+    List<int> current, List<List<int>> result) {
+  if (current.length == numbers.length) {
+    result.add(List<int>.from(current));
+    return;
+  }
+  for (int i = 0; i < numbers.length; i++) {
+    if (used[i]) continue;
+    used[i] = true;
+    current.add(numbers[i]);
+    permutations(numbers, used, current, result);
+    current.removeLast();
+    used[i] = false;
+  }
+}
+```
+n choices, then n−1, then n−2, ..., 1: n! permutations. For A,B,C: ABC, ACB, BAC, BCA, CAB, CBA. Invariant: each selected position is distinct, and used accurately records unavailable positions. For distinct inputs: O(n × n!) time and output space; O(n) auxiliary space. Exhaustive generation often becomes prohibitive above roughly 10 elements.
+## 4.13 Conditional complexity
+```dart
+void process(List<int> numbers, bool mode) {
+  final n = numbers.length;
+  if (mode) {
+    for (int i = 0; i < n; i++) { /* work */ }
+  } else {
+    for (int i = 0; i < n; i++) {
+      for (int j = 0; j < n; j++) { /* work */ }
+    }
+  }
+}
+```
+Only one branch runs. Worst-case complexity is max(O(n), O(n²)) = O(n²), plus any condition evaluation cost.
+## 4.14 Recurrence relations
+```dart
+int sumRecursive(List<int> numbers, int index) {
+  if (index == numbers.length) return 0;
+  return numbers[index] + sumRecursive(numbers, index + 1);
+}
+```
+T(n) = T(n−1)+O(1). Expanding until the base case gives T(0)+n·O(1) = O(n). Auxiliary space O(n).
+Binary search: T(n)=T(n/2)+O(1) = O(log n). Recursive stack O(log n), iterative space O(1).
+Merge sort: T(n)=2T(n/2)+O(n) = O(n log n).
+```dart
+int fibonacci(int n) {
+  if (n <= 1) return n; // Assumes n >= 0.
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+```
+T(n)=T(n−1)+T(n−2)+O(1). O(2ⁿ) upper bound; tighter Θ(φⁿ), φ golden ratio. Only O(n) active call depth despite exponentially many calls. Recursion space depends on maximum active depth and memory per frame, not total calls.
+## 4.15 Master Theorem (advanced)
+For T(n)=aT(n/b)+f(n), compare f(n) with n^(log_b a). In common polynomial cases: if f is polynomially smaller, Θ(n^(log_b a)); if equal order, Θ(n^(log_b a) log n); if polynomially larger with regularity, Θ(f(n)).
+| Recurrence | Tight order |
+|---|---|
+| T(n)=T(n/2)+1 | Θ(log n) |
+| T(n)=2T(n/2)+n | Θ(n log n) |
+| T(n)=2T(n/2)+1 | Θ(n) |
+| T(n)=2T(n/2)+n² | Θ(n²) |
+| T(n)=7T(n/2)+n² | Θ(n^log₂7) |
+Not every recurrence fits. T(n)=T(n−1)+n expands to n+(n−1)+...+1=Θ(n²).
+## 4.16 Amortized complexity
+Amortized analysis bounds cost per operation across a sequence; it does not assume an input distribution. A geometrically growing dynamic array may occasionally copy O(n) elements, but across n appends total copying is geometric: 1+2+4+8+...=O(n). Dividing by n gives amortized O(1) append.
+```text
+capacity 2: [1][2]
+append 3:   [1][2][3][ ]     resize, copy 2
+append 4:   [1][2][3][4]     no resize
+append 5:   [1][2][3][4][5][ ][ ][ ] resize, copy 4
+```
+Illustrative doubling, not a guarantee of Dart's exact policy. Worst case = maximum cost, average case = expected cost under a distribution, amortized = cost across a sequence. Useful for dynamic arrays, hash resizing, monotonic stacks, sliding windows, DSU and queues implemented with two stacks.
+## 4.17 Nested loops can still be O(n)
+```dart
+int longestWindowAtMost(List<int> numbers, int limit) {
+  // All numbers are nonnegative, limit >= 0.
+  int left = 0, sum = 0, best = 0;
+  for (int right = 0; right < numbers.length; right++) {
+    sum += numbers[right];
+    while (sum > limit && left <= right) {
+      sum -= numbers[left];
+      left++;
+    }
+    final length = right - left + 1;
+    if (length > best) best = length;
+  }
+  return best;
+}
+```
+Invariant: pointers advance monotonically and the sum condition holds after shrinking. Each pointer advances at most n times, so total O(n), not O(n²).
+## 4.18 Time-space trade-offs
+| Problem | Low-memory approach | More memory to save time |
+|---|---|---|
+| Duplicates | Pair checks O(n²) | Hash set, expected O(n) |
+| Range sum | Scan each time | Prefix sum |
+| Two Sum | Enumerate pairs | Complement map |
+| Fibonacci | Repeated recursion | Memoization |
+| Graph | Adjacency list | Matrix for constant-time edge lookup |
+On a memory-constrained mobile device, caching millions of entries can cause unacceptable memory consumption despite faster lookups. Justify the trade-off.
+## 4.19 Hidden complexity in Dart
+| Operation | Typical cost |
+|---|---|
+| list[index], list.length | O(1) |
+| growable list.add | Amortized O(1) |
+| list.removeLast | O(1) typical |
+| list.insert(0,x), removeAt(0) | O(n) |
+| list.contains, indexOf | O(n) |
+| List.from(list) | O(n) time and memory |
+| sublist(a,b) | O(k) for copied k elements |
+| reversed | Usually O(1) lazy view creation |
+| reversed.toList() | O(n) |
+| list.sort | Implementation-dependent; typical O(n log n) model |
+| hash-map lookup | Expected O(1) |
+| hash-map insertion | Expected amortized O(1) |
+| hash-set membership | Expected O(1) |
+| balanced tree lookup | O(log n) |
+| ListQueue end operations | Amortized O(1) |
+These are typical implementation models, not universal guarantees for all implementations. Equality and hashing may be expensive.
+```dart
+// O(n*m) worst-case.
+int countMatchesSlow(List<int> a, List<int> b) {
+  int count = 0;
+  for (final value in a) {
+    if (b.contains(value)) count++;
+  }
+  return count;
+}
+// Expected O(n+m), O(m) extra space.
+int countMatches(List<int> a, List<int> b) {
+  final lookup = b.toSet();
+  int count = 0;
+  for (final value in a) {
+    if (lookup.contains(value)) count++;
+  }
+  return count;
+}
+```
+Repeated removeAt(0) shifts remaining elements: n−1 + n−2 + ... + 1 = O(n²). Use a queue.
+```dart
+import 'dart:collection';
+
+void processQueue(List<int> numbers) {
+  final queue = ListQueue<int>.from(numbers);
+  while (queue.isNotEmpty) {
+    final current = queue.removeFirst();
+    // Process current.
+  }
+}
+```
+Constructing and scanning sublist(i) in a loop performs n+(n−1)+...+1 work in allocations alone. A lazy where iterable can rescan when requesting length repeatedly; compute unchanged counts once.
+```dart
+final count = numbers.where((x) => x.isEven).length;
+for (int i = 0; i < numbers.length; i++) {
+  // Reuse count, rather than scan the filtered iterable.
+}
+```
+## 4.20 Output-sensitive complexity
+An algorithm cannot explicitly create output faster than its size. All unique pairs: Ω(n²). All permutations: Ω(n × n!). All subsets: Ω(n × 2ⁿ). Copying n elements: Ω(n). Finding one, counting all and enumerating all solutions can have very different complexities.
+## 4.21 Pseudo-polynomial complexity
+0/1 knapsack with n items and numeric capacity W commonly uses O(nW) DP. W is a numeric value, not its bit-length. A capacity of one billion needs few bits but an O(W) array is generally impractical. Distinguish input count, numeric value and encoded length.
+## 4.22 Memory constraints
+Assuming ideal packed 64-bit entries, n² storage at n=100 takes 80 KB; n=1,000: 8 MB; n=5,000: 200 MB; n=10,000: 800 MB; n=100,000: 80 GB. Real Dart collections can require additional references, object headers and backing storage.
+@memory
+Memory Limit Exceeded can occur even when time complexity is acceptable.
+## 4.23 Lower bounds and optimality
+Under standard models: maximum in an arbitrary unsorted array needs Ω(n) inspections; comparison sorting arbitrary distinct elements needs Ω(n log n) comparisons; returning n explicit elements needs Ω(n) work; comparison searching a sorted random-access array needs Ω(log n) worst-case comparisons. Matching a lower bound with an upper bound gives Θ and asymptotic optimality under that model. Counting/radix sort can exploit noncomparison information to beat the comparison-sorting bound.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Two Sum — classic interview problem
+Given an integer array and target, return original indices of two distinct elements whose sum is target, or [] if absent. Any valid pair is acceptable. Example [3,8,11,4,7], target 15: [1,4] or [2,3]. Assume arithmetic remains exact and representable on the execution target.
+Ask: negatives allowed? Duplicates? Same index? Sorted input? Return indices or values? No solution possible?
+| Input | Target | Expected |
+|---|---:|---|
+| [] | 5 | [] |
+| [5] | 10 | [] |
+| [3,3] | 6 | [0,1] |
+| [-3,4,7] | 1 | [0,1] |
+| [0,0] | 0 | [0,1] |
+| [1,2,3] | 10 | [] |
+## 5.2 Brute force
+```dart
+List<int> twoSumBruteForce(List<int> numbers, int target) {
+  final n = numbers.length;
+  for (int i = 0; i < n; i++) {
+    for (int j = i + 1; j < n; j++) {
+      if (numbers[i] + numbers[j] == target) return [i, j];
+    }
+  }
+  return [];
+}
+```
+j=i+1 prevents reusing an index and duplicate unordered pairs.
+| Pair | Sum | Action |
+|---|---:|---|
+| (0,1) 3+8 | 11 | Continue |
+| (0,2) 3+11 | 14 | Continue |
+| (0,3) 3+4 | 7 | Continue |
+| (0,4) 3+7 | 10 | Continue |
+| (1,2) 8+11 | 19 | Continue |
+| (1,3) 8+4 | 12 | Continue |
+| (1,4) 8+7 | 15 | Found |
+Worst O(n²) time, O(1) auxiliary space. For n=100,000, n(n−1)/2 = 4,999,950,000 unique pairs. Bottleneck: repeatedly searching for y=target−x.
+## 5.3 Better — sorting and two pointers
+```dart
+class IndexedValue {
+  final int value;
+  final int index;
+  const IndexedValue(this.value, this.index);
+}
+
+List<int> twoSumWithSorting(List<int> numbers, int target) {
+  final indexed = List<IndexedValue>.generate(
+    numbers.length,
+    (i) => IndexedValue(numbers[i], i),
+  );
+  indexed.sort((a,b) => a.value.compareTo(b.value));
+
+  int left = 0, right = indexed.length - 1;
+  while (left < right) {
+    final sum = indexed[left].value + indexed[right].value;
+    if (sum == target) {
+      return [indexed[left].index, indexed[right].index];
+    }
+    if (sum < target) {
+      left++;
+    } else {
+      right--;
+    }
+  }
+  return [];
+}
+```
+Sorted values with original indices: (3,0),(4,3),(7,4),(8,1),(11,2). Start at endpoints: 3+11=14 <15, advance left; 4+11=15, return [3,2].
+@twopointer
+Why safe? If the endpoint sum is too small, pairing the current left with any value no larger than the right cannot reach target. Symmetric argument for excessive sum. Invariant: an existing solution remains in the active interval unless already found. Typical O(n log n) time for sort + linear work; O(n) extra for indices plus sorting workspace.
+## 5.4 Optimal expected-time — one-pass hash map
+For each x, calculate complement=target−x. Check previously visited values first, then store x and continue.
+@twosum
+```dart
+List<int> twoSum(List<int> numbers, int target) {
+  // Previously visited values and original indices.
+  final Map<int, int> seen = {};
+  for (int i = 0; i < numbers.length; i++) {
+    final int current = numbers[i];
+    final int complement = target - current;
+    final int? previousIndex = seen[complement];
+
+    if (previousIndex != null) {
+      return [previousIndex, i];
+    }
+    // Insert after checking to prevent self-pairing.
+    seen[current] = i;
+  }
+  return [];
+}
+```
+| Index | Value | Complement | Map before | Action |
+|---|---:|---:|---|---|
+| 0 | 3 | 12 | empty | Store 3→0 |
+| 1 | 8 | 7 | 3→0 | Store 8→1 |
+| 2 | 11 | 4 | 3→0, 8→1 | Store 11→2 |
+| 3 | 4 | 11 | 3→0, 8→1, 11→2 | Return [2,3] |
+Check BEFORE insert: with [3,3] and target 6, inserting first may erroneously return the current index itself.
+## 5.5 Correctness proof
+Invariant: before processing i, seen represents every distinct value in positions [0,i), provided no solution returned.
+Initialization: i=0 and map empty. Maintenance: if complement found, its index is strictly earlier, so the pair is valid. Otherwise inserting the current value maintains the invariant. Termination: when processing the later index of any solution, the earlier value is represented; the solution must be discovered. If loop ends, none exists.
+## 5.6 Comparison
+| Approach | Time | Auxiliary space |
+|---|---|---|
+| Brute force | Worst O(n²) | O(1) |
+| Sorting + pointers | Typical O(n log n) | O(n) |
+| Hash map | Expected O(n) | O(n) |
+At 100,000 elements, ~5 billion unique pair checks versus ~1.7 million modeled sorting work versus 100,000 hash-map iterations. Severe collisions or expensive key hashing can worsen performance. Ω(n) inspections may be necessary, so the hash approach matches the lower bound in expected time.
+## 5.7 Speak like a senior engineer
+“My initial approach enumerates unique pairs, guaranteeing correctness but taking O(n²). The bottleneck is repeated complement lookup. Sorting and two pointers improve this to typical O(n log n) while retaining indices. A hash map avoids sorting and gives expected O(n) time, O(n) space. Checking before insertion prevents self-pairing. My invariant is that the map represents previously processed values; the later member of a valid pair must find its complement.”
+## 5.8 Runnable Dart test driver
+```dart
+List<int> twoSum(List<int> numbers, int target) {
+  final Map<int, int> seen = {};
+  for (int i = 0; i < numbers.length; i++) {
+    final int? previousIndex = seen[target - numbers[i]];
+    if (previousIndex != null) return [previousIndex, i];
+    seen[numbers[i]] = i;
+  }
+  return [];
+}
+void main() {
+  final testCases = [
+    (numbers: [2, 7, 11, 15], target: 9),
+    (numbers: [3, 3], target: 6),
+    (numbers: <int>[], target: 5),
+    (numbers: [5], target: 10),
+    (numbers: [-3, 4, 7], target: 1),
+    (numbers: [0, 0], target: 0),
+    (numbers: [1, 2, 3], target: 20),
+  ];
+  for (final t in testCases) {
+    print('Input: ${t.numbers}, Target: ${t.target}, '
+        'Result: ${twoSum(t.numbers, t.target)}');
+  }
+}
+```
+Expected results: [0,1], [0,1], [], [], [0,1], [0,1], []. This uses Dart 3 record syntax. Examples are manually reasoned through; execution requires Dart SDK or online Dart playground.
+# 6. Common Traps & Edge Cases
+## Trap 1: Nested loops are not always quadratic
+```dart
+int left = 0, right = 0;
+while (right < n) {
+  while (left < right) left++;
+  right++;
+}
+```
+Both pointers advance at most n times. Count total actual movements: O(n).
+## Trap 2: Ignoring built-in operations
+A loop calling list.contains each iteration may take O(n²). Expand hidden operations such as sorting, copying, hashing and traversals.
+## Trap 3: Ignoring recursion and temporary allocations
+Recursive sum requires O(n) active stack frames despite allocating no explicit array. Include temporary arrays, copied strings, hash tables, recursion frames, intermediates and output; estimate peak simultaneous memory.
+## Trap 4: Overflow, input boundaries and mutation
+```dart
+final mid = left + (right - left) ~/ 2;
+```
+Avoid overly large midpoint addition on fixed-width integer targets. Check empty arrays before accessing numbers[0], zero, negatives, duplicates, extremes, mutation, inclusive/exclusive boundaries. BigInt handles arbitrary precision, but its operations aren't necessarily constant cost.
+## Trap 5: Forgetting total constraints
+100 test cases of size 10,000 with quadratic work implies 10¹⁰ operations. Analyze total workload, memory, output size, preprocessing/query trade-offs and hashing assumptions. A better complexity class is not automatically faster for small n.
+## Flutter and MERN language differences
+| Concept | Dart | JavaScript |
+|---|---|---|
+| Array | List<T> | Array |
+| Map | Map<K,V> | Map |
+| Set | Set<T> | Set |
+| Integer division | ~/ | Math.trunc(a/b) |
+| Arbitrary precision | BigInt | BigInt |
+| Numeric sorting | sort((a,b)=>a.compareTo(b)) | sort((a,b)=>a-b) |
+| Remove array front | removeAt(0) | shift() |
+JavaScript Number cannot exactly represent every integer above 2⁵³−1; Dart behavior also depends on native/web target. Algorithms transfer, numerical assumptions may not.
+# 7. Active Practice Ladder
+Attempt without reading solutions. One easy, two medium and two hard-level stretch patterns. Hints only.
+@practice
+## Practice method
+For each problem, record constraints, brute-force approach, complexity, bottleneck, better approach, best appropriate approach, auxiliary space, invariant, edge cases and mistakes. Suggested independent attempts: Easy 15–20 min, Medium 25–40 min, Hard 45–60 min. Hard problems are stretch goals until later chapters.
+## Chapter knowledge test
+@quiz
+## Mastery checklist
+@mastery
+## Revision cheat sheet
+| Pattern | Complexity |
+|---|---|
+| Fixed work | O(1) |
+| Halving/doubling | O(log n) |
+| Full traversal | O(n) |
+| Sequential independent loops | O(n+m) |
+| Nested independent loops | O(nm) |
+| Efficient comparison sort | O(n log n) |
+| All unique pairs / triples | O(n²) / O(n³) |
+| Monotonic pointers | O(n) |
+| Include/exclude states | O(2ⁿ) |
+| Explicit permutations | O(n × n!) |
+| Linear recursion stack | O(n) |
+| Dynamic array append | Amortized O(1) |
+| Hash lookup | Expected O(1) |
+| Adjacency-list graph | O(V+E) |
+Senior engineer golden rules: read constraints; establish correctness; identify repeated work; count actual operations; account for memory; maintain a clear invariant; justify trade-offs; test edge cases; explain optimality or why performance is sufficient.
+Type 'Next Chapter' in the chat when you're ready for Chapter 2: Arrays, Hashing & Prefix Sums.

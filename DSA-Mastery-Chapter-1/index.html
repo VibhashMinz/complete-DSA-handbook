@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DSA Mastery | Senior Engineer Handbook</title><meta name="description" content="A personal DSA learning handbook with Dart examples, visualizers, exercises and progress tracking."><link rel="stylesheet" href="assets/styles.css"><script defer src="chapters/01.js"></script><script defer src="assets/app.js"></script></head>
+<body>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#home"><span class="brand-icon">&lt;/&gt;</span><span>DSA<span class="accent">Mastery</span><small>Senior engineer handbook</small></span></a>
+  <nav aria-label="Main navigation" class="main-nav"><a href="#home" data-page="home"><span>⌂</span> Overview</a><a href="#chapter" data-page="chapter"><span>▤</span> Handbook</a><a href="#practice" data-page="practice"><span>◇</span> Practice</a><a href="#review" data-page="review"><span>□</span> Revision</a><a href="#notes" data-page="notes"><span>▱</span> My notes</a></nav>
+  <div class="side-progress"><div><span>Course progress</span><strong id="sidePercent">0%</strong></div><div class="track"><i id="sideBar"></i></div><small id="sideCount">0 of 15 chapters completed</small></div>
+  <div id="curriculum" class="curriculum"></div>
+  <div class="side-bottom"><button class="subtle" id="backup">Export progress</button><label class="subtle file-label">Import progress<input id="import" type="file" accept=".json,application/json"></label></div>
+</aside>
+<div class="workspace">
+<header class="topbar"><button id="menu" class="icon-button menu" aria-label="Toggle navigation">☰</button><div class="breadcrumb" id="crumb">My learning / Overview</div><div class="top-actions"><button id="searchButton" class="search-trigger"><span>⌕</span> Search handbook <kbd>Ctrl K</kbd></button><button id="theme" class="icon-button" aria-label="Toggle light or dark mode">☾</button><span class="avatar" aria-label="Personal learning workspace">ME</span></div></header>
+<main id="main" tabindex="-1"></main>
+</div>
+</div>
+<dialog id="searchDialog"><div class="dialog-head"><strong>Search handbook</strong><button class="icon-button" id="closeSearch" aria-label="Close search">×</button></div><input id="searchInput" type="search" placeholder="Search complexity, hashing, recursion…"><div id="searchResults"></div></dialog>
+<div role="status" id="toast"></div>
+</body></html>
