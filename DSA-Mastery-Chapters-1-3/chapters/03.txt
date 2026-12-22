@@ -1,0 +1,605 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Two pointers: move intelligently instead of searching repeatedly
+A pointer in these interview patterns is simply an index or a reference that tracks a position. Two pointers maintain two positions while exploiting a property of the input. Instead of trying every pair, determine which candidates can never be useful and discard them.
+Consider a sorted list [1, 3, 4, 6, 8, 11], target 10. Compare smallest and largest: 1+11=12, too large. Because everything to the right of 1 is at least 1, no pair containing 11 within the active interval can give 10. Discard 11. Now 1+8=9, too small; discard 1. Then 3+8=11, discard 8. Finally 3+6=9, discard 3; 4+6=10. We find a pair without enumerating every possible pair.
+The reasoning is more important than memorizing left++ or right--. Whenever a pointer moves, ask which candidates just became impossible and why.
+## 1.2 Sliding window: reuse information between overlapping ranges
+A window is a contiguous interval [left,right]. A sliding-window algorithm keeps some information about the current interval, such as its sum, length, distinct count, frequency map or maximum. When a boundary moves, update that information instead of recomputing everything.
+For [2,1,5,1,3,2], find the maximum sum of any three adjacent elements. The first sum is 2+1+5=8; slide one step by subtracting 2 and adding 1 to obtain 7. You don't need to re-add the shared elements 1 and 5. The next sum is 9, then 6. The optimal answer is 9.
+A fixed window has size k; a variable window changes size depending on its validity or optimization goal. Two pointers and sliding windows overlap as techniques, but not every two-pointer algorithm is a window (for example, merge of two sorted arrays).
+## 1.3 Real engineering: Flutter search and live telemetry
+A Flutter search or text analysis feature may process consecutive characters or tokens to detect a repeated pattern or match requirement. Instead of rerunning full scans on every substring, a frequency-state approach can update a moving region in constant expected work per boundary change. Unicode matters: a Dart String uses UTF-16 code units; a visible character can consist of multiple units, so define whether the algorithm acts on units, code points or grapheme clusters.
+In a telemetry service, a rolling average over the most recent 60 samples can be updated by subtracting the outgoing sample and adding the incoming sample. A ring buffer or queue retains the values that will expire. The update is O(1) per sample, O(k) memory for the retained samples, instead of O(k) computation per event. Time-based windows vary in number of samples; maintain timestamps and evict expired entries. Out-of-order events require additional semantics, not the simple FIFO model.
+## 1.4 Real engineering: merging sorted streams
+Suppose a Flutter app caches a sorted feed and later receives another sorted page or source of records. Merge two sorted sequences with a pointer into each. Pick the smaller current item and advance its source pointer. The combined result is built in O(n+m), rather than concatenating and performing a general sort. Duplicates require explicit identity or tie-breaking rules. The same approach is used conceptually in merge sort and merging sorted database or log streams.
+# 2. Visual Mental Model
+## 2.1 Opposite-direction pointers on sorted input
+@opposite3
+| Step | left value | right value | Sum | Decision |
+|---|---:|---:|---:|---|
+| 1 | 1 | 11 | 12 | Too high, move right |
+| 2 | 1 | 8 | 9 | Too low, move left |
+| 3 | 3 | 8 | 11 | Too high, move right |
+| 4 | 3 | 6 | 9 | Too low, move left |
+| 5 | 4 | 6 | 10 | Found |
+Invariant: if a valid pair exists and has not been returned, a valid pair remains inside the active interval. The sorted ordering makes eliminations safe. With an unsorted array this proof fails; use hashing or sort with index preservation.
+## 2.2 Same-direction read/write pointers
+@compact3
+```text
+original: [1,1,2,2,3,3]
+read   scans every element
+write  indicates next slot for a distinct value
+result:   [1,2,3, ...]
+          valid logical prefix length = 3
+```
+The contents after write are not required to be removed; many interview problems ask for logical length rather than resizing the array. Invariant: a[0..write) contains the correct compacted output for the portion read so far.
+## 2.3 Fixed window dry run (size 3)
+@fixed3
+| Window | Outgoing | Incoming | Sum | Best |
+|---|---:|---:|---:|---:|
+| [2,1,5] | — | — | 8 | 8 |
+| [1,5,1] | 2 | 1 | 7 | 8 |
+| [5,1,3] | 1 | 3 | 9 | 9 |
+| [1,3,2] | 5 | 2 | 6 | 9 |
+Window sum changes by incoming minus outgoing. A single pointer can scan the incoming positions while the outgoing index is right-k.
+## 2.4 Variable window for at most a sum limit
+@variable3
+Nonnegative array [2,1,3,1,1] and maximum allowed sum 4. Expand right; while the sum exceeds 4, remove items from left. On each right endpoint the maintained window is the longest valid ending there. This property depends on nonnegative values; negative values invalidate this greedy rule.
+| right | Add | Removed from left | Valid left | Sum | Longest |
+|---:|---:|---|---:|---:|---:|
+| 0 | 2 | None | 0 | 2 | 1 |
+| 1 | 1 | None | 0 | 3 | 2 |
+| 2 | 3 | 2 | 1 | 4 | 2 |
+| 3 | 1 | 1 | 2 | 4 | 2 |
+| 4 | 1 | 3 | 3 | 2 | 2 |
+## 2.5 Variable window for no repeated characters
+@unique3
+For "abba", expand right and shrink until the duplicate is removed. When the second b arrives, remove a then the first b; window becomes "b". The last a extends it to "ba". Maximum length is 2, not 3. An alternative last-seen-index map can jump left directly past the duplicate, but left must never move backward.
+## 2.6 Why nested loops can still be linear
+```text
+left:  0 → 1 → 2 → ... → n
+right: 0 → 1 → 2 → ... → n
+total movements ≤ 2n
+```
+A while loop inside a for loop is not automatically O(n²). Across the entire execution, each left and right index moves forward at most n times. If updates and validity checks are O(1) (or expected O(1) hash operations), total time is O(n). If the validity check scans the whole window, complexity can be worse.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Key language and shapes
+| Problem clue | Candidate pattern | Typical complexity |
+|---|---|---|
+| Sorted array, pair sum or comparison | Opposite-direction two pointers | O(n) |
+| Palindrome, mirror, reverse in place | Opposite pointers | O(n) |
+| Sorted arrays, combine or compare | One pointer per sequence | O(n+m) |
+| Remove duplicates/compact in place | Read/write pointers | O(n) |
+| Three items with target | Sort, anchor, two pointers | O(n²) |
+| Exactly k adjacent elements | Fixed-size window | O(n) |
+| Longest interval with at most X | Variable window, shrink when invalid | O(n) |
+| Shortest interval with at least X | Variable window, shrink while valid | O(n) |
+| Every required char / multiplicity | Frequency window | Expected O(n+m) |
+| Count exact k distinct | atMost(k) − atMost(k−1) | Expected O(n) |
+| Window maximum/minimum | Monotonic deque | O(n) |
+| Unsorted exact sum with negatives | Prefix + hash map (Chapter 2) | Expected O(n) |
+| Subsequence, not contiguous | Two-sequence traversal or DP | Depends on query |
+## 3.2 Constraints guide
+n ≤ 10⁵ or 10⁶ generally demands O(n) or O(n log n), so comparing all windows or pairs is usually too expensive. For fixed window size k, a naive O(nk) scan may only fit if k is tiny. For 3Sum, sorting and O(n²) are usually intended at n around 3,000. Explicit output of all pairs or triples can itself be quadratic/cubic; don't promise linear time for arbitrary output size.
+If a string has lowercase English letters, a 26-element count array may make update and validity checks constant. For unconstrained alphabet, use a map; its memory can scale with number of distinct symbols. For streaming, a fixed window needs a queue of k samples unless the source supports random access. Distinguish auxiliary memory in array problems from retained streaming state.
+## 3.3 The monotonicity test before choosing sliding window
+For longest valid window, does adding more items never restore validity once a condition is violated? For example, distinct count exceeding k: adding items cannot reduce distinct count. Removing from left makes distinct count nonincreasing. This allows safe shrinking.
+For minimum window with required coverage, adding items cannot destroy coverage; removing may destroy it. Once valid, shrink while valid to find the shortest ending at that right endpoint.
+For exact sums with negatives, adding can reduce the sum and removing can increase it. Example [4,-2], target 2: shrinking immediately after seeing 4 discards 4, even though the full window [4,-2] sums to 2. Prefix sums/hashing may be better. Fixed-length windows still handle negatives because no feasibility decision depends on sum monotonicity.
+A monotone property is a sufficient way to justify many two-pointer windows, not a magic keyword. For special patterns (e.g., character replacement with stale maximum frequency), prove the specific invariant rather than relying on a generic rule.
+## 3.4 Interview clarification checklist
+Is the subsequence contiguous (subarray/substring) or may skip elements? Is input sorted? Return length, range, count, or actual values? May we mutate or sort? Are negatives or duplicates allowed? Is the empty result permitted? Does "at most" differ from "exactly"? Are target multiplicities important? What representation should characters use? What is k=0 behavior? Should we return all ties or any?
+# 4. Complete Concept Map: Basic → Advanced
+## 4.1 Opposite pointers: sorted pair sum
+Invariant: the active interval contains a solution if one exists and no answer has returned. If sum too small, current left cannot pair with any remaining right; if too large, current right cannot pair with any remaining left.
+```dart
+List<int> sortedTwoSum(List<int> a, int target) {
+  int left = 0, right = a.length - 1;
+  while (left < right) {
+    final sum = a[left] + a[right];
+    if (sum == target) return [left, right];
+    if (sum < target) {
+      left++;
+    } else {
+      right--;
+    }
+  }
+  return [];
+}
+```
+Time O(n), auxiliary O(1). Input must be nondecreasing. If unsorted and returning original indices, sort value/index pairs (O(n log n) typical) or prefer a map (expected O(n)). The while condition left < right prevents using one index twice. Negative values are fine because ordering, not positivity, is the proof.
+## 4.2 Mirror comparison and palindrome
+Invariant: everything outside [left,right] has already matched its mirrored partner. For an ASCII case-insensitive alphanumeric palindrome, ignore punctuation and compare normalized symbols. If Unicode is required, clarify normalization and character semantics.
+```dart
+bool isAsciiPalindrome(String s) {
+  bool valid(int c) =>
+      (c >= 48 && c <= 57) ||
+      (c >= 65 && c <= 90) ||
+      (c >= 97 && c <= 122);
+  int lower(int c) => c >= 65 && c <= 90 ? c + 32 : c;
+  int l = 0, r = s.length - 1;
+  while (l < r) {
+    if (!valid(s.codeUnitAt(l))) { l++; continue; }
+    if (!valid(s.codeUnitAt(r))) { r--; continue; }
+    if (lower(s.codeUnitAt(l)) != lower(s.codeUnitAt(r))) {
+      return false;
+    }
+    l++;
+    r--;
+  }
+  return true;
+}
+```
+Time O(n), auxiliary O(1). Reversal uses an analogous invariant: positions outside the active interval are final. Empty and all-punctuation strings are valid under this definition.
+## 4.3 Read/write pointers: compact a sorted array
+Invariant: a[0..write) contains the unique sorted values from all processed positions. read moves forward every iteration; write advances only when a distinct value is kept.
+```dart
+int removeDuplicates(List<int> a) {
+  if (a.isEmpty) return 0;
+  int write = 1;
+  for (int read = 1; read < a.length; read++) {
+    if (a[read] != a[write - 1]) {
+      a[write] = a[read];
+      write++;
+    }
+  }
+  return write;
+}
+```
+Time O(n), auxiliary O(1). Returns logical length, mutates array. For stable filter/compaction, test a predicate rather than equality. To keep at most m copies in sorted input: if write < m or a[read] != a[write−m], copy the element. Handle m=0 separately. Avoid removeAt inside loop because shifting may cost O(n²).
+## 4.4 Parallel pointers: merge sorted sequences
+Invariant: output already contains exactly the smallest processed values in sorted order. Compare heads, append the smaller, advance its pointer; when one source is exhausted, append the other remainder.
+```dart
+List<int> mergeSorted(List<int> a, List<int> b) {
+  final out = <int>[];
+  int i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] <= b[j]) {
+      out.add(a[i++]);
+    } else {
+      out.add(b[j++]);
+    }
+  }
+  while (i < a.length) { out.add(a[i++]); }
+  while (j < b.length) { out.add(b[j++]); }
+  return out;
+}
+```
+Time O(n+m), auxiliary O(1) excluding O(n+m) output. To merge into a first buffer with unused space at its end, start from the tails and write backwards so unprocessed input isn't overwritten. For multiset intersection, when equal append and advance both; else advance smaller. For subsequence matching, advance pattern pointer only when current text matches its next symbol; text pointer always advances.
+## 4.5 Partitioning: Dutch national flag
+Three regions handle values 0,1,2 (or <pivot, =pivot, >pivot). Invariant: [0,low)=0, [low,mid)=1, (high,n)=2, [mid,high] unknown. A 2 swapped from mid with high brings an unknown item into mid, so do not advance mid for that case.
+```dart
+void sortColors(List<int> a) {
+  // Assumes every value is 0, 1 or 2.
+  int low = 0, mid = 0, high = a.length - 1;
+  void swap(int i, int j) {
+    final t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  while (mid <= high) {
+    if (a[mid] == 0) {
+      swap(low, mid);
+      low++;
+      mid++;
+    } else if (a[mid] == 1) {
+      mid++;
+    } else {
+      swap(mid, high);
+      high--;
+    }
+  }
+}
+```
+Time O(n), space O(1), not stable. This generalizes to quicksort 3-way partitioning for duplicate-heavy data. Test [2,0], all same color, empty input, and invalid values if outside preconditions.
+## 4.6 3Sum and k-Sum
+Sort a copy; fix one index and solve sorted pair sum in its suffix. Skip equal anchors and equal matched values to return unique value triples. Duplicates are valid in the same triple if they appear at distinct indices.
+```dart
+List<List<int>> threeSum(List<int> a) {
+  final b = [...a]..sort();
+  final out = <List<int>>[];
+  for (int i = 0; i + 2 < b.length; i++) {
+    if (i > 0 && b[i] == b[i - 1]) continue;
+    if (b[i] > 0) break; // target is 0.
+    int l = i + 1, r = b.length - 1;
+    while (l < r) {
+      final sum = b[i] + b[l] + b[r];
+      if (sum < 0) {
+        l++;
+      } else if (sum > 0) {
+        r--;
+      } else {
+        out.add([b[i], b[l], b[r]]);
+        final x = b[l], y = b[r];
+        while (l < r && b[l] == x) { l++; }
+        while (l < r && b[r] == y) { r--; }
+      }
+    }
+  }
+  return out;
+}
+```
+Invariant: each anchor processes all viable pairs in its suffix; duplicate anchors/pair values are skipped only after accounting for their unique value tuple. Typical sort O(n log n), scan O(n²), O(n) extra for sorted copy plus sorting workspace, output may be O(n²). General k-Sum fixes k−2 anchors recursively and finishes with two pointers; worst O(n^(k−1)) for constant k, plus sort/output costs. Min/max possible remaining sums can prune infeasible anchors; arithmetic must fit exact range.
+## 4.7 Two pointers on optimization: container with most water
+Area between positions l and r = min(h[l],h[r]) × (r−l). If left height is shorter (or equal), any interval pairing left with a closer right has width smaller and height no greater than h[l]. Hence that left cannot improve beyond current area and can be discarded.
+```dart
+int maxArea(List<int> h) {
+  int l = 0, r = h.length - 1, best = 0;
+  while (l < r) {
+    final height = h[l] < h[r] ? h[l] : h[r];
+    final area = height * (r - l);
+    if (area > best) best = area;
+    if (h[l] <= h[r]) {
+      l++;
+    } else {
+      r--;
+    }
+  }
+  return best;
+}
+```
+@water3
+Invariant: best includes all evaluated containers and no discarded endpoint can produce a better result than a container already evaluated. O(n) time, O(1) space; heights nonnegative. Unlike sorted sum, ordering is not necessary; the elimination proof uses width and limiting height.
+## 4.8 Fixed window numeric template
+Invariant: after initialization and each slide, sum equals the exact k items within [r−k+1,r]. For invalid k, choose behavior explicitly (here throw).
+```dart
+int maxFixedSum(List<int> a, int k) {
+  if (k <= 0 || k > a.length) throw RangeError('Invalid k');
+  int sum = 0;
+  for (int i = 0; i < k; i++) sum += a[i];
+  int best = sum;
+  for (int r = k; r < a.length; r++) {
+    sum += a[r] - a[r - k];
+    if (sum > best) best = sum;
+  }
+  return best;
+}
+```
+O(n) time, O(1) auxiliary. Initialize from first valid window, not zero, so all-negative inputs work. Window average uses sum/k; avoid floating rounding when comparing fixed-size averages by comparing sums. For streaming, retain last k values (O(k) memory).
+## 4.9 Fixed window frequency / anagram matching
+For pattern length m, slide a length-m window over text. Frequency equality indicates an anagram. With a fixed small alphabet, comparing 26 counters is O(1) with respect to n. Rather than compare entire dynamic map each slide, maintain number of mismatched frequency slots, or a missing-count invariant.
+```dart
+List<int> findAnagramStarts(String s, String p) {
+  // Lowercase ASCII a-z only. Empty pattern returns [].
+  if (p.isEmpty || p.length > s.length) return [];
+  final need = List<int>.filled(26, 0);
+  final have = List<int>.filled(26, 0);
+  for (final c in p.codeUnits) { need[c - 97]++; }
+  bool matches() {
+    for (int i = 0; i < 26; i++) {
+      if (need[i] != have[i]) return false;
+    }
+    return true;
+  }
+  final out = <int>[];
+  for (int r = 0; r < s.length; r++) {
+    have[s.codeUnitAt(r) - 97]++;
+    if (r >= p.length) {
+      have[s.codeUnitAt(r - p.length) - 97]--;
+    }
+    if (r >= p.length - 1 && matches()) {
+      out.add(r - p.length + 1);
+    }
+  }
+  return out;
+}
+```
+Invariant: need is fixed pattern frequency and have exactly represents current length-m window once full. O(n+m) for alphabet size 26, O(26)=O(1) auxiliary excluding output. For arbitrary alphabet U, a full slot scan is O(U) each time; maintain incremental matches instead.
+## 4.10 Variable window: longest with an upper-bound constraint
+Invariant: after shrinking invalid windows, current [l,r] is valid and is a longest valid window ending at r. This requires validity to be monotone when extending/shrinking.
+```dart
+int longestAtMostSum(List<int> a, int limit) {
+  // Requires nonnegative entries and nonnegative limit.
+  int l = 0, sum = 0, best = 0;
+  for (int r = 0; r < a.length; r++) {
+    sum += a[r];
+    while (sum > limit && l <= r) {
+      sum -= a[l++];
+    }
+    final len = r-l+1;
+    if (len > best) best = len;
+  }
+  return best;
+}
+```
+O(n) time and O(1) auxiliary. Empty window length 0 is valid for limit≥0. If all items exceed limit, answer 0. For at-most-k distinct, increment count at right; while map.length>k, decrement count at left and remove zero counts. Removing zero keys is essential because map.length otherwise counts symbols no longer present.
+## 4.11 Variable window: shortest with a lower-bound constraint
+For positive target and nonnegative elements, grow until sum≥target, record length, then shrink WHILE VALID to reveal shorter candidates. Different from longest-upper-bound pattern, where shrink WHILE INVALID and update afterward.
+```dart
+int shortestAtLeastSum(List<int> a, int target) {
+  if (target <= 0) throw ArgumentError('Positive target required');
+  int l=0, sum=0, best=a.length+1;
+  for (int r=0; r<a.length; r++) {
+    sum += a[r];
+    while (sum >= target) {
+      final len=r-l+1;
+      if (len < best) best=len;
+      sum -= a[l++];
+    }
+  }
+  return best == a.length+1 ? 0 : best;
+}
+```
+Invariant: every valid candidate ending at current r is considered as left advances; once a valid start is discarded, future windows beginning there would be longer than the candidate already recorded. Time O(n), O(1) auxiliary; negative values require a different approach.
+## 4.12 Frequency window: minimum covering substring
+Need multiplicity, not mere membership. E.g., target "AABC" needs two A’s. Maintain required frequencies, current frequencies and number of distinct required keys whose counts are satisfied. When count equals threshold, increment formed; if removing causes count to fall below threshold, decrement formed. Ignore unrelated symbols in formed count.
+```dart
+String minCover(String s, String t) {
+  // UTF-16 code-unit semantics; ASCII interview inputs are safe.
+  if (t.isEmpty || t.length > s.length) return '';
+  final need = <int,int>{};
+  final have = <int,int>{};
+  for (final c in t.codeUnits) { need[c]=(need[c]??0)+1; }
+  int formed=0, l=0, bestStart=0, bestLen=s.length+1;
+  for (int r=0; r<s.length; r++) {
+    final c=s.codeUnitAt(r);
+    if (need.containsKey(c)) {
+      have[c]=(have[c]??0)+1;
+      if (have[c]==need[c]) formed++;
+    }
+    while (formed == need.length) {
+      final len=r-l+1;
+      if (len<bestLen) { bestLen=len; bestStart=l; }
+      final x=s.codeUnitAt(l++);
+      if (need.containsKey(x)) {
+        if (have[x]==need[x]) formed--;
+        have[x]=have[x]!-1;
+      }
+    }
+  }
+  return bestLen==s.length+1 ? '' : s.substring(bestStart,bestStart+bestLen);
+}
+```
+@cover3
+Invariant: formed counts exactly the required key types whose multiplicities are met, and have stores current needed-key counts. Shrinking while valid checks each useful minimum ending window. Expected O(n+m) time including output copy, O(u) auxiliary where u is distinct target characters. For ADOBECODEBANC, ABC → BANC. Empty target must be handled before the while loop.
+## 4.13 Count windows: exactly K using at-most difference
+For a nonnegative integer-valued statistic such as distinct count, count(exactly k)=count(at most k)−count(at most k−1). For each right endpoint after shrinking to a valid longest interval [l,r], every suffix starting at l…r also satisfies at-most K, so add r−l+1. This is the counting invariant.
+```dart
+int atMostDistinct(List<int> a, int k) {
+  if (k < 0) return 0;
+  final count=<int,int>{};
+  int l=0, answer=0;
+  for (int r=0; r<a.length; r++) {
+    count[a[r]]=(count[a[r]]??0)+1;
+    while (count.length>k) {
+      final x=a[l++];
+      final c=count[x]!-1;
+      if (c==0) { count.remove(x); } else { count[x]=c; }
+    }
+    answer += r-l+1;
+  }
+  return answer;
+}
+
+int exactlyDistinct(List<int> a, int k) =>
+    atMostDistinct(a,k)-atMostDistinct(a,k-1);
+```
+For [1,2,1], atMost(2)=6, atMost(1)=3, exactly 2=3. Expected O(n), O(min(n,k+1)) space during one scan for k≥0. Count can exceed 32-bit range. Exact sum counts can use a similar difference for nonnegative integer sums; with negatives use prefix frequencies instead.
+## 4.14 Longest substring without repeating characters: jump pointer
+Whenever a new character has appeared within current window, set left to one position after its previous occurrence. When previous occurrence lies before left, do NOT move backwards.
+```dart
+int longestUnique(String s) {
+  final last=<int,int>{};
+  int l=0, best=0;
+  for (int r=0; r<s.length; r++) {
+    final c=s.codeUnitAt(r);
+    final prev=last[c];
+    if (prev!=null && prev>=l) l=prev+1;
+    last[c]=r;
+    final len=r-l+1;
+    if (len>best) best=len;
+  }
+  return best;
+}
+```
+Invariant: [l,r] contains no duplicates and is the longest unique suffix of processed prefix. The map stores latest occurrence of every observed symbol. Expected O(n) time and O(u) auxiliary. "abba" is critical: at final a, previous a at index 0 is outside left=2; left must stay 2.
+## 4.15 Monotonic deque for fixed-window extrema
+For maximum, store indices with nonincreasing values. Before adding the current index, remove expired indices from front; remove smaller or equal values from back because new value is at least as large and expires later. Front is maximum. Indices matter to distinguish duplicates and expiration.
+```dart
+import 'dart:collection';
+
+List<int> windowMaximum(List<int> a, int k) {
+  if (k<=0 || k>a.length) throw RangeError('Invalid k');
+  final dq=ListQueue<int>();
+  final out=<int>[];
+  for (int r=0; r<a.length; r++) {
+    while (dq.isNotEmpty && dq.first <= r-k) {
+      dq.removeFirst();
+    }
+    while (dq.isNotEmpty && a[dq.last] <= a[r]) {
+      dq.removeLast();
+    }
+    dq.addLast(r);
+    if (r>=k-1) out.add(a[dq.first]);
+  }
+  return out;
+}
+```
+@deque3
+Invariant: deque stores only live candidate indices, values decreasing, front is largest. Each index enters/exits at most once, O(n) time, O(k) auxiliary plus output. Naively rescanning whenever max leaves is O(nk). For minimum, reverse comparisons. We'll explore monotonic structures fully in Chapter 6. A monotonic deque over prefix sums can also handle shortest sum-at-least-target with negative values, because it discards dominated prefix states; this is not ordinary sliding-window sum monotonicity.
+## 4.16 Circular fixed windows and boundary handling
+For a circular length-n array, a fixed-size window k≤n may wrap around from last index to first. Use modulo for incoming index and advance exactly n distinct start positions. Guard n=0 and k before modulo.
+```dart
+int maxCircularFixedSum(List<int> a,int k) {
+  final n=a.length;
+  if (k<=0 || k>n) throw RangeError('Invalid k');
+  int sum=0;
+  for (int i=0;i<k;i++) sum+=a[i];
+  int best=sum;
+  for (int start=1;start<n;start++) {
+    sum += a[(start+k-1)%n] - a[start-1];
+    if (sum>best) best=sum;
+  }
+  return best;
+}
+```
+Invariant: sum describes k distinct consecutive positions modulo n for current start. O(n) time/O(1) auxiliary; k=n returns total sum for every start. If the problem explicitly permits multiple revolutions, this precondition and logic must change.
+## 4.17 Pattern selection and common templates
+| Need | Move left | Update answer |
+|---|---|---|
+| Sorted pair | Based on comparison | On equality |
+| Compaction | Write only on accepted item | Return logical length |
+| Fixed window | Always every step once full | After exact size k |
+| Longest valid | While invalid | After valid restored |
+| Shortest covering | While valid | Before removing |
+| Count at most | While invalid | Add number of valid suffixes |
+| Monotonic extrema | Expire stale indices and discard dominated tails | Read front when full |
+Keep add/remove operations symmetric. A range count or sum should reflect exactly the current interval, not an imagined interval. An implementation detail such as replacing a map with a bounded alphabet array changes constants and memory but not the underlying invariant.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Longest Substring Without Repeating Characters
+Given a string s, return the maximum length of a contiguous substring with no repeated symbol. Define symbol as ASCII/UTF-16 code unit for our implementation; Unicode code points or grapheme clusters require a different tokenizer. Empty input returns 0.
+| Input | Answer | Example |
+|---|---:|---|
+| "" | 0 | empty |
+| "a" | 1 | a |
+| "bbbb" | 1 | b |
+| "abcabcbb" | 3 | abc |
+| "pwwkew" | 3 | wke |
+| "abba" | 2 | ab or ba |
+| "dvdf" | 3 | vdf |
+The word substring means contiguous. "pwke" for pwwkew skips a w and is not a substring. Duplicates are case-sensitive. If asked to return actual substring, store best start/length and extract once at the end.
+## 5.2 Brute force: enumerate every range and test it
+```dart
+int bruteUnique(String s) {
+  int best=0;
+  for(int l=0;l<s.length;l++) {
+    for(int r=l;r<s.length;r++) {
+      final set=<int>{};
+      bool valid=true;
+      for(int i=l;i<=r;i++) {
+        if(!set.add(s.codeUnitAt(i))) { valid=false; break; }
+      }
+      if(valid && r-l+1>best) best=r-l+1;
+    }
+  }
+  return best;
+}
+```
+There are n(n+1)/2 ranges and each can require O(n) scans. Upper bound expected O(n³) (tight when all symbols distinct in a general alphabet), O(u) extra memory per candidate. For a fixed finite alphabet, a duplicate can cap scan length, but the algorithm still enumerates Θ(n²) ranges. Repeatedly rebuilding the Set is bottleneck.
+## 5.3 Improved brute force: reuse Set for a fixed left
+```dart
+int betterUnique(String s) {
+  int best=0;
+  for(int l=0;l<s.length;l++) {
+    final seen=<int>{};
+    for(int r=l;r<s.length;r++) {
+      if(!seen.add(s.codeUnitAt(r))) break;
+      final len=r-l+1;
+      if(len>best) best=len;
+    }
+  }
+  return best;
+}
+```
+Since adding more cannot remove a duplicate, stop extending when one appears. Expected O(n²) upper bound, O(u) extra. For all-distinct length-n input, n+(n−1)+...+1 insertions. We eliminate rescanning each candidate but still restart at every left.
+## 5.4 Optimal approach A: sliding set
+Observe that when a duplicate arrives, all suffixes of the current unique window are already unique. Instead of discarding the entire window, remove leftmost characters through the previous occurrence of the duplicate, then add the incoming one.
+```dart
+int longestUniqueSet(String s) {
+  final window=<int>{};
+  int left=0,best=0;
+  for(int right=0;right<s.length;right++) {
+    final c=s.codeUnitAt(right);
+    while(window.contains(c)) {
+      window.remove(s.codeUnitAt(left));
+      left++;
+    }
+    window.add(c);
+    final len=right-left+1;
+    if(len>best) best=len;
+  }
+  return best;
+}
+```
+Expected O(n) time, O(u) extra. Each character is inserted once and removed at most once. Invariant: set equals exactly the unique elements of current window and no duplicate remains. The inner loop is amortized linear in total because left never reverses.
+## 5.5 Optimal approach B: latest-index map jumps left
+Instead of removing one by one, store last seen position. The current window is already unique, so only incoming symbol can violate uniqueness. Jump left to max(left,last[c]+1) if a previous position is present.
+@jump3
+| right | Character | Last seen | left after jump | Window | best |
+|---:|---|---:|---:|---|---:|
+| 0 | a | absent | 0 | a | 1 |
+| 1 | b | absent | 0 | ab | 2 |
+| 2 | b | 1 | 2 | b | 2 |
+| 3 | a | 0 | 2 | ba | 2 |
+Note right=3: earlier a at 0 is outside window. Jumping to 1 would include both b occurrences. Use max, never unconditional assignment.
+```dart
+int longestUnique(String s) {
+  // Map UTF-16 code unit -> most recent index.
+  final Map<int,int> last = {};
+  int left=0, best=0;
+  for(int right=0;right<s.length;right++) {
+    final c=s.codeUnitAt(right);
+    final previous=last[c];
+    // Move left only when the duplicate belongs to our window.
+    if(previous!=null && previous>=left) {
+      left=previous+1;
+    }
+    last[c]=right;
+    final length=right-left+1;
+    if(length>best) best=length;
+  }
+  return best;
+}
+
+void main() {
+  print(longestUnique('abcabcbb')); // 3
+  print(longestUnique('abba'));     // 2
+  print(longestUnique('bbbb'));     // 1
+  print(longestUnique('pwwkew'));   // 3
+  print(longestUnique('dvdf'));     // 3
+  print(longestUnique(''));         // 0
+}
+```
+Expected O(n) time, O(u) extra for distinct symbols seen. Set version stores only current window; map version retains latest positions even when outside it. Both are asymptotically optimal by input-reading lower bound for arbitrary strings. Map jumps may reduce actual operations; not necessarily superior under all workloads.
+## 5.6 Correctness proof
+Initialization: before first index, empty window is unique, left=0, best=0 and last empty.
+Maintenance: assume [left,right−1] is longest unique suffix ending at previous index. Incoming c can only duplicate itself, since old window was valid. If c's previous occurrence is p within window, any valid suffix ending at right must start after p; setting left=p+1 removes exactly the violating occurrence plus earlier characters, making the resulting suffix longest valid. If p is outside window or absent, existing left remains earliest valid start; extending cannot make a formerly invalid longer suffix valid. Update last and best.
+Termination: each nonempty substring ends at some right. For each right, the algorithm records length of its longest valid suffix. Maximum over endpoints equals longest unique substring overall. Empty input returns 0.
+| Approach | Expected time | Auxiliary |
+|---|---|---|
+| Recheck every range | O(n³) upper bound | O(u) |
+| Reuse set per start | O(n²) upper bound | O(u) |
+| Sliding set | O(n) | O(u) |
+| Latest-index map | O(n) | O(u) |
+Here u is distinct symbol count. For a bounded alphabet, memory can be constant relative to n. A precise complexity for a general alphabet also depends on hashing costs.
+## 5.7 Talk like a senior engineer
+“I'll begin with enumerating ranges and testing uniqueness, which can perform cubic work. Reusing a set for each start removes redundant rescans but still restarts for each start. Uniqueness is monotone under removal: when an incoming character repeats, remove the prefix through its earlier occurrence. Since both pointers only move forward, total work is expected O(n). A last-seen map can jump left directly, but I must not move left backwards. My invariant is the window is the longest unique suffix ending at the current right position. I would test abba, all repeats, empty input, and clarify character semantics.”
+# 6. Common Traps & Edge Cases
+## Trap 1: Choosing a window without a valid monotonic property
+For fixed-size sums negatives are safe, but variable exact sum or sum-at-least logic can fail when negatives exist. Prove why a pointer move eliminates candidates safely. Prefix sums/hashing (Chapter 2) or prefix deque may be needed. Sorted two-sum needs sorted ordering; an unsorted array has no straightforward pair elimination.
+## Trap 2: Confusing inclusive and exclusive boundaries
+For inclusive [l,r], length=r−l+1. For half-open [l,r), length=r−l. For fixed k, first full window ends at k−1 and outgoing element when r≥k is a[r−k]. Handle k=1, k=n, k=0, k>n and empty list. For counting at most k, adding a length of 0 for empty window is correct.
+## Trap 3: Shrink direction, answer timing and stale keys
+Longest valid: shrink while invalid and record afterward. Shortest covering: record while valid before shrinking. Remove zero-frequency keys if relying on distinct count; decrement formed only when a required multiplicity falls below threshold. In monotonic deque, remove expired indices, not just values. While processing a 2 in Dutch flag, don't advance mid until the swapped-in unknown has been examined.
+## Trap 4: Moving pointers backwards or discarding duplicates incorrectly
+For jumping latest-index map, left=max(left,p+1) not unconditional p+1. Use distinct indices for pair sum. For unique value triples, skip duplicates at anchors and matched pair positions without losing needed multiplicities. In compaction, preserve read elements until consumed; return logical length rather than assuming tail values are removed. When two pointers move the same direction, each movement should have a clear reason.
+## Trap 5: Ignoring numeric, output, streaming and character semantics
+Use correct exact integer range for sum/product and counts up to n(n+1)/2. A fixed window over a random-access array can maintain O(1) auxiliary state, but a true stream needs to remember outgoing values. Creating every substring is not O(1); extract requested result once. Dart codeUnitAt and length are UTF-16-based, so emoji and combining marks may occupy multiple units. Clarify alphabet constraints; use rune lists or grapheme-aware tokenization if required, and account for allocation. If no valid result exists, return the agreed sentinel.
+# 7. Active Practice Ladder
+These exercises are new; hints are deliberately small. Try on paper with boundary cases before coding, then record your invariant and explain why every movement is safe.
+@practice
+## Practice routine
+For each problem, identify contiguity or sortedness, derive a simple baseline, specify the maintained state, prove why the next pointer move is safe, count boundary movements, and test empty/singleton/duplicate/negative cases where relevant. Suggested time: Easy 15–20 min, Medium 25–40 min, Hard 45–60 min. Hard assignments may require revisiting later chapters.
+## Chapter knowledge assessment
+@quiz
+## Mastery checklist
+@mastery
+## Revision cheat sheet
+| Pattern | Remember |
+|---|---|
+| Sorted two-sum | Too small move left; too large move right |
+| Mirror comparison | Process ends; skip ignored symbols |
+| In-place compaction | Read scans; write is next output slot |
+| Merge | Advance smaller head; append rest |
+| Dutch flag | Process swapped-in unknown |
+| 3Sum | Sort, anchor, two pointers, skip duplicates |
+| Container area | Move shorter wall |
+| Fixed-size sum | Add entering, subtract leaving |
+| Fixed frequency | Track needed and current counts |
+| Longest valid | Shrink invalid, record valid |
+| Minimum cover | Record while valid, then shrink |
+| At most K count | Add r−l+1 |
+| Exactly K count | AtMost(K)−AtMost(K−1) |
+| Jump pointer | Never move left backwards |
+| Deque maximum | Store live nondominated indices |
+| Negative exact sums | Prefer prefix frequency map |
+The lasting principle: do not move a pointer merely because a familiar template does so. Derive what the move eliminates, preserve the invariant, and show that total progress is bounded.
+Type 'Next Chapter' when you're ready for Chapter 4: Binary Search.
