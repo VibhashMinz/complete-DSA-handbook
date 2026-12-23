@@ -1,0 +1,424 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 The recurring range-query problem
+Assume a list of N numbers represents per-minute request counts, item inventory, or scores. A query asks for a summary over consecutive positions; an update changes one or more values. The obvious solution scans the requested range. It is perfectly reasonable for a single query. But if there are 100,000 values and 100,000 interleaved operations, scanning every range can require 10 billion visits. The solution is not "add threads" or memorize a tree class. Store summaries from which future answers can be composed, then update only affected summaries.
+Prefix sums store the total of every prefix. A difference array stores how adjacent values differ. A segment tree stores aggregates for a hierarchy of disjoint ranges. A Fenwick tree stores specially chosen aligned blocks determined by binary indices. Sweep line sorts changes by coordinate, moving through event positions instead of visiting every possible coordinate. These are related answers to a common engineering question: what is the minimal state needed to maintain a useful aggregate?
+A range query is usually NOT the same as a subsequence query. A range is contiguous. This chapter uses zero-based half-open ranges [l,r) throughout: l included, r excluded, length r-l; valid bounds 0 ≤ l ≤ r ≤ n. Fenwick internals are one-based, but public methods use zero-based indices. A point assignment means a[i]=x; a point increment means a[i]+=delta. Never confuse them.
+## 1.2 Engineering example: live metrics and viewport layouts
+A client application that displays a long, variable-height list needs the total height preceding an item to find its pixel offset. If a row's measured height changes, a Fenwick tree over row heights can maintain prefix offsets in logarithmic time, and prefix selection can locate the visible row (if heights are nonnegative). This is an illustrative algorithmic design, not a claim that Flutter's ListView internally uses a Fenwick tree. A monitoring service could maintain a segment tree of per-minute counts or maxima for a bounded rolling time window; storage, expiration, concurrency and sampling require separate engineering decisions. Static reports may prefer prefix sums because queries are constant time.
+## 1.3 Engineering example: overlapping time reservations
+A booking or capacity planner can convert half-open reservations into start (+1) and end (-1) events. Sort event timestamps, aggregate changes at equal times, and track concurrent reservations and covered time. This avoids allocating an array spanning years of timestamps. In geometry, a rectangle union is a sweep over x in which the active y-coverage changes dynamically; a segment tree can maintain that covered length. Production scheduling and spatial systems often use specialized indexes, but the invariant is transferable.
+
+# 2. Visual Mental Model
+## 2.1 Segment tree memory and disjoint cover
+For a=[2,1,5,3,4,2,6,1], a perfect tree of eight leaves has the following aggregates (half-open intervals). Array storage uses root 1, children 2p and 2p+1. Leaves at size+i; unused extra leaves hold the identity.
+```text
+                     [0,8):24  p=1
+                /                     \
+          [0,4):11 p=2              [4,8):13 p=3
+          /         \               /         \
+     [0,2):3     [2,4):8       [4,6):6      [6,8):7
+      /  \        /  \          /  \         /  \
+     2    1      5    3        4    2       6    1
+     8    9     10   11       12   13      14   15
+```
+Query [1,7) = [1,2)+[2,4)+[4,6)+[6,7) = 1+8+6+6 = 21. The nodes chosen are disjoint and cover the query exactly. Assign a[2]=7: leaf 10 changes 5→7; parent 5 changes 8→10; parent 2 changes 11→13; root changes 24→26. Only a single root path is affected. Query now returns 23.
+@seg15
+## 2.2 Lazy propagation: pending work is not missing work
+Add 3 to range [0,4) of [2,1,5,3,4,2,6,1]. Node [0,4) stores sum 11+3×4=23; root 36; descendants can remain old temporarily. Store lazy tag +3 at that node. A full-cover query uses its exact sum immediately. A partial query must push: [0,2) becomes 3+3×2=9, [2,4) becomes 8+3×2=14, parent tag clears; then recurse. A leaf's accumulator is its true value after all ancestor tags are applied along the path. Pushing preserves the parent's sum; pulling recalculates it after child changes. A fully covered node's summary always includes its own pending tag.
+@lazy15
+## 2.3 Fenwick tree: binary blocks
+lowbit(i)=i & -i isolates the least significant set bit of a positive integer. The internal entry bit[i] covers one-based indices i-lowbit(i)+1 through i. For a=[2,1,5,3,4,2,6,1]:
+| i (one-based) | Binary | lowbit | Covered one-based range | bit[i] |
+|---|---|---|---|---|
+| 1 | 0001 | 1 | 1..1 | 2 |
+| 2 | 0010 | 2 | 1..2 | 3 |
+| 3 | 0011 | 1 | 3..3 | 5 |
+| 4 | 0100 | 4 | 1..4 | 11 |
+| 5 | 0101 | 1 | 5..5 | 4 |
+| 6 | 0110 | 2 | 5..6 | 6 |
+| 7 | 0111 | 1 | 7..7 | 6 |
+| 8 | 1000 | 8 | 1..8 | 24 |
+prefix(7), sum [0,7): visit internal indices 7→6→4→0, add 6+6+11=23. Removing lowbit discards the rightmost covered block. Add +2 to zero-based index 2: internal 3→4→8→16 (stop), because precisely those blocks contain this element. Binary addition of lowbit climbs to a containing block. Each operation touches O(log n) blocks. Range [l,r)=prefix(r)-prefix(l).
+@bit15
+## 2.4 Sweep line: event order, not every coordinate
+Reservations [1,4),[2,5),[4,7),[8,9). Group equal endpoints before interpreting the next interval. At t=4 one ends and another starts; net change 0. Active count after event x applies to [x,nextX).
+| x | Net event | Active after event | Next span |
+|---|---|---|---|
+| 1 | +1 | 1 | [1,2) |
+| 2 | +1 | 2 | [2,4) |
+| 4 | 0 | 2 | [4,5) |
+| 5 | -1 | 1 | [5,7) |
+| 7 | -1 | 0 | [7,8) |
+| 8 | +1 | 1 | [8,9) |
+| 9 | -1 | 0 | end |
+Peak concurrency=2; union length=(7-1)+(9-8)=7. No need to process individual integers within a span.
+@sweep15
+## 2.5 Coordinate compression
+Input values [1000000000,-4,20,-4,600]. Sorted distinct values [-4,20,600,1000000000] map to ranks [3,0,1,0,2]. Rank preserves equality and ordering, not physical distance. For geometric coverage, compressed elementary interval j means [coords[j],coords[j+1]), with actual width coords[j+1]-coords[j]. For a query about all numbers < x, use lower_bound(x); ≤ x uses upper_bound(x). Include every future update coordinate offline or use a dynamic balanced tree.
+@compress15
+
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Decision checklist
+| Problem clue | First candidate | Why |
+|---|---|---|
+| Immutable array, many sum queries | Prefix sum | O(1) query |
+| Batch range additions, final array only | Difference array | O(1) per update |
+| Interleaved point updates + sum queries | Fenwick or segment tree | O(log n) each |
+| Interleaved point updates + min/max/GCD | Segment tree | associative aggregate |
+| Range additions + point queries | Difference Fenwick | maintain differences |
+| Range additions + range sums | Lazy tree or two Fenwicks | logarithmic both |
+| Range assignment + range max/sum | Lazy tree | compose overwrite tags |
+| Count smaller values, inversions | Compression + Fenwick | rank frequencies |
+| k-th active element, prefix threshold | Fenwick binary lift or tree descent | nonnegative counts |
+| Many sparse intervals/overlap | Sorted event sweep | skip coordinate gaps |
+| Rectangle union area | Sweep + coverage segment tree | dynamic covered length |
+| Static range min, many queries | Sparse table | O(1) min query after build |
+Do not reach for a segment tree if ordinary prefix sums suffice. For an immutable min query, subtracting prefix minima is impossible; sparse table or segment tree works. Fenwick prefix sum uses addition and range subtraction; an arbitrary non-invertible/noncommutative aggregate cannot be dropped into the same implementation. A segment tree accepts associative operations with an identity; associativity is enough, but order must be preserved for noncommutative merges.
+## 3.2 Constraint-to-complexity rules
+N,Q denote element count and number of operations. When N,Q≤100000, O(NQ) is typically too slow; O((N+Q)log N) is a strong candidate. At N=100000 log2 N≈17, so each query/update visits tens of nodes, not 100000. Actual runtime depends on language, allocation, I/O and constants. At N≤1000 a simpler O(NQ) might be fine if Q modest. Coordinate magnitudes up to 10^9 do not imply you need 10^9 slots; determine how many distinct positions actually appear. Millions of nodes can be memory-heavy in object-based languages; packed numeric arrays and iterative flat trees help.
+| Structure | Build | Query | Update | Extra storage |
+|---|---|---|---|---|
+| Plain array | O(n) copy | O(n) | O(1) point | O(n) |
+| Prefix sums | O(n) | O(1) sum | O(n) point | O(n) |
+| Difference array | O(n) | O(n) materialize | O(1) range | O(n) |
+| Sqrt blocks | O(n) | O(sqrt n) sum | O(1) point | O(n) |
+| Fenwick | O(n) linear / O(n log n) repeat | O(log n) | O(log n) point | O(n) |
+| Segment tree | O(n) | O(log n) | O(log n) point | O(n) |
+| Lazy segment tree | O(n) | O(log n) | O(log n) range | O(n) |
+| Sparse table min | O(n log n) | O(1) | rebuild | O(n log n) |
+For 1D interval sweep M intervals produce at most 2M events; sorting O(M log M) dominates. Compression O(M log M) for M coordinates, rank lookup O(log M) or expected O(1) map; tree operations operate on distinct rank count U≤M. Rectangle union uses at most 2M x events and 2M y endpoints, O(M log M) time and O(M) space.
+## 3.3 Interview diagnostic questions
+Are updates interleaved with queries or only batch? Does the query require invertibility, associativity, or a nonnegative monotone prefix? Is the index domain dense or sparse? Are intervals closed or half-open? Are queries online or can we reorder them? Do updates assign or add? Does output require actual coordinate lengths, or merely order? State these assumptions before coding.
+
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Prefix sums and difference arrays
+Invariant: p[i] equals sum of a[0:i]; p[0]=0, p[i+1]=p[i]+a[i]. A half-open range is p[r]-p[l]. Difference d[0]=a[0], d[i]=a[i]-a[i-1]. Adding v to [l,r) sets d[l]+=v and d[r]-=v; use length n+1 for the sentinel. One running prefix reconstructs array. The examples assume valid bounds and representable sums. Empty ranges return zero / do nothing.
+```dart
+List<int> prefixSums(List<int> a) {
+  final p=List<int>.filled(a.length+1,0);
+  for(int i=0;i<a.length;i++) p[i+1]=p[i]+a[i];
+  return p;
+}
+int staticSum(List<int> p,int l,int r)=>p[r]-p[l];
+List<int> batchAdd(List<int> a,List<List<int>> updates) {
+  final n=a.length,d=List<int>.filled(a.length+1,0);
+  for(int i=0;i<n;i++) d[i]=a[i]-(i==0?0:a[i-1]);
+  for(final u in updates){d[u[0]]+=u[2];d[u[1]]-=u[2];}
+  int s=0;
+  return List.generate(n,(i)=>s+=d[i]);
+}
+```
+Prefix range sum is O(1) after O(n) build; batch of q additions and materialization O(n+q). For closed [l,r] convert to [l,r+1) when safe. Do not use this batch method if queries need results after each modification without reconstructing them.
+## 4.2 Square-root decomposition
+Invariant: block[b] stores sum of its fixed consecutive block. Point assignment changes exactly one block by new-old. Query scans partial edge blocks and jumps over whole blocks. With block size ceil(sqrt(n)) (at least 1), query O(sqrt n) and point updates O(1). Useful stepping stone; compare constants and update types.
+```dart
+// Choose b≈sqrt(n); here compute without imports.
+class SqrtSum {
+  late final List<int> a, sums;
+  late final int b;
+  SqrtSum(List<int> values){
+    a=List.of(values);b=1;
+    while(b*b<a.length)b++;
+    sums=List.filled((a.length+b-1)~/b,0);
+    for(int i=0;i<a.length;i++)sums[i~/b]+=a[i];
+  }
+  void set(int i,int x){sums[i~/b]+=x-a[i];a[i]=x;}
+  int query(int l,int r){
+    int s=0;
+    while(l<r){
+      if(l%b==0&&l+b<=r){s+=sums[l~/b];l+=b;}
+      else{s+=a[l++];}
+    }
+    return s;
+  }
+}
+```
+## 4.3 Iterative segment tree: mutable range sum
+A monoid consists of an associative merge and an identity (sum: +,0; min: min,+∞; max:max,-∞; GCD:gcd,0; product:×,1). Leaves hold values, each parent is merge(left,right). Use next power of two size; padded leaves are identity. Build bottom-up. During query maintain left/right accumulators; if left index is odd, it is a right child fully inside range, consume and increment; if right is odd, decrement and consume its left child. Move both to parents. Invariant: consumed nodes plus remaining nodes equal original range, in original order. This is also why a noncommutative merge uses rightAcc=merge(node,rightAcc), not the reverse. Empty sum is 0. Segment tree storage <4n for n>0 (two slots per power of two), O(n); build O(n), each query/update O(log n).
+```dart
+class SegmentSum {
+  int size=1;
+  late final List<int> t;
+  SegmentSum(List<int> a){
+    while(size<a.length)size*=2;
+    t=List.filled(2*size,0);
+    for(int i=0;i<a.length;i++)t[size+i]=a[i];
+    for(int p=size-1;p>0;p--)t[p]=t[2*p]+t[2*p+1];
+  }
+  void set(int i,int x){
+    int p=size+i;t[p]=x;
+    for(p~/=2;p>0;p~/=2)t[p]=t[2*p]+t[2*p+1];
+  }
+  int query(int l,int r){
+    int left=0,right=0;l+=size;r+=size;
+    while(l<r){
+      if(l.isOdd)left+=t[l++];
+      if(r.isOdd)right=t[--r]+right;
+      l~/=2;r~/=2;
+    }
+    return left+right;
+  }
+}
+```
+For generic aggregate implement merge in build/update/query and use identity in initialization. An example: store (minimum, countMinimum), merge lower min or sum counts on tie, identity (+∞,0). To find first index with value≥x in a range using a max tree, discard nodes outside range or with max<x; visit left before right, stopping at a leaf. O(log n) for first qualifying index with range pruning. For k-th count descend left if left count≥k, otherwise subtract left count and descend right. Maintain nonnegative counts. Returning answer index is fundamentally different from returning aggregate.
+## 4.4 Range addition + range sum: lazy segment tree
+When an update fully covers a node, adjust its stored sum by delta×segment length and accumulate delta in its tag. Partial overlap pushes tag, recurses, then pulls. No overlap is identity. The children may lag parent tags, but after pushing they become current relative to that parent. Never push a leaf; n=0 handled by no-op empty ranges. The following recursive tree uses [lo,hi) throughout.
+```dart
+class LazySum {
+  final int n;
+  late final List<int> t,lazy;
+  LazySum(List<int> a):n=a.length {
+    t=List.filled(4*n+4,0);lazy=List.filled(4*n+4,0);
+    if(n>0)_build(1,0,n,a);
+  }
+  void _build(int p,int l,int r,List<int> a){
+    if(r-l==1){t[p]=a[l];return;}
+    final m=(l+r)~/2;
+    _build(2*p,l,m,a);_build(2*p+1,m,r,a);_pull(p);
+  }
+  void _pull(int p){t[p]=t[2*p]+t[2*p+1];}
+  void _apply(int p,int l,int r,int d){t[p]+=d*(r-l);lazy[p]+=d;}
+  void _push(int p,int l,int r){
+    if(lazy[p]==0||r-l==1)return;
+    final m=(l+r)~/2,d=lazy[p];
+    _apply(2*p,l,m,d);_apply(2*p+1,m,r,d);lazy[p]=0;
+  }
+  void add(int l,int r,int d){if(l<r)_add(1,0,n,l,r,d);}
+  void _add(int p,int l,int r,int ql,int qr,int d){
+    if(qr<=l||r<=ql)return;
+    if(ql<=l&&r<=qr){_apply(p,l,r,d);return;}
+    _push(p,l,r);final m=(l+r)~/2;
+    _add(2*p,l,m,ql,qr,d);_add(2*p+1,m,r,ql,qr,d);_pull(p);
+  }
+  int query(int l,int r)=>l==r?0:_query(1,0,n,l,r);
+  int _query(int p,int l,int r,int ql,int qr){
+    if(qr<=l||r<=ql)return 0;
+    if(ql<=l&&r<=qr)return t[p];
+    _push(p,l,r);final m=(l+r)~/2;
+    return _query(2*p,l,m,ql,qr)+_query(2*p+1,m,r,ql,qr);
+  }
+}
+```
+For assignment tags, an assignment x changes sum to x×length, overwrites prior tags, and must distinguish pending assignment to zero from no assignment. A mixed set/add tag can be represented as affine transform value→m×value+b (m=0 for assign, m=1 for add). If old transform is (m1,b1), new (m2,b2), compose new after old as (m2*m1,m2*b1+b2). Sum transform m×sum+b×len. Noncommutative tag composition is chronological. This is the invariant to use for range set/add variants, not simply summing tags. Lazy min/max addition uses min+=delta rather than multiply by length. Arbitrary range chmin with sum is not a simple lazy tag; segment tree beats is a specialized advanced structure outside this core implementation.
+## 4.5 Static RMQ sparse table
+For immutable minimum queries, st[k][i]=minimum over [i,i+2^k). Build using two half-blocks. Query nonempty [l,r) with k=floor(log2(r-l)): min(st[k][l],st[k][r-2^k]); blocks may overlap because min(x,x)=x (idempotence). Sum cannot use overlapping blocks. Build O(n log n), memory O(n log n), query O(1) if logarithms precomputed. Empty queries deliberately excluded.
+```dart
+class SparseMin {
+  late final List<int> logs;
+  late final List<List<int>> st;
+  SparseMin(List<int> a){
+    final n=a.length;logs=List.filled(n+1,0);
+    for(int i=2;i<=n;i++)logs[i]=logs[i~/2]+1;
+    st=[List.of(a)];
+    for(int k=1;(1<<k)<=n;k++){
+      final h=1<<(k-1),prev=st[k-1];
+      st.add(List.generate(n-(1<<k)+1,(i)=>prev[i]<prev[i+h]?prev[i]:prev[i+h]));
+    }
+  }
+  int query(int l,int r){
+    final k=logs[r-l],x=st[k][l],y=st[k][r-(1<<k)];
+    return x<y?x:y;
+  }
+}
+```
+## 4.6 Fenwick tree: compact dynamic prefix sums
+The invariant bit[i] covers [i-lowbit(i),i) in zero-based indices. Public add(index,delta) shifts index+1, then climbs by lowbit. Public prefix(end) sums [0,end) by subtracting lowbit. Never start update at internal 0; it never advances. Build in linear time by first copying values to indices 1..n and propagating each completed block to i+lowbit(i). Assignment needs old value, which can be maintained externally or queried as range(i,i+1). JS bitwise operations use signed 32-bit operands; restrict size to practical n<2^30. Java use long sums; Dart/JS must respect exact numeric range when compiled to web; Python integers grow automatically.
+```dart
+class Fenwick {
+  final int n;
+  late final List<int> bit;
+  Fenwick(this.n){bit=List.filled(n+1,0);}
+  Fenwick.from(List<int> a):n=a.length {
+    bit=[0,...a];
+    for(int i=1;i<=n;i++){
+      final p=i+(i&-i);if(p<=n)bit[p]+=bit[i];
+    }
+  }
+  void add(int index,int delta){
+    for(int i=index+1;i<=n;i+=i&-i)bit[i]+=delta;
+  }
+  int prefix(int end){
+    int s=0;for(int i=end;i>0;i-=i&-i)s+=bit[i];
+    return s;
+  }
+  int query(int l,int r)=>prefix(r)-prefix(l);
+}
+```
+## 4.7 Range add, point query and two Fenwick range sums
+A Fenwick over differences supports adding delta at l and -delta at r, then point(i)=prefix(i+1). Use a sentinel tree of size n+1 to include r=n. To obtain range sums under range updates, define D as difference sequence. Prefix of original array of length p equals sum over j<p of D[j]×(p-j). Maintain two Fenwicks B1 over D and B2 over j×D[j]. Then prefix(p)=p×B1.prefix(p)-B2.prefix(p). Update both with signed events and subtract two original prefixes. The implementation starts with zero values; initialize by adding each nonzero a[i] over [i,i+1) if needed. O(log n) operations, O(n) memory. Reuse Fenwick from 4.6.
+```dart
+class RangeFenwick {
+  late final Fenwick b1,b2;
+  RangeFenwick(int n){b1=Fenwick(n+1);b2=Fenwick(n+1);}
+  void _event(int i,int d){b1.add(i,d);b2.add(i,i*d);}
+  void add(int l,int r,int d){_event(l,d);_event(r,-d);}
+  int point(int i)=>b1.prefix(i+1);
+  int prefix(int p)=>p*b1.prefix(p)-b2.prefix(p);
+  int query(int l,int r)=>prefix(r)-prefix(l);
+}
+```
+## 4.8 Coordinate compression & inversions
+Sort distinct numbers; rank[x] is zero-based. Inversion = i<j and a[i]>a[j]. Scan left to right. Seen frequencies are stored by compressed rank; number of earlier values strictly greater is seen-prefix(rank+1). Add this, then add current rank. Including equal ranks in prefix prevents counting ties. O(n log n) total, O(n) extra; result can be n(n-1)/2 so use wide integer. Reuse Fenwick.
+```dart
+List<int> coordinates(List<int> a)=>a.toSet().toList()..sort();
+int inversions(List<int> a){
+  final xs=coordinates(a),rank=<int,int>{};
+  for(int i=0;i<xs.length;i++)rank[xs[i]]=i;
+  final f=Fenwick(xs.length);
+  int ans=0,seen=0;
+  for(final x in a){
+    final r=rank[x]!;
+    ans+=seen-f.prefix(r+1);f.add(r,1);seen++;
+  }
+  return ans;
+}
+```
+## 4.9 Fenwick binary lifting: k-th order statistic
+Given nonnegative integer frequencies and 1≤k≤total, find first index whose inclusive cumulative count ≥k. Walk powers of two largest to smallest, trying to extend prefix; if candidate block sum < remaining k, skip it and subtract. Invariant: idx is prefix length with cumulative count strictly below original k. Return idx as zero-based selected index. This is O(log n), versus binary search calling prefix O(log² n). Negative counts break monotonicity. Return -1 for invalid k. Reuse Fenwick fields.
+```dart
+int kth(Fenwick f,int k){
+  if(k<1||k>f.prefix(f.n))return -1;
+  int step=1,idx=0;
+  while(step*2<=f.n)step*=2;
+  for(;step>0;step~/=2){
+    final next=idx+step;
+    if(next<=f.n&&f.bit[next]<k){k-=f.bit[next];idx=next;}
+  }
+  return idx;
+}
+```
+## 4.10 Sweep line: event map for interval overlap and union length
+Each valid [l,r) yields +1 at l and -1 at r; skip empty. Sort events by coordinate; between prev and x, active count known, so if active>0 add x-prev to union. Group all events at x before updating maximum. For closed integer ranges use r+1 as end only if representable; for continuous closed intervals point overlap at shared endpoints must process starts before ends, and union length remains measure of spans. The code uses half-open semantics.
+```dart
+// Returns [peak concurrency, union length].
+List<int> sweepStats(List<List<int>> intervals){
+  final events=<int,int>{};
+  for(final e in intervals){
+    final l=e[0],r=e[1];if(l>=r)continue;
+    events[l]=(events[l]??0)+1;events[r]=(events[r]??0)-1;
+  }
+  final xs=events.keys.toList()..sort();
+  int active=0,peak=0,length=0,prev=xs.isEmpty?0:xs.first;
+  for(final x in xs){
+    if(active>0)length+=x-prev;
+    active+=events[x]!;if(active>peak)peak=active;prev=x;
+  }
+  return [peak,length];
+}
+```
+## 4.11 Rectangle union: sweep + coverage segment tree
+For nonempty axis-aligned [x1,x2)×[y1,y2), opening at x1 and closing at x2 update a compressed y interval. Before processing event at x, area += coveredY×(x-prevX). Track cover[p] count of full-node intervals, not total leaf coverage. If cover[p]>0, covered[p]=ys[hi]-ys[lo]; else if leaf, zero; else sum children. No push necessary: if a node fully covered, descendants still track independent partial intervals so when full cover expires their lengths are valid. Process balanced add/remove events, skipping degenerate rectangles. Use the original coordinates to compute lengths. All arithmetic assumes exact representable area; if judge specifies modulo, handle it without losing precision.
+```dart
+int rectangleArea(List<List<int>> rects){
+  final events=<List<int>>[],ys=<int>{};
+  for(final r in rects){
+    if(r[0]>=r[2]||r[1]>=r[3])continue;
+    events.add([r[0],r[1],r[3],1]);events.add([r[2],r[1],r[3],-1]);
+    ys.addAll([r[1],r[3]]);
+  }
+  if(events.isEmpty)return 0;
+  final y=ys.toList()..sort(),rank=<int,int>{};
+  for(int i=0;i<y.length;i++)rank[y[i]]=i;
+  final n=y.length-1, cover=List<int>.filled(4*y.length,0),len=List<int>.filled(4*y.length,0);
+  void update(int p,int l,int r,int ql,int qr,int d){
+    if(qr<=l||r<=ql)return;
+    if(ql<=l&&r<=qr)cover[p]+=d;
+    else{
+      final m=(l+r)~/2;
+      update(2*p,l,m,ql,qr,d);update(2*p+1,m,r,ql,qr,d);
+    }
+    len[p]=cover[p]>0?y[r]-y[l]:r-l==1?0:len[2*p]+len[2*p+1];
+  }
+  events.sort((a,b)=>a[0].compareTo(b[0]));
+  int area=0,prev=events.first[0];
+  for(final e in events){
+    area+=len[1]*(e[0]-prev);
+    update(1,0,n,rank[e[1]]!,rank[e[2]]!,e[3]);prev=e[0];
+  }
+  return area;
+}
+```
+## 4.12 Extensions and when not to use trees
+Offline queries can be sorted by right endpoint and answered using Fenwick for distinct counts: as you scan, remove previous position of each value and add 1 at current position; range sum counts distinct values whose last occurrence lies in range. Mo's algorithm reorders offline range queries by left block and right endpoint; maintain an add/remove window. It is useful when range answer is hard to merge but cheap to add/remove, with typical O((n+q)sqrt(n)) moves for standard ordering. Not for online requests. Dynamic segment trees allocate only visited nodes over a large fixed universe (O(log U) nodes per update), and persistent path copying preserves old versions at O(log n) extra nodes per point update. A 2D Fenwick handles rectangle sum via four prefix sums, O(log R log C) update/query and O(RC) dense storage; use sparse compression if needed. These are extensions, not requirements to memorize before mastering the core.
+For range maximum of a moving fixed-size window, monotonic deque O(n) is simpler than O(n log n) tree. For fixed queries without updates, choose prefix sums, sparse table or sorting as appropriate. For nested interval counting, sorting and rank queries can replace heavier data structures. Always articulate the weakest sufficient data structure.
+
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic interview problem: mutable range sum
+Given a list and operations [0,i,x] (assign a[i]=x) or [1,l,r] (query sum over half-open [l,r)), return all query results in input order. Valid indices/bounds; may be empty array with only empty queries. Numbers may be negative, sums exact within numeric limits. Example a=[2,1,5,3,4], operations [[1,1,4],[0,2,7],[1,1,4],[1,0,5]], answer [9,11,17]. This batches inputs only for the playground; solutions process sequentially like online requests. No modification of the caller's input.
+## 5.2 Brute force
+Invariant: copied array is exactly current state after all preceding operations. Assign in O(1), scan on each query O(n) worst-case. O(n+q*n) worst-case time, O(n) extra copy plus output. Good reference oracle for randomized tests, not optimal for mixed large input.
+```dart
+List<int> mutableSumBrute(List<int> nums,List<List<int>> ops){
+  final a=List<int>.of(nums),out=<int>[];
+  for(final op in ops){
+    if(op[0]==0)a[op[1]]=op[2];
+    else{
+      int s=0;for(int i=op[1];i<op[2];i++)s+=a[i];
+      out.add(s);
+    }
+  }
+  return out;
+}
+```
+## 5.3 Better if queries dominate: rebuild prefix after assignment
+Invariant: prefix array matches latest values; queries O(1), assignments O(n). Total O(n+u*n+q), where u assignments and q queries. This can win when updates are very rare, but worst-case still quadratic.
+```dart
+// Reuses prefixSums from 4.1.
+List<int> mutableSumPrefix(List<int> nums,List<List<int>> ops){
+  final a=List<int>.of(nums),out=<int>[];
+  var p=prefixSums(a);
+  for(final op in ops){
+    if(op[0]==0){a[op[1]]=op[2];p=prefixSums(a);}
+    else out.add(p[op[2]]-p[op[1]]);
+  }
+  return out;
+}
+```
+## 5.4 Optimal for interleaved operations: Fenwick
+Store the copied current array plus Fenwick of sums. On assignment calculate delta=new-old, apply add, and update array. Queries subtract two prefixes. Proof: each point delta reaches exactly the blocks containing that position; each prefix partitions its range into disjoint blocks, so returned prefix is exact. Difference of two prefixes equals range sum regardless of negative values. No monotonicity required for sums; only kth selection requires nonnegative counts.
+```dart
+// Reuse Fenwick from section 4.6.
+List<int> mutableSum(List<int> nums,List<List<int>> ops){
+  final a=List<int>.of(nums),f=Fenwick.from(nums),out=<int>[];
+  for(final op in ops){
+    final i=op[1],x=op[2];
+    if(op[0]==0){
+      f.add(i,x-a[i]); // Assignment converted to a delta.
+      a[i]=x;
+    }else out.add(f.query(i,x));
+  }
+  return out;
+}
+```
+@challenge15
+| Operation | Array | Internal BIT (1..5) | Output |
+|---|---|---|---|
+| Build | 2,1,5,3,4 | 2,3,5,11,4 | — |
+| Query [1,4) | unchanged | unchanged | 11-2=9 |
+| Assign a[2]=7 | 2,1,7,3,4 | 2,3,7,13,4 | — |
+| Query [1,4) | unchanged | unchanged | 13-2=11 |
+| Query [0,5) | unchanged | unchanged | 17 |
+Build O(n) using linear Fenwick construction, each operation O(log n), total O(n+(u+q)log n), memory O(n) plus output. A segment tree has same asymptotic time and is more flexible, but Fenwick usually requires less storage for additive updates. Not claiming a universal lower bound or that prefix sums are slower when reads overwhelmingly dominate.
+## 5.5 Interview narration and tests
+State: current array values and Fenwick block sums. Invariant: tree block sums reflect exactly those values. Clarify half-open convention. Show delta update for assignment rather than adding x. Verify singleton, empty range, end boundary r=n, repeated assignment and negative deltas. Test arrays with one element, all negatives, no queries, and empty input. Compare both optimized and naive answers on random small data. When requested to support range updates instead, change the invariant and data structure instead of adding nested loops.
+
+# 6. Common Traps & Edge Cases
+## 6.1 Boundary confusion and nonterminating BIT loops
+Public zero-based index maps to i+1. prefix(p) uses p as one-based ending index internally. Never call add with -1, or update loop begins at zero and never advances. Distinguish inclusive vs half-open bounds; validate input in production. Allocate sentinel n+1 for difference endpoint at n. Don't call sparse table min on empty range.
+## 6.2 Incorrect merge or lazy composition
+Choose identity carefully: zero is wrong for max on all-negative data or minimum on positive data. Query order matters for noncommutative aggregates. Full-cover lazy sum uses delta×length; push before partial descents, pull after children updated. Assignment zero requires distinct pending flag; chronological composition matters.
+## 6.3 Assignment vs addition, overflow
+Setting value x requires delta=x-old. Repeated assignment to same value adds zero. Range sums, inversion counts and rectangle areas may exceed int32. Java long and Python ints handle larger cases; JS Number must stay within safe integer range, or adapt to BigInt consistently; JS index bitwise remains signed 32-bit. Dart web numeric behavior requires attention as well.
+## 6.4 Incorrect ordering or compression
+For half-open intervals group equal-coordinate events; otherwise peak count can include artificial overlap. For strict inversions don't count equal elements. Compressed rank differences aren't geographic distances; compute actual endpoint widths. Keep zero-length intervals out of rectangle coverage.
+## 6.5 Overengineering and incomplete tests
+Check static vs dynamic, batch vs online, point vs range updates first. Sparse table RMQ requires idempotent merge; kth search requires nonnegative counts. Deep implicit trees, persistence, and segment tree beats are specialized; explain complexity honestly. Use small independent brute references, then boundary stress. Test n=0, n=1, non-power-of-two size, repeated equal coordinates, touching intervals, full and empty ranges, mixed updates and queries.
+
+# 7. Active Practice Ladder
+@practice
+Work through the problems in order. First identify update and query types, draw the invariant, write a tiny reference, then implement optimal. For the hardest questions, treat compression and event ordering as separate steps. Hints deliberately avoid full answers; the mutable sum worked example is separate.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+You've reached the end of the 15-chapter handbook. The next phase is deliberate practice: revisit weak patterns, solve mixed timed problems without labels, and explain invariant, complexity and edge cases aloud.

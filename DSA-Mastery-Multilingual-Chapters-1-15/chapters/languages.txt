@@ -8562,3 +8562,1785 @@ static long networkDelay(int n,int[][] edges,int source){
     DijkstraResult result=dijkstra(weightedGraph(n,edges,false),source);
     long ans=0;for(long d:result.dist){if(d==INF)return -1;ans=Math.max(ans,d);}return ans;
 }
+
+@@ 13.1 js
+function assignCookies(greed,sizes){
+  const g=greed.slice().sort((a,b)=>a-b),s=sizes.slice().sort((a,b)=>a-b);let i=0;
+  for(const x of s)if(i<g.length&&x>=g[i])i++;
+  return i;
+}
+
+@@ 13.1 py
+def assign_cookies(greed,sizes):
+    g=sorted(greed);i=0
+    for x in sorted(sizes):
+        if i<len(g) and x>=g[i]:i+=1
+    return i
+
+@@ 13.1 java
+import java.util.*;
+static int assignCookies(int[] greed,int[] sizes){
+    int[] g=greed.clone(),s=sizes.clone();Arrays.sort(g);Arrays.sort(s);int i=0;
+    for(int x:s)if(i<g.length&&x>=g[i])i++;
+    return i;
+}
+
+@@ 13.2 js
+function mergeIntervals(intervals){
+  const a=intervals.slice().sort((x,y)=>x[0]-y[0]),out=[];
+  for(const [s,e] of a){if(!out.length||s>out.at(-1)[1])out.push([s,e]);else out.at(-1)[1]=Math.max(out.at(-1)[1],e);}
+  return out;
+}
+
+@@ 13.2 py
+def merge_intervals(intervals):
+    out=[]
+    for s,e in sorted(intervals):
+        if not out or s>out[-1][1]:out.append([s,e])
+        else:out[-1][1]=max(out[-1][1],e)
+    return out
+
+@@ 13.2 java
+import java.util.*;
+static List<int[]> mergeIntervals(int[][] intervals){
+    int[][] a=intervals.clone();Arrays.sort(a,(x,y)->Integer.compare(x[0],y[0]));
+    List<int[]> out=new ArrayList<>();
+    for(int[] e:a){if(out.isEmpty()||e[0]>out.get(out.size()-1)[1])out.add(e.clone());
+        else{int[] last=out.get(out.size()-1);last[1]=Math.max(last[1],e[1]);}}
+    return out;
+}
+
+@@ 13.3 js
+function insertInterval(a,interval){
+  let [s,e]=interval,i=0;const out=[];
+  while(i<a.length&&a[i][1]<s)out.push(a[i++].slice());
+  while(i<a.length&&a[i][0]<=e){s=Math.min(s,a[i][0]);e=Math.max(e,a[i][1]);i++;}
+  out.push([s,e]);while(i<a.length)out.push(a[i++].slice());return out;
+}
+
+@@ 13.3 py
+def insert_interval(a,interval):
+    s,e=interval;i=0;out=[]
+    while i<len(a) and a[i][1]<s:out.append(list(a[i]));i+=1
+    while i<len(a) and a[i][0]<=e:s=min(s,a[i][0]);e=max(e,a[i][1]);i+=1
+    out.append([s,e])
+    while i<len(a):out.append(list(a[i]));i+=1
+    return out
+
+@@ 13.3 java
+import java.util.*;
+static List<int[]> insertInterval(int[][] a,int[] interval){
+    int s=interval[0],e=interval[1],i=0;List<int[]> out=new ArrayList<>();
+    while(i<a.length&&a[i][1]<s)out.add(a[i++].clone());
+    while(i<a.length&&a[i][0]<=e){s=Math.min(s,a[i][0]);e=Math.max(e,a[i][1]);i++;}
+    out.add(new int[]{s,e});while(i<a.length)out.add(a[i++].clone());return out;
+}
+
+@@ 13.4 js
+function intersectIntervals(a,b){
+  const out=[];let i=0,j=0;
+  while(i<a.length&&j<b.length){const s=Math.max(a[i][0],b[j][0]),e=Math.min(a[i][1],b[j][1]);if(s<=e)out.push([s,e]);
+    if(a[i][1]<b[j][1])i++;else if(a[i][1]>b[j][1])j++;else{i++;j++;}}
+  return out;
+}
+
+@@ 13.4 py
+def intersect_intervals(a,b):
+    out=[];i=j=0
+    while i<len(a) and j<len(b):
+        s=max(a[i][0],b[j][0]);e=min(a[i][1],b[j][1])
+        if s<=e:out.append([s,e])
+        if a[i][1]<b[j][1]:i+=1
+        elif a[i][1]>b[j][1]:j+=1
+        else:i+=1;j+=1
+    return out
+
+@@ 13.4 java
+import java.util.*;
+static List<int[]> intersectIntervals(int[][] a,int[][] b){
+    List<int[]> out=new ArrayList<>();int i=0,j=0;
+    while(i<a.length&&j<b.length){int s=Math.max(a[i][0],b[j][0]),e=Math.min(a[i][1],b[j][1]);if(s<=e)out.add(new int[]{s,e});
+        if(a[i][1]<b[j][1])i++;else if(a[i][1]>b[j][1])j++;else{i++;j++;}}
+    return out;
+}
+
+@@ 13.5 js
+function selectActivities(intervals){
+  const a=intervals.slice().sort((x,y)=>x[1]-y[1]),chosen=[];let lastEnd=null;
+  for(const [s,e] of a)if(lastEnd===null||s>=lastEnd){chosen.push([s,e]);lastEnd=e;}
+  return chosen;
+}
+
+@@ 13.5 py
+def select_activities(intervals):
+    chosen=[];last=None
+    for s,e in sorted(intervals,key=lambda x:x[1]):
+        if last is None or s>=last:chosen.append([s,e]);last=e
+    return chosen
+
+@@ 13.5 java
+import java.util.*;
+static List<int[]> selectActivities(int[][] intervals){
+    int[][] a=intervals.clone();Arrays.sort(a,(x,y)->Integer.compare(x[1],y[1]));
+    List<int[]> chosen=new ArrayList<>();Integer last=null;
+    for(int[] e:a)if(last==null||e[0]>=last){chosen.add(e.clone());last=e[1];}
+    return chosen;
+}
+
+@@ 13.6 js
+function minArrows(intervals){
+  const a=intervals.slice().sort((x,y)=>x[1]-y[1]);let arrow=null,count=0;
+  for(const [s,e] of a)if(arrow===null||s>arrow){arrow=e;count++;}
+  return count;
+}
+
+@@ 13.6 py
+def min_arrows(intervals):
+    arrow=None;count=0
+    for s,e in sorted(intervals,key=lambda x:x[1]):
+        if arrow is None or s>arrow:arrow=e;count+=1
+    return count
+
+@@ 13.6 java
+import java.util.*;
+static int minArrows(int[][] intervals){
+    int[][] a=intervals.clone();Arrays.sort(a,(x,y)->Integer.compare(x[1],y[1]));
+    Integer arrow=null;int count=0;
+    for(int[] e:a)if(arrow==null||e[0]>arrow){arrow=e[1];count++;}
+    return count;
+}
+
+@@ 13.7 js
+function minRoomsSweep(intervals){
+  const starts=intervals.map(e=>e[0]).sort((a,b)=>a-b),ends=intervals.map(e=>e[1]).sort((a,b)=>a-b);let i=0,j=0,active=0,best=0;
+  while(i<starts.length){if(starts[i]<ends[j]){i++;active++;best=Math.max(best,active);}else{j++;active--;}}
+  return best;
+}
+
+@@ 13.7 py
+def min_rooms_sweep(intervals):
+    starts=sorted(s for s,_ in intervals);ends=sorted(e for _,e in intervals);i=j=active=best=0
+    while i<len(starts):
+        if starts[i]<ends[j]:i+=1;active+=1;best=max(best,active)
+        else:j+=1;active-=1
+    return best
+
+@@ 13.7 java
+import java.util.*;
+static int minRoomsSweep(int[][] intervals){
+    int n=intervals.length;int[] starts=new int[n],ends=new int[n];
+    for(int i=0;i<n;i++){starts[i]=intervals[i][0];ends[i]=intervals[i][1];}
+    Arrays.sort(starts);Arrays.sort(ends);int i=0,j=0,active=0,best=0;
+    while(i<n){if(starts[i]<ends[j]){i++;active++;best=Math.max(best,active);}else{j++;active--;}}
+    return best;
+}
+
+@@ 13.8 js
+function maxEvents(events){
+  const a=events.slice().sort((x,y)=>x[0]-y[0]),h=new Heap();let i=0,day=0,count=0;
+  while(i<a.length||h.length){if(!h.length&&i<a.length&&day<a[i][0])day=a[i][0];
+    while(i<a.length&&a[i][0]<=day)h.push(a[i++][1]);
+    while(h.length&&h.peek()<day)h.pop();
+    if(h.length){h.pop();count++;day++;}}
+  return count;
+}
+
+@@ 13.8 py
+import heapq
+def max_events(events):
+    a=sorted(events);h=[];i=day=count=0
+    while i<len(a) or h:
+        if not h and i<len(a) and day<a[i][0]:day=a[i][0]
+        while i<len(a) and a[i][0]<=day:heapq.heappush(h,a[i][1]);i+=1
+        while h and h[0]<day:heapq.heappop(h)
+        if h:heapq.heappop(h);count+=1;day+=1
+    return count
+
+@@ 13.8 java
+import java.util.*;
+static int maxEvents(int[][] events){
+    int[][] a=events.clone();Arrays.sort(a,(x,y)->Integer.compare(x[0],y[0]));
+    PriorityQueue<Integer> h=new PriorityQueue<>();int i=0,count=0;long day=0;
+    while(i<a.length||!h.isEmpty()){if(h.isEmpty()&&i<a.length&&day<a[i][0])day=a[i][0];
+        while(i<a.length&&a[i][0]<=day)h.offer(a[i++][1]);
+        while(!h.isEmpty()&&h.peek()<day)h.poll();
+        if(!h.isEmpty()){h.poll();count++;day++;}}
+    return count;
+}
+
+@@ 13.9 js
+function canJump(a){
+  if(!a.length)return false;let far=0;
+  for(let i=0;i<a.length&&i<=far;i++){far=Math.max(far,i+Math.min(a[i],a.length-1-i));if(far===a.length-1)return true;}
+  return false;
+}
+function minJumps(a){
+  if(!a.length)return -1;if(a.length===1)return 0;let end=0,far=0,jumps=0;
+  for(let i=0;i<a.length-1;i++){if(i>end)return -1;far=Math.max(far,i+Math.min(a[i],a.length-1-i));
+    if(i===end){if(far===end)return -1;jumps++;end=far;if(end===a.length-1)return jumps;}}
+  return -1;
+}
+
+@@ 13.9 py
+def can_jump(a):
+    if not a:return False
+    far=0
+    for i,x in enumerate(a):
+        if i>far:return False
+        far=max(far,min(len(a)-1,i+x))
+        if far==len(a)-1:return True
+    return False
+def min_jumps(a):
+    if not a:return -1
+    if len(a)==1:return 0
+    end=far=jumps=0
+    for i in range(len(a)-1):
+        if i>end:return -1
+        far=max(far,min(len(a)-1,i+a[i]))
+        if i==end:
+            if far==end:return -1
+            jumps+=1;end=far
+            if end==len(a)-1:return jumps
+    return -1
+
+@@ 13.9 java
+static boolean canJump(int[] a){
+    if(a.length==0)return false;int far=0;
+    for(int i=0;i<a.length&&i<=far;i++){far=Math.max(far,i+Math.min(a[i],a.length-1-i));if(far==a.length-1)return true;}return false;
+}
+static int minJumps(int[] a){
+    if(a.length==0)return -1;if(a.length==1)return 0;int end=0,far=0,jumps=0;
+    for(int i=0;i<a.length-1;i++){if(i>end)return -1;far=Math.max(far,i+Math.min(a[i],a.length-1-i));
+        if(i==end){if(far==end)return -1;jumps++;end=far;if(end==a.length-1)return jumps;}}
+    return -1;
+}
+
+@@ 13.10 js
+function gasStart(gas,cost){
+  if(!gas.length)return -1;let total=0,tank=0,start=0;
+  for(let i=0;i<gas.length;i++){const d=gas[i]-cost[i];total+=d;tank+=d;if(tank<0){start=i+1;tank=0;}}
+  return total<0?-1:start;
+}
+
+@@ 13.10 py
+def gas_start(gas,cost):
+    if not gas:return -1
+    total=tank=start=0
+    for i,(g,c) in enumerate(zip(gas,cost)):
+        total+=g-c;tank+=g-c
+        if tank<0:start=i+1;tank=0
+    return -1 if total<0 else start
+
+@@ 13.10 java
+static int gasStart(int[] gas,int[] cost){
+    if(gas.length==0)return -1;long total=0,tank=0;int start=0;
+    for(int i=0;i<gas.length;i++){long d=(long)gas[i]-cost[i];total+=d;tank+=d;if(tank<0){start=i+1;tank=0;}}
+    return total<0?-1:start;
+}
+
+@@ 13.11 js
+function partitionLabels(s){
+  const last=new Map();for(let i=0;i<s.length;i++)last.set(s[i],i);
+  const out=[];let start=0,end=0;
+  for(let i=0;i<s.length;i++){end=Math.max(end,last.get(s[i]));if(i===end){out.push(i-start+1);start=i+1;}}
+  return out;
+}
+
+@@ 13.11 py
+def partition_labels(s):
+    last={c:i for i,c in enumerate(s)};out=[];start=end=0
+    for i,c in enumerate(s):
+        end=max(end,last[c])
+        if i==end:out.append(i-start+1);start=i+1
+    return out
+
+@@ 13.11 java
+import java.util.*;
+static List<Integer> partitionLabels(String s){
+    int[] last=new int[26];for(int i=0;i<s.length();i++)last[s.charAt(i)-'a']=i;
+    List<Integer> out=new ArrayList<>();int start=0,end=0;
+    for(int i=0;i<s.length();i++){end=Math.max(end,last[s.charAt(i)-'a']);if(i==end){out.add(i-start+1);start=i+1;}}
+    return out;
+}
+
+@@ 13.12 js
+function fractionalKnapsack(items,capacity){
+  const a=items.slice().sort((x,y)=>y[1]*x[0]-x[1]*y[0]);let remain=capacity,value=0;
+  for(const [w,v] of a){if(remain===0)break;const take=Math.min(remain,w);remain-=take;value+=take*v/w;}
+  return value;
+}
+
+@@ 13.12 py
+from functools import cmp_to_key
+def fractional_knapsack(items,capacity):
+    def compare(x,y):return y[1]*x[0]-x[1]*y[0]
+    a=sorted(items,key=cmp_to_key(compare));remain=capacity;value=0.0
+    for w,v in a:
+        if not remain:break
+        take=min(remain,w);remain-=take;value+=take*v/w
+    return value
+
+@@ 13.12 java
+import java.util.*;
+static double fractionalKnapsack(int[][] items,int capacity){
+    int[][] a=items.clone();Arrays.sort(a,(x,y)->Long.compare((long)y[1]*x[0],(long)x[1]*y[0]));
+    int remain=capacity;double value=0;
+    for(int[] e:a){if(remain==0)break;int take=Math.min(remain,e[0]);remain-=take;value+=(double)take*e[1]/e[0];}
+    return value;
+}
+
+@@ 13.13 js
+function maxJobProfit(jobs){
+  const a=jobs.slice().sort((x,y)=>x[0]-y[0]),h=new Heap();let total=0;
+  for(const [d,p] of a){h.push(p);total+=p;if(h.length>d)total-=h.pop();}
+  return total;
+}
+
+@@ 13.13 py
+import heapq
+def max_job_profit(jobs):
+    h=[];total=0
+    for d,p in sorted(jobs):
+        heapq.heappush(h,p);total+=p
+        if len(h)>d:total-=heapq.heappop(h)
+    return total
+
+@@ 13.13 java
+import java.util.*;
+static long maxJobProfit(int[][] jobs){
+    int[][] a=jobs.clone();Arrays.sort(a,(x,y)->Integer.compare(x[0],y[0]));
+    PriorityQueue<Integer> h=new PriorityQueue<>();long total=0;
+    for(int[] e:a){h.offer(e[1]);total+=e[1];if(h.size()>e[0])total-=h.remove();}
+    return total;
+}
+
+@@ 13.14 js
+function leastInterval(tasks,cooldown){
+  if(!tasks.length)return 0;const counts=new Map();for(const t of tasks)counts.set(t,(counts.get(t)||0)+1);
+  let f=0,m=0;for(const x of counts.values()){if(x>f){f=x;m=1;}else if(x===f)m++;}
+  return Math.max(tasks.length,(f-1)*(cooldown+1)+m);
+}
+
+@@ 13.14 py
+from collections import Counter
+def least_interval(tasks,cooldown):
+    if not tasks:return 0
+    counts=Counter(tasks);f=max(counts.values());m=sum(x==f for x in counts.values())
+    return max(len(tasks),(f-1)*(cooldown+1)+m)
+
+@@ 13.14 java
+import java.util.*;
+static long leastInterval(char[] tasks,int cooldown){
+    if(tasks.length==0)return 0;int[] counts=new int[26];
+    for(char c:tasks)counts[c-'A']++;
+    int f=0,m=0;for(int x:counts){if(x>f){f=x;m=1;}else if(x==f)m++;}
+    return Math.max((long)tasks.length,(f-1L)*(cooldown+1L)+m);
+}
+
+@@ 13.15 js
+function eraseOverlapBrute(intervals){
+  const a=intervals.slice().sort((x,y)=>x[1]-y[1]);
+  function dfs(i,last){if(i===a.length)return 0;let best=dfs(i+1,last);
+    if(last===null||a[i][0]>=last)best=Math.max(best,1+dfs(i+1,a[i][1]));return best;}
+  return a.length-dfs(0,null);
+}
+
+@@ 13.15 py
+def erase_overlap_brute(intervals):
+    a=sorted(intervals,key=lambda x:x[1])
+    def dfs(i,last):
+        if i==len(a):return 0
+        best=dfs(i+1,last)
+        if last is None or a[i][0]>=last:best=max(best,1+dfs(i+1,a[i][1]))
+        return best
+    return len(a)-dfs(0,None)
+
+@@ 13.15 java
+import java.util.*;
+static int eraseOverlapBrute(int[][] intervals){
+    int[][] a=intervals.clone();Arrays.sort(a,(x,y)->Integer.compare(x[1],y[1]));
+    return a.length-eraseDfs(a,0,null);
+}
+static int eraseDfs(int[][] a,int i,Integer last){
+    if(i==a.length)return 0;int best=eraseDfs(a,i+1,last);
+    if(last==null||a[i][0]>=last)best=Math.max(best,1+eraseDfs(a,i+1,a[i][1]));
+    return best;
+}
+
+@@ 13.16 js
+function eraseOverlapDP(intervals){
+  const a=intervals.slice().sort((x,y)=>x[1]-y[1]),dp=Array(a.length).fill(1);let best=0;
+  for(let i=0;i<a.length;i++){for(let j=0;j<i;j++)if(a[j][1]<=a[i][0])dp[i]=Math.max(dp[i],dp[j]+1);best=Math.max(best,dp[i]);}
+  return a.length-best;
+}
+
+@@ 13.16 py
+def erase_overlap_dp(intervals):
+    a=sorted(intervals,key=lambda x:x[1]);dp=[1]*len(a);best=0
+    for i in range(len(a)):
+        for j in range(i):
+            if a[j][1]<=a[i][0]:dp[i]=max(dp[i],dp[j]+1)
+        best=max(best,dp[i])
+    return len(a)-best
+
+@@ 13.16 java
+import java.util.*;
+static int eraseOverlapDP(int[][] intervals){
+    int[][] a=intervals.clone();Arrays.sort(a,(x,y)->Integer.compare(x[1],y[1]));int[] dp=new int[a.length];Arrays.fill(dp,1);int best=0;
+    for(int i=0;i<a.length;i++){for(int j=0;j<i;j++)if(a[j][1]<=a[i][0])dp[i]=Math.max(dp[i],dp[j]+1);best=Math.max(best,dp[i]);}
+    return a.length-best;
+}
+
+@@ 13.17 js
+function eraseOverlapIntervals(intervals){
+  const a=intervals.slice().sort((x,y)=>x[1]-y[1]);let lastEnd=null,kept=0;
+  for(const [s,e] of a)if(lastEnd===null||s>=lastEnd){kept++;lastEnd=e;}
+  return a.length-kept;
+}
+
+@@ 13.17 py
+def erase_overlap_intervals(intervals):
+    last=None;kept=0
+    for s,e in sorted(intervals,key=lambda x:x[1]):
+        if last is None or s>=last:kept+=1;last=e
+    return len(intervals)-kept
+
+@@ 13.17 java
+import java.util.*;
+static int eraseOverlapIntervals(int[][] intervals){
+    int[][] a=intervals.clone();Arrays.sort(a,(x,y)->Integer.compare(x[1],y[1]));
+    Integer lastEnd=null;int kept=0;
+    for(int[] e:a)if(lastEnd==null||e[0]>=lastEnd){kept++;lastEnd=e[1];}
+    return a.length-kept;
+}
+
+@@ 14.1 js
+const MOD=1000000007,INF=1e15,NEG=-INF;
+function stairsMemo(n){
+  const memo=Array(n+1).fill(-1);
+  function f(i){if(i<=1)return 1;if(memo[i]!==-1)return memo[i];return memo[i]=(f(i-1)+f(i-2))%MOD;}
+  return f(n);
+}
+function stairsRolling(n){let a=1,b=1;for(let i=2;i<=n;i++){const c=(a+b)%MOD;a=b;b=c;}return b;}
+
+@@ 14.1 py
+MOD=10**9+7
+INF=10**15
+NEG=-INF
+def stairs_memo(n):
+    memo=[-1]*(n+1)
+    def f(i):
+        if i<=1:return 1
+        if memo[i]!=-1:return memo[i]
+        memo[i]=(f(i-1)+f(i-2))%MOD
+        return memo[i]
+    return f(n)
+def stairs_rolling(n):
+    a=b=1
+    for i in range(2,n+1):a,b=b,(a+b)%MOD
+    return b
+
+@@ 14.1 java
+import java.util.*;
+static final int MOD=1_000_000_007;
+static final long INF=1_000_000_000_000_000L,NEG=-INF;
+static int stairsMemo(int n){
+    int[] memo=new int[n+1];Arrays.fill(memo,-1);return stairsRec(n,memo);
+}
+static int stairsRec(int i,int[] memo){
+    if(i<=1)return 1;if(memo[i]!=-1)return memo[i];
+    return memo[i]=(stairsRec(i-1,memo)+stairsRec(i-2,memo))%MOD;
+}
+static int stairsRolling(int n){
+    int a=1,b=1;for(int i=2;i<=n;i++){int c=(a+b)%MOD;a=b;b=c;}return b;
+}
+
+@@ 14.2 js
+function decodeWays(s){
+  if(!s.length)return 1;let a=1,b=s[0]==='0'?0:1;
+  for(let i=1;i<s.length;i++){let c=s[i]==='0'?0:b;const pair=Number(s.slice(i-1,i+1));if(pair>=10&&pair<=26)c=(c+a)%MOD;a=b;b=c;}return b;
+}
+
+@@ 14.2 py
+def decode_ways(s):
+    if not s:return 1
+    a,b=1,int(s[0]!='0')
+    for i in range(1,len(s)):
+        c=b if s[i]!='0' else 0
+        if 10<=int(s[i-1:i+1])<=26:c=(c+a)%MOD
+        a,b=b,c
+    return b
+
+@@ 14.2 java
+static int decodeWays(String s){
+    if(s.isEmpty())return 1;int a=1,b=s.charAt(0)=='0'?0:1;
+    for(int i=1;i<s.length();i++){int c=s.charAt(i)=='0'?0:b;int pair=Integer.parseInt(s.substring(i-1,i+1));if(pair>=10&&pair<=26)c=(c+a)%MOD;a=b;b=c;}
+    return b;
+}
+
+@@ 14.3 js
+function robCircular(a){
+  if(!a.length)return 0;if(a.length===1)return Math.max(0,a[0]);
+  function range(l,r){let p=0,q=0;for(let i=l;i<r;i++){const t=Math.max(q,p+a[i]);p=q;q=t;}return q;}
+  return Math.max(range(0,a.length-1),range(1,a.length));
+}
+
+@@ 14.3 py
+def rob_circular(a):
+    if not a:return 0
+    if len(a)==1:return max(0,a[0])
+    def part(l,r):
+        p=q=0
+        for i in range(l,r):p,q=q,max(q,p+a[i])
+        return q
+    return max(part(0,len(a)-1),part(1,len(a)))
+
+@@ 14.3 java
+static long robCircular(int[] a){
+    if(a.length==0)return 0;if(a.length==1)return Math.max(0,a[0]);
+    return Math.max(robRange(a,0,a.length-1),robRange(a,1,a.length));
+}
+static long robRange(int[] a,int l,int r){
+    long p=0,q=0;
+    for(int i=l;i<r;i++){long t=Math.max(q,p+a[i]);p=q;q=t;}return q;
+}
+
+@@ 14.4 js
+function knapsack01(items,capacity){
+  const dp=Array(capacity+1).fill(0);
+  for(const [w,v] of items)for(let c=capacity;c>=w;c--)dp[c]=Math.max(dp[c],dp[c-w]+v);return dp[capacity];
+}
+
+@@ 14.4 py
+def knapsack01(items,capacity):
+    dp=[0]*(capacity+1)
+    for w,v in items:
+        for c in range(capacity,w-1,-1):dp[c]=max(dp[c],dp[c-w]+v)
+    return dp[capacity]
+
+@@ 14.4 java
+static long knapsack01(int[][] items,int capacity){
+    long[] dp=new long[capacity+1];for(int[] e:items){int w=e[0],v=e[1];
+        for(int c=capacity;c>=w;c--)dp[c]=Math.max(dp[c],dp[c-w]+v);}
+    return dp[capacity];
+}
+
+@@ 14.5 js
+function subsetSum(a,target){
+  if(target<0)return false;const dp=Array(target+1).fill(false);dp[0]=true;
+  for(const x of a)for(let s=target;s>=x;s--)dp[s]=dp[s]||dp[s-x];return dp[target];
+}
+
+@@ 14.5 py
+def subset_sum(a,target):
+    if target<0:return False
+    dp=[False]*(target+1);dp[0]=True
+    for x in a:
+        for s in range(target,x-1,-1):dp[s]=dp[s] or dp[s-x]
+    return dp[target]
+
+@@ 14.5 java
+static boolean subsetSum(int[] a,int target){
+    if(target<0)return false;boolean[] dp=new boolean[target+1];dp[0]=true;
+    for(int x:a)for(int s=target;s>=x;s--)dp[s]|=dp[s-x];return dp[target];
+}
+
+@@ 14.6 js
+function unboundedKnapsack(items,capacity){
+  const dp=Array(capacity+1).fill(0);for(const [w,v] of items)for(let c=w;c<=capacity;c++)dp[c]=Math.max(dp[c],dp[c-w]+v);return dp[capacity];
+}
+function minCoins(coins,amount){
+  const bad=amount+1,dp=Array(amount+1).fill(bad);dp[0]=0;
+  for(let x=1;x<=amount;x++)for(const c of coins)if(c<=x&&dp[x-c]!==bad)dp[x]=Math.min(dp[x],dp[x-c]+1);
+  return dp[amount]===bad?-1:dp[amount];
+}
+
+@@ 14.6 py
+def unbounded_knapsack(items,capacity):
+    dp=[0]*(capacity+1)
+    for w,v in items:
+        for c in range(w,capacity+1):dp[c]=max(dp[c],dp[c-w]+v)
+    return dp[capacity]
+def min_coins(coins,amount):
+    bad=amount+1;dp=[bad]*(amount+1);dp[0]=0
+    for x in range(1,amount+1):
+        for c in coins:
+            if c<=x and dp[x-c]!=bad:dp[x]=min(dp[x],dp[x-c]+1)
+    return -1 if dp[amount]==bad else dp[amount]
+
+@@ 14.6 java
+import java.util.*;
+static long unboundedKnapsack(int[][] items,int capacity){
+    long[] dp=new long[capacity+1];for(int[] e:items)for(int c=e[0];c<=capacity;c++)dp[c]=Math.max(dp[c],dp[c-e[0]]+e[1]);return dp[capacity];
+}
+static int minCoins(int[] coins,int amount){
+    int bad=amount+1;int[] dp=new int[amount+1];Arrays.fill(dp,bad);dp[0]=0;
+    for(int x=1;x<=amount;x++)for(int c:coins)if(c<=x&&dp[x-c]!=bad)dp[x]=Math.min(dp[x],dp[x-c]+1);
+    return dp[amount]==bad?-1:dp[amount];
+}
+
+@@ 14.7 js
+function coinCombinations(coins,amount){
+  const dp=Array(amount+1).fill(0);dp[0]=1;
+  for(const c of new Set(coins))for(let x=c;x<=amount;x++)dp[x]=(dp[x]+dp[x-c])%MOD;return dp[amount];
+}
+
+@@ 14.7 py
+def coin_combinations(coins,amount):
+    dp=[0]*(amount+1);dp[0]=1
+    for c in set(coins):
+        for x in range(c,amount+1):dp[x]=(dp[x]+dp[x-c])%MOD
+    return dp[amount]
+
+@@ 14.7 java
+import java.util.*;
+static int coinCombinations(int[] coins,int amount){
+    int[] dp=new int[amount+1];dp[0]=1;Set<Integer> seen=new HashSet<>();
+    for(int c:coins)if(seen.add(c))for(int x=c;x<=amount;x++)dp[x]=(dp[x]+dp[x-c])%MOD;
+    return dp[amount];
+}
+
+@@ 14.8 js
+function gridPaths(a){
+  if(!a.length||!a[0].length)return 0;const dp=Array(a[0].length).fill(0);dp[0]=1;
+  for(const row of a)for(let c=0;c<row.length;c++){if(row[c]===1)dp[c]=0;else if(c)dp[c]=(dp[c]+dp[c-1])%MOD;}return dp.at(-1);
+}
+function minGridSum(a){
+  if(!a.length||!a[0].length)return 0;const dp=Array(a[0].length).fill(INF);dp[0]=0;
+  for(const row of a)for(let c=0;c<row.length;c++)dp[c]=Math.min(dp[c],c?dp[c-1]:INF)+row[c];return dp.at(-1);
+}
+
+@@ 14.8 py
+def grid_paths(a):
+    if not a or not a[0]:return 0
+    dp=[0]*len(a[0]);dp[0]=1
+    for row in a:
+        for c,v in enumerate(row):
+            if v==1:dp[c]=0
+            elif c:dp[c]=(dp[c]+dp[c-1])%MOD
+    return dp[-1]
+def min_grid_sum(a):
+    if not a or not a[0]:return 0
+    dp=[INF]*len(a[0]);dp[0]=0
+    for row in a:
+        for c,v in enumerate(row):dp[c]=min(dp[c],dp[c-1] if c else INF)+v
+    return dp[-1]
+
+@@ 14.8 java
+import java.util.*;
+static int gridPaths(int[][] a){
+    if(a.length==0||a[0].length==0)return 0;int[] dp=new int[a[0].length];dp[0]=1;
+    for(int[] row:a)for(int c=0;c<row.length;c++){if(row[c]==1)dp[c]=0;else if(c>0)dp[c]=(dp[c]+dp[c-1])%MOD;}return dp[dp.length-1];
+}
+static long minGridSum(int[][] a){
+    if(a.length==0||a[0].length==0)return 0;long[] dp=new long[a[0].length];Arrays.fill(dp,INF);dp[0]=0;
+    for(int[] row:a)for(int c=0;c<row.length;c++)dp[c]=Math.min(dp[c],c==0?INF:dp[c-1])+row[c];return dp[dp.length-1];
+}
+
+@@ 14.9 js
+function lcs(a,b){
+  const dp=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)dp[i][j]=a[i-1]===b[j-1]?1+dp[i-1][j-1]:Math.max(dp[i-1][j],dp[i][j-1]);
+  const out=[];let i=a.length,j=b.length;
+  while(i&&j){if(a[i-1]===b[j-1]){out.push(a[i-1]);i--;j--;}else if(dp[i-1][j]>=dp[i][j-1])i--;else j--;}
+  return out.reverse().join('');
+}
+
+@@ 14.9 py
+def lcs(a,b):
+    dp=[[0]*(len(b)+1) for _ in range(len(a)+1)]
+    for i in range(1,len(a)+1):
+        for j in range(1,len(b)+1):dp[i][j]=1+dp[i-1][j-1] if a[i-1]==b[j-1] else max(dp[i-1][j],dp[i][j-1])
+    out=[];i,j=len(a),len(b)
+    while i and j:
+        if a[i-1]==b[j-1]:out.append(a[i-1]);i-=1;j-=1
+        elif dp[i-1][j]>=dp[i][j-1]:i-=1
+        else:j-=1
+    return ''.join(reversed(out))
+
+@@ 14.9 java
+static String lcs(String a,String b){
+    int[][] dp=new int[a.length()+1][b.length()+1];
+    for(int i=1;i<=a.length();i++)for(int j=1;j<=b.length();j++)dp[i][j]=a.charAt(i-1)==b.charAt(j-1)?1+dp[i-1][j-1]:Math.max(dp[i-1][j],dp[i][j-1]);
+    StringBuilder out=new StringBuilder();int i=a.length(),j=b.length();
+    while(i>0&&j>0){if(a.charAt(i-1)==b.charAt(j-1)){out.append(a.charAt(i-1));i--;j--;}else if(dp[i-1][j]>=dp[i][j-1])i--;else j--;}
+    return out.reverse().toString();
+}
+
+@@ 14.10 js
+function editDistance(a,b){
+  let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){const cur=Array(b.length+1).fill(0);cur[0]=i;
+    for(let j=1;j<=b.length;j++)cur[j]=a[i-1]===b[j-1]?prev[j-1]:1+Math.min(prev[j],cur[j-1],prev[j-1]);prev=cur;}
+  return prev.at(-1);
+}
+
+@@ 14.10 py
+def edit_distance(a,b):
+    prev=list(range(len(b)+1))
+    for i,x in enumerate(a,1):
+        cur=[i]+[0]*len(b)
+        for j,y in enumerate(b,1):cur[j]=prev[j-1] if x==y else 1+min(prev[j],cur[j-1],prev[j-1])
+        prev=cur
+    return prev[-1]
+
+@@ 14.10 java
+static int editDistance(String a,String b){
+    int[] prev=new int[b.length()+1];for(int j=0;j<prev.length;j++)prev[j]=j;
+    for(int i=1;i<=a.length();i++){int[] cur=new int[b.length()+1];cur[0]=i;
+        for(int j=1;j<=b.length();j++)cur[j]=a.charAt(i-1)==b.charAt(j-1)?prev[j-1]:1+Math.min(prev[j],Math.min(cur[j-1],prev[j-1]));prev=cur;}
+    return prev[b.length()];
+}
+
+@@ 14.11 js
+function lisQuadratic(a){
+  const dp=Array(a.length).fill(1);let best=0;
+  for(let i=0;i<a.length;i++){for(let j=0;j<i;j++)if(a[j]<a[i])dp[i]=Math.max(dp[i],dp[j]+1);best=Math.max(best,dp[i]);}return best;
+}
+function lisLength(a){
+  const tails=[];for(const x of a){let l=0,r=tails.length;while(l<r){const m=l+Math.floor((r-l)/2);if(tails[m]>=x)r=m;else l=m+1;}
+    if(l===tails.length)tails.push(x);else tails[l]=x;}return tails.length;
+}
+
+@@ 14.11 py
+from bisect import bisect_left
+def lis_quadratic(a):
+    dp=[1]*len(a);best=0
+    for i in range(len(a)):
+        for j in range(i):
+            if a[j]<a[i]:dp[i]=max(dp[i],dp[j]+1)
+        best=max(best,dp[i])
+    return best
+def lis_length(a):
+    tails=[]
+    for x in a:
+        i=bisect_left(tails,x)
+        if i==len(tails):tails.append(x)
+        else:tails[i]=x
+    return len(tails)
+
+@@ 14.11 java
+static int lisQuadratic(int[] a){
+    int[] dp=new int[a.length];int best=0;
+    for(int i=0;i<a.length;i++){dp[i]=1;for(int j=0;j<i;j++)if(a[j]<a[i])dp[i]=Math.max(dp[i],dp[j]+1);best=Math.max(best,dp[i]);}return best;
+}
+static int lisLength(int[] a){
+    int[] tails=new int[a.length];int n=0;
+    for(int x:a){int l=0,r=n;while(l<r){int m=l+(r-l)/2;if(tails[m]>=x)r=m;else l=m+1;}
+        if(l==n)n++;tails[l]=x;}return n;
+}
+
+@@ 14.12 js
+function longestPalSubseq(s){
+  const n=s.length;if(!n)return 0;const dp=Array.from({length:n},()=>Array(n).fill(0));
+  for(let l=n-1;l>=0;l--){dp[l][l]=1;for(let r=l+1;r<n;r++)dp[l][r]=s[l]===s[r]?2+(r===l+1?0:dp[l+1][r-1]):Math.max(dp[l+1][r],dp[l][r-1]);}return dp[0][n-1];
+}
+
+@@ 14.12 py
+def longest_pal_subseq(s):
+    n=len(s)
+    if not n:return 0
+    dp=[[0]*n for _ in s]
+    for l in range(n-1,-1,-1):
+        dp[l][l]=1
+        for r in range(l+1,n):dp[l][r]=2+(0 if r==l+1 else dp[l+1][r-1]) if s[l]==s[r] else max(dp[l+1][r],dp[l][r-1])
+    return dp[0][-1]
+
+@@ 14.12 java
+static int longestPalSubseq(String s){
+    int n=s.length();if(n==0)return 0;int[][] dp=new int[n][n];
+    for(int l=n-1;l>=0;l--){dp[l][l]=1;for(int r=l+1;r<n;r++)dp[l][r]=s.charAt(l)==s.charAt(r)?2+(r==l+1?0:dp[l+1][r-1]):Math.max(dp[l+1][r],dp[l][r-1]);}
+    return dp[0][n-1];
+}
+
+@@ 14.13 js
+function wordBreakDP(s,words){
+  const set=new Set(words.filter(w=>w.length));let maxLen=0;for(const w of set)maxLen=Math.max(maxLen,w.length);
+  const dp=Array(s.length+1).fill(false);dp[0]=true;
+  for(let i=1;i<=s.length;i++)for(let len=1;len<=maxLen&&len<=i;len++)if(dp[i-len]&&set.has(s.slice(i-len,i))){dp[i]=true;break;}return dp.at(-1);
+}
+
+@@ 14.13 py
+def word_break_dp(s,words):
+    words={w for w in words if w};L=max(map(len,words),default=0)
+    dp=[True]+[False]*len(s)
+    for i in range(1,len(s)+1):
+        for k in range(1,min(i,L)+1):
+            if dp[i-k] and s[i-k:i] in words:dp[i]=True;break
+    return dp[-1]
+
+@@ 14.13 java
+import java.util.*;
+static boolean wordBreakDP(String s,String[] words){
+    Set<String> set=new HashSet<>();int L=0;for(String w:words)if(!w.isEmpty()){set.add(w);L=Math.max(L,w.length());}
+    boolean[] dp=new boolean[s.length()+1];dp[0]=true;
+    for(int i=1;i<=s.length();i++)for(int k=1;k<=L&&k<=i;k++)if(dp[i-k]&&set.contains(s.substring(i-k,i))){dp[i]=true;break;}
+    return dp[s.length()];
+}
+
+@@ 14.14 js
+function stockFee(prices,fee){
+  let cash=0,hold=NEG;for(const p of prices){const nc=Math.max(cash,hold===NEG?NEG:hold+p-fee),nh=Math.max(hold,cash-p);cash=nc;hold=nh;}return cash;
+}
+function stockK(prices,k){
+  if(!k||!prices.length)return 0;if(k>=Math.floor(prices.length/2)){let sum=0;for(let i=1;i<prices.length;i++)sum+=Math.max(0,prices[i]-prices[i-1]);return sum;}
+  let cash=Array(k+1).fill(NEG),hold=Array(k+1).fill(NEG);cash[0]=0;
+  for(const p of prices){const nc=cash.slice(),nh=hold.slice();for(let t=0;t<=k;t++){if(cash[t]!==NEG)nh[t]=Math.max(nh[t],cash[t]-p);if(t&&hold[t-1]!==NEG)nc[t]=Math.max(nc[t],hold[t-1]+p);}cash=nc;hold=nh;}
+  let best=0;for(const x of cash)best=Math.max(best,x);return best;
+}
+
+@@ 14.14 py
+def stock_fee(prices,fee):
+    cash,hold=0,NEG
+    for p in prices:cash,hold=max(cash,NEG if hold==NEG else hold+p-fee),max(hold,cash-p)
+    return cash
+def stock_k(prices,k):
+    if not k or not prices:return 0
+    if k>=len(prices)//2:return sum(max(0,y-x) for x,y in zip(prices,prices[1:]))
+    cash=[0]+[NEG]*k;hold=[NEG]*(k+1)
+    for p in prices:
+        nc=cash[:];nh=hold[:]
+        for t in range(k+1):
+            if cash[t]!=NEG:nh[t]=max(nh[t],cash[t]-p)
+            if t and hold[t-1]!=NEG:nc[t]=max(nc[t],hold[t-1]+p)
+        cash,hold=nc,nh
+    return max(cash)
+
+@@ 14.14 java
+import java.util.*;
+static long stockFee(int[] prices,int fee){
+    long cash=0,hold=NEG;for(int p:prices){long nc=Math.max(cash,hold==NEG?NEG:hold+p-fee),nh=Math.max(hold,cash-p);cash=nc;hold=nh;}return cash;
+}
+static long stockK(int[] prices,int k){
+    if(k==0||prices.length==0)return 0;if(k>=prices.length/2){long sum=0;for(int i=1;i<prices.length;i++)sum+=Math.max(0L,(long)prices[i]-prices[i-1]);return sum;}
+    long[] cash=new long[k+1],hold=new long[k+1];Arrays.fill(cash,NEG);Arrays.fill(hold,NEG);cash[0]=0;
+    for(int p:prices){long[] nc=cash.clone(),nh=hold.clone();for(int t=0;t<=k;t++){if(cash[t]!=NEG)nh[t]=Math.max(nh[t],cash[t]-p);if(t>0&&hold[t-1]!=NEG)nc[t]=Math.max(nc[t],hold[t-1]+p);}cash=nc;hold=nh;}
+    long best=0;for(long x:cash)best=Math.max(best,x);return best;
+}
+
+@@ 14.15 js
+function weightedSchedule(jobs){
+  const a=jobs.slice().sort((x,y)=>x[1]-y[1]),dp=Array(a.length+1).fill(0);
+  for(let i=1;i<=a.length;i++){const [s,,p]=a[i-1];let l=0,r=i-1;while(l<r){const m=l+Math.floor((r-l)/2);if(a[m][1]<=s)l=m+1;else r=m;}dp[i]=Math.max(dp[i-1],dp[l]+p);}
+  return dp.at(-1);
+}
+
+@@ 14.15 py
+from bisect import bisect_right
+def weighted_schedule(jobs):
+    a=sorted(jobs,key=lambda e:e[1]);ends=[e[1] for e in a];dp=[0]*(len(a)+1)
+    for i,(s,_,p) in enumerate(a,1):
+        j=bisect_right(ends,s,0,i-1);dp[i]=max(dp[i-1],dp[j]+p)
+    return dp[-1]
+
+@@ 14.15 java
+import java.util.*;
+static long weightedSchedule(int[][] jobs){
+    int[][] a=jobs.clone();Arrays.sort(a,(x,y)->Integer.compare(x[1],y[1]));long[] dp=new long[a.length+1];
+    for(int i=1;i<=a.length;i++){int[] e=a[i-1];int l=0,r=i-1;
+        while(l<r){int m=l+(r-l)/2;if(a[m][1]<=e[0])l=m+1;else r=m;}
+        dp[i]=Math.max(dp[i-1],dp[l]+e[2]);}
+    return dp[a.length];
+}
+
+@@ 14.16 js
+function burstBalloons(nums){
+  const a=[1,...nums,1],n=a.length,dp=Array.from({length:n},()=>Array(n).fill(0));
+  for(let gap=2;gap<n;gap++)for(let l=0;l+gap<n;l++){const r=l+gap;for(let k=l+1;k<r;k++)dp[l][r]=Math.max(dp[l][r],dp[l][k]+dp[k][r]+a[l]*a[k]*a[r]);}
+  return dp[0][n-1];
+}
+
+@@ 14.16 py
+def burst_balloons(nums):
+    a=[1]+list(nums)+[1];n=len(a);dp=[[0]*n for _ in a]
+    for gap in range(2,n):
+        for l in range(n-gap):
+            r=l+gap
+            for k in range(l+1,r):dp[l][r]=max(dp[l][r],dp[l][k]+dp[k][r]+a[l]*a[k]*a[r])
+    return dp[0][-1]
+
+@@ 14.16 java
+static long burstBalloons(int[] nums){
+    int n=nums.length+2;int[] a=new int[n];a[0]=a[n-1]=1;System.arraycopy(nums,0,a,1,nums.length);long[][] dp=new long[n][n];
+    for(int gap=2;gap<n;gap++)for(int l=0;l+gap<n;l++){int r=l+gap;for(int k=l+1;k<r;k++)dp[l][r]=Math.max(dp[l][r],dp[l][k]+dp[k][r]+(long)a[l]*a[k]*a[r]);}
+    return dp[0][n-1];
+}
+
+@@ 14.17 js
+function minPalindromeCuts(s){
+  const n=s.length;if(!n)return 0;const pal=Array.from({length:n},()=>Array(n).fill(false));
+  for(let l=n-1;l>=0;l--)for(let r=l;r<n;r++)pal[l][r]=s[l]===s[r]&&(r-l<=1||pal[l+1][r-1]);
+  const dp=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=n;i++)for(let l=0;l<i;l++)if(pal[l][i-1])dp[i]=Math.min(dp[i],dp[l]+1);
+  return dp[n]-1;
+}
+
+@@ 14.17 py
+def min_palindrome_cuts(s):
+    n=len(s)
+    if not n:return 0
+    pal=[[False]*n for _ in s]
+    for l in range(n-1,-1,-1):
+        for r in range(l,n):pal[l][r]=s[l]==s[r] and (r-l<=1 or pal[l+1][r-1])
+    dp=list(range(n+1))
+    for i in range(1,n+1):
+        for l in range(i):
+            if pal[l][i-1]:dp[i]=min(dp[i],dp[l]+1)
+    return dp[n]-1
+
+@@ 14.17 java
+static int minPalindromeCuts(String s){
+    int n=s.length();if(n==0)return 0;boolean[][] pal=new boolean[n][n];
+    for(int l=n-1;l>=0;l--)for(int r=l;r<n;r++)pal[l][r]=s.charAt(l)==s.charAt(r)&&(r-l<=1||pal[l+1][r-1]);
+    int[] dp=new int[n+1];for(int i=1;i<=n;i++){dp[i]=i;for(int l=0;l<i;l++)if(pal[l][i-1])dp[i]=Math.min(dp[i],dp[l]+1);}
+    return dp[n]-1;
+}
+
+@@ 14.18 js
+class DPNode{constructor(val,left=null,right=null){this.val=val;this.left=left;this.right=right;}}
+function robTree(root){
+  function dfs(n){if(!n)return [0,0];const l=dfs(n.left),r=dfs(n.right);return [Math.max(...l)+Math.max(...r),n.val+l[0]+r[0]];}
+  return Math.max(...dfs(root));
+}
+
+@@ 14.18 py
+class DPNode:
+    def __init__(self,val,left=None,right=None):self.val=val;self.left=left;self.right=right
+def rob_tree(root):
+    def dfs(n):
+        if n is None:return 0,0
+        l=dfs(n.left);r=dfs(n.right)
+        return max(l)+max(r),n.val+l[0]+r[0]
+    return max(dfs(root))
+
+@@ 14.18 java
+static class DPNode{
+    int val;DPNode left,right;
+    DPNode(int val){this.val=val;}
+}
+static long robTree(DPNode root){long[] r=treeStates(root);return Math.max(r[0],r[1]);}
+static long[] treeStates(DPNode n){
+    if(n==null)return new long[]{0,0};
+    long[] l=treeStates(n.left),r=treeStates(n.right);
+    return new long[]{Math.max(l[0],l[1])+Math.max(r[0],r[1]),n.val+l[0]+r[0]};
+}
+
+@@ 14.19 js
+function minAssignment(cost){
+  const n=cost.length;if(n>20)throw Error("n too large");const size=1<<n,dp=Array(size).fill(INF);dp[0]=0;
+  for(let mask=0;mask<size-1;mask++){if(dp[mask]===INF)continue;let x=mask,i=0;while(x){x&=x-1;i++;}
+    for(let j=0;j<n;j++)if(!(mask&(1<<j))){const next=mask|(1<<j);dp[next]=Math.min(dp[next],dp[mask]+cost[i][j]);}}
+  return dp.at(-1);
+}
+
+@@ 14.19 py
+def min_assignment(cost):
+    n=len(cost)
+    if n>20:raise ValueError("n too large")
+    size=1<<n;dp=[INF]*size;dp[0]=0
+    for mask in range(size-1):
+        if dp[mask]==INF:continue
+        i=mask.bit_count()
+        for j in range(n):
+            if not mask&(1<<j):
+                nxt=mask|(1<<j);dp[nxt]=min(dp[nxt],dp[mask]+cost[i][j])
+    return dp[-1]
+
+@@ 14.19 java
+import java.util.*;
+static long minAssignment(int[][] cost){
+    int n=cost.length;if(n>20)throw new IllegalArgumentException();int size=1<<n;long[] dp=new long[size];Arrays.fill(dp,INF);dp[0]=0;
+    for(int mask=0;mask<size-1;mask++){if(dp[mask]==INF)continue;int i=Integer.bitCount(mask);
+        for(int j=0;j<n;j++)if((mask&(1<<j))==0){int next=mask|(1<<j);dp[next]=Math.min(dp[next],dp[mask]+cost[i][j]);}}
+    return dp[size-1];
+}
+
+@@ 14.20 js
+function tspTour(cost){
+  const n=cost.length;if(n<=1)return 0;if(n>15)throw Error("n too large");const size=1<<n,dp=Array(size*n).fill(INF);dp[n]=0;
+  for(let mask=1;mask<size;mask+=2)for(let u=0;u<n;u++){const cur=dp[mask*n+u];if(cur===INF)continue;
+    for(let v=1;v<n;v++)if(!(mask&(1<<v))){const at=(mask|(1<<v))*n+v;dp[at]=Math.min(dp[at],cur+cost[u][v]);}}
+  let best=INF;for(let u=1;u<n;u++){const x=dp[(size-1)*n+u];if(x!==INF)best=Math.min(best,x+cost[u][0]);}return best;
+}
+
+@@ 14.20 py
+def tsp_tour(cost):
+    n=len(cost)
+    if n<=1:return 0
+    if n>15:raise ValueError("n too large")
+    size=1<<n;dp=[INF]*(size*n);dp[n]=0
+    for mask in range(1,size,2):
+        for u in range(n):
+            cur=dp[mask*n+u]
+            if cur==INF:continue
+            for v in range(1,n):
+                if not mask&(1<<v):
+                    at=(mask|1<<v)*n+v;dp[at]=min(dp[at],cur+cost[u][v])
+    return min(dp[(size-1)*n+u]+cost[u][0] for u in range(1,n) if dp[(size-1)*n+u]!=INF)
+
+@@ 14.20 java
+import java.util.*;
+static long tspTour(int[][] cost){
+    int n=cost.length;if(n<=1)return 0;if(n>15)throw new IllegalArgumentException();
+    int size=1<<n;long[] dp=new long[size*n];Arrays.fill(dp,INF);dp[n]=0;
+    for(int mask=1;mask<size;mask+=2)for(int u=0;u<n;u++){long cur=dp[mask*n+u];if(cur==INF)continue;
+        for(int v=1;v<n;v++)if((mask&(1<<v))==0){int at=(mask|(1<<v))*n+v;dp[at]=Math.min(dp[at],cur+cost[u][v]);}}
+    long best=INF;for(int u=1;u<n;u++){long x=dp[(size-1)*n+u];if(x!=INF)best=Math.min(best,x+cost[u][0]);}return best;
+}
+
+@@ 14.21 js
+function digitSumCount(bound,k){
+  let dp=Array.from({length:k},()=>[0,0]);dp[0][1]=1;
+  for(const c of bound){const limit=Number(c),next=Array.from({length:k},()=>[0,0]);
+    for(let r=0;r<k;r++)for(let tight=0;tight<2;tight++)for(let d=0;d<=(tight?limit:9);d++){const nr=(r+d)%k,nt=tight&&d===limit?1:0;next[nr][nt]=(next[nr][nt]+dp[r][tight])%MOD;}dp=next;}
+  return (dp[0][0]+dp[0][1])%MOD;
+}
+
+@@ 14.21 py
+def digit_sum_count(bound,k):
+    dp=[[0,0] for _ in range(k)];dp[0][1]=1
+    for c in bound:
+        limit=int(c);nxt=[[0,0] for _ in range(k)]
+        for r in range(k):
+            for tight in (0,1):
+                for d in range((limit if tight else 9)+1):
+                    nr=(r+d)%k;nt=int(tight and d==limit);nxt[nr][nt]=(nxt[nr][nt]+dp[r][tight])%MOD
+        dp=nxt
+    return sum(dp[0])%MOD
+
+@@ 14.21 java
+static int digitSumCount(String bound,int k){
+    int[][] dp=new int[k][2];dp[0][1]=1;
+    for(int i=0;i<bound.length();i++){int limit=bound.charAt(i)-'0';int[][] next=new int[k][2];
+        for(int r=0;r<k;r++)for(int t=0;t<2;t++)for(int d=0;d<=(t==1?limit:9);d++){int nr=(r+d)%k,nt=t==1&&d==limit?1:0;next[nr][nt]=(next[nr][nt]+dp[r][t])%MOD;}
+        dp=next;
+    }return (dp[0][0]+dp[0][1])%MOD;
+}
+
+@@ 14.22 js
+function robBrute(a){function f(i){if(i>=a.length)return 0;return Math.max(f(i+1),a[i]+f(i+2));}return f(0);}
+
+@@ 14.22 py
+def rob_brute(a):
+    def f(i):
+        if i>=len(a):return 0
+        return max(f(i+1),a[i]+f(i+2))
+    return f(0)
+
+@@ 14.22 java
+static long robBrute(int[] a){return robBruteAt(a,0);}
+static long robBruteAt(int[] a,int i){
+    if(i>=a.length)return 0;return Math.max(robBruteAt(a,i+1),a[i]+robBruteAt(a,i+2));
+}
+
+@@ 14.23 js
+function robMemo(a){
+  const memo=Array(a.length).fill(-1);function f(i){if(i>=a.length)return 0;if(memo[i]!==-1)return memo[i];return memo[i]=Math.max(f(i+1),a[i]+f(i+2));}return f(0);
+}
+
+@@ 14.23 py
+def rob_memo(a):
+    memo=[-1]*len(a)
+    def f(i):
+        if i>=len(a):return 0
+        if memo[i]!=-1:return memo[i]
+        memo[i]=max(f(i+1),a[i]+f(i+2));return memo[i]
+    return f(0)
+
+@@ 14.23 java
+import java.util.*;
+static long robMemo(int[] a){
+    long[] memo=new long[a.length];Arrays.fill(memo,-1);return robMemoAt(a,0,memo);
+}
+static long robMemoAt(int[] a,int i,long[] memo){
+    if(i>=a.length)return 0;if(memo[i]!=-1)return memo[i];
+    return memo[i]=Math.max(robMemoAt(a,i+1,memo),a[i]+robMemoAt(a,i+2,memo));
+}
+
+@@ 14.24 js
+function robTable(a){
+  const dp=Array(a.length+1).fill(0);for(let i=1;i<=a.length;i++)dp[i]=Math.max(dp[i-1],a[i-1]+(i>=2?dp[i-2]:0));
+  const indices=[];let i=a.length;while(i>0){if(dp[i]===dp[i-1])i--;else{indices.push(i-1);i-=2;}}return {value:dp.at(-1),indices:indices.reverse()};
+}
+
+@@ 14.24 py
+def rob_table(a):
+    dp=[0]*(len(a)+1)
+    for i,x in enumerate(a,1):dp[i]=max(dp[i-1],x+(dp[i-2] if i>=2 else 0))
+    out=[];i=len(a)
+    while i>0:
+        if dp[i]==dp[i-1]:i-=1
+        else:out.append(i-1);i-=2
+    return dp[-1],out[::-1]
+
+@@ 14.24 java
+import java.util.*;
+static class RobResult{
+    final long value;final List<Integer> indices;
+    RobResult(long v,List<Integer> i){value=v;indices=i;}
+}
+static RobResult robTable(int[] a){
+    long[] dp=new long[a.length+1];for(int i=1;i<=a.length;i++)dp[i]=Math.max(dp[i-1],a[i-1]+(i>=2?dp[i-2]:0));
+    List<Integer> out=new ArrayList<>();int i=a.length;
+    while(i>0){if(dp[i]==dp[i-1])i--;else{out.add(i-1);i-=2;}}
+    Collections.reverse(out);return new RobResult(dp[a.length],out);
+}
+
+@@ 14.25 js
+function rob(nums){
+  let p=0,q=0;
+  for(const x of nums){const next=Math.max(q,p+x);p=q;q=next;}
+  return q;
+}
+
+@@ 14.25 py
+def rob(nums):
+    p=q=0
+    for x in nums:p,q=q,max(q,p+x)
+    return q
+
+@@ 14.25 java
+static long rob(int[] nums){
+    long p=0,q=0;for(int x:nums){long next=Math.max(q,p+x);p=q;q=next;}
+    return q;
+}
+
+@@ 15.1 js
+function prefixSums(a){
+  const p=[0];for(const x of a)p.push(p.at(-1)+x);return p;
+}
+function staticSum(p,l,r){return p[r]-p[l];}
+function batchAdd(a,updates){
+  const d=Array(a.length+1).fill(0);
+  for(let i=0;i<a.length;i++)d[i]=a[i]-(i?a[i-1]:0);
+  for(const [l,r,v] of updates){d[l]+=v;d[r]-=v;}
+  let s=0;return a.map((_,i)=>s+=d[i]);
+}
+
+@@ 15.1 py
+def prefix_sums(a):
+    p=[0]
+    for x in a:p.append(p[-1]+x)
+    return p
+def static_sum(p,l,r):return p[r]-p[l]
+def batch_add(a,updates):
+    d=[0]*(len(a)+1)
+    for i,x in enumerate(a):d[i]=x-(a[i-1] if i else 0)
+    for l,r,v in updates:d[l]+=v;d[r]-=v
+    out=[];s=0
+    for i in range(len(a)):
+        s+=d[i];out.append(s)
+    return out
+
+@@ 15.1 java
+static long[] prefixSums(long[] a){
+    long[] p=new long[a.length+1];
+    for(int i=0;i<a.length;i++)p[i+1]=p[i]+a[i];
+    return p;
+}
+static long staticSum(long[] p,int l,int r){return p[r]-p[l];}
+static long[] batchAdd(long[] a,int[][] updates){
+    int n=a.length;long[] d=new long[n+1],out=new long[n];
+    for(int i=0;i<n;i++)d[i]=a[i]-(i==0?0:a[i-1]);
+    for(int[] u:updates){d[u[0]]+=u[2];d[u[1]]-=u[2];}
+    long s=0;for(int i=0;i<n;i++)out[i]=(s+=d[i]);
+    return out;
+}
+
+@@ 15.2 js
+class SqrtSum {
+  constructor(values){
+    this.a=values.slice();this.b=Math.max(1,Math.ceil(Math.sqrt(values.length)));
+    this.sums=Array(Math.ceil(values.length/this.b)).fill(0);
+    this.a.forEach((x,i)=>this.sums[Math.floor(i/this.b)]+=x);
+  }
+  set(i,x){this.sums[Math.floor(i/this.b)]+=x-this.a[i];this.a[i]=x;}
+  query(l,r){
+    let s=0,b=this.b;
+    while(l<r){if(l%b===0&&l+b<=r){s+=this.sums[l/b];l+=b;}else s+=this.a[l++];}
+    return s;
+  }
+}
+
+@@ 15.2 py
+from math import isqrt
+class SqrtSum:
+    def __init__(self,values):
+        self.a=list(values);self.b=max(1,isqrt(len(values)))
+        self.sums=[0]*((len(values)+self.b-1)//self.b)
+        for i,x in enumerate(values):self.sums[i//self.b]+=x
+    def set(self,i,x):
+        self.sums[i//self.b]+=x-self.a[i];self.a[i]=x
+    def query(self,l,r):
+        s=0;b=self.b
+        while l<r:
+            if l%b==0 and l+b<=r:s+=self.sums[l//b];l+=b
+            else:s+=self.a[l];l+=1
+        return s
+
+@@ 15.2 java
+static class SqrtSum {
+    long[] a,sums;int b;
+    SqrtSum(long[] values){
+        a=values.clone();b=Math.max(1,(int)Math.ceil(Math.sqrt(a.length)));
+        sums=new long[(a.length+b-1)/b];
+        for(int i=0;i<a.length;i++)sums[i/b]+=a[i];
+    }
+    void set(int i,long x){sums[i/b]+=x-a[i];a[i]=x;}
+    long query(int l,int r){
+        long s=0;
+        while(l<r){if(l%b==0&&l+b<=r){s+=sums[l/b];l+=b;}else s+=a[l++];}
+        return s;
+    }
+}
+
+@@ 15.3 js
+class SegmentSum {
+  constructor(a){
+    this.size=1;while(this.size<a.length)this.size*=2;
+    const s=this.size,t=this.t=Array(2*s).fill(0);
+    a.forEach((v,i)=>t[s+i]=v);
+    for(let p=s-1;p>0;p--)t[p]=t[2*p]+t[2*p+1];
+  }
+  set(i,x){
+    const t=this.t;let p=this.size+i;t[p]=x;
+    for(p=Math.floor(p/2);p>0;p=Math.floor(p/2))t[p]=t[2*p]+t[2*p+1];
+  }
+  query(l,r){
+    let a=0,b=0;l+=this.size;r+=this.size;
+    while(l<r){
+      if(l%2)a+=this.t[l++];
+      if(r%2)b=this.t[--r]+b;
+      l=Math.floor(l/2);r=Math.floor(r/2);
+    }
+    return a+b;
+  }
+}
+
+@@ 15.3 py
+class SegmentSum:
+    def __init__(self,a):
+        self.size=1
+        while self.size<len(a):self.size*=2
+        s=self.size;self.t=[0]*(2*s);self.t[s:s+len(a)]=a
+        for p in range(s-1,0,-1):self.t[p]=self.t[2*p]+self.t[2*p+1]
+    def set(self,i,x):
+        p=self.size+i;self.t[p]=x;p//=2
+        while p:
+            self.t[p]=self.t[2*p]+self.t[2*p+1];p//=2
+    def query(self,l,r):
+        a=b=0;l+=self.size;r+=self.size
+        while l<r:
+            if l%2:a+=self.t[l];l+=1
+            if r%2:r-=1;b=self.t[r]+b
+            l//=2;r//=2
+        return a+b
+
+@@ 15.3 java
+static class SegmentSum {
+    int size=1;long[] t;
+    SegmentSum(long[] a){
+        while(size<a.length)size*=2;
+        t=new long[2*size];System.arraycopy(a,0,t,size,a.length);
+        for(int p=size-1;p>0;p--)t[p]=t[2*p]+t[2*p+1];
+    }
+    void set(int i,long x){
+        int p=size+i;t[p]=x;
+        for(p/=2;p>0;p/=2)t[p]=t[2*p]+t[2*p+1];
+    }
+    long query(int l,int r){
+        long a=0,b=0;l+=size;r+=size;
+        while(l<r){if(l%2==1)a+=t[l++];if(r%2==1)b=t[--r]+b;l/=2;r/=2;}
+        return a+b;
+    }
+}
+
+@@ 15.4 js
+class LazySum {
+  constructor(a){
+    this.n=a.length;this.t=Array(4*this.n+4).fill(0);
+    this.lazy=Array(4*this.n+4).fill(0);
+    if(this.n)this.build(1,0,this.n,a);
+  }
+  build(p,l,r,a){
+    if(r-l===1){this.t[p]=a[l];return;}
+    const m=Math.floor((l+r)/2);
+    this.build(2*p,l,m,a);this.build(2*p+1,m,r,a);this.pull(p);
+  }
+  pull(p){this.t[p]=this.t[2*p]+this.t[2*p+1];}
+  apply(p,l,r,d){this.t[p]+=d*(r-l);this.lazy[p]+=d;}
+  push(p,l,r){
+    const d=this.lazy[p];if(!d||r-l===1)return;
+    const m=Math.floor((l+r)/2);
+    this.apply(2*p,l,m,d);this.apply(2*p+1,m,r,d);this.lazy[p]=0;
+  }
+  add(ql,qr,d){
+    const go=(p,l,r)=>{
+      if(qr<=l||r<=ql)return;
+      if(ql<=l&&r<=qr){this.apply(p,l,r,d);return;}
+      this.push(p,l,r);const m=Math.floor((l+r)/2);
+      go(2*p,l,m);go(2*p+1,m,r);this.pull(p);
+    };
+    if(ql<qr)go(1,0,this.n);
+  }
+  query(ql,qr){
+    const go=(p,l,r)=>{
+      if(qr<=l||r<=ql)return 0;
+      if(ql<=l&&r<=qr)return this.t[p];
+      this.push(p,l,r);const m=Math.floor((l+r)/2);
+      return go(2*p,l,m)+go(2*p+1,m,r);
+    };
+    return ql===qr?0:go(1,0,this.n);
+  }
+}
+
+@@ 15.4 py
+class LazySum:
+    def __init__(self,a):
+        self.n=len(a);self.t=[0]*(4*self.n+4);self.lazy=self.t.copy()
+        def build(p,l,r):
+            if r-l==1:self.t[p]=a[l];return
+            m=(l+r)//2;build(2*p,l,m);build(2*p+1,m,r);self.pull(p)
+        if self.n:build(1,0,self.n)
+    def pull(self,p):self.t[p]=self.t[2*p]+self.t[2*p+1]
+    def apply(self,p,l,r,d):
+        self.t[p]+=d*(r-l);self.lazy[p]+=d
+    def push(self,p,l,r):
+        d=self.lazy[p]
+        if not d or r-l==1:return
+        m=(l+r)//2;self.apply(2*p,l,m,d);self.apply(2*p+1,m,r,d)
+        self.lazy[p]=0
+    def add(self,ql,qr,d):
+        def go(p,l,r):
+            if qr<=l or r<=ql:return
+            if ql<=l and r<=qr:self.apply(p,l,r,d);return
+            self.push(p,l,r);m=(l+r)//2
+            go(2*p,l,m);go(2*p+1,m,r);self.pull(p)
+        if ql<qr:go(1,0,self.n)
+    def query(self,ql,qr):
+        def go(p,l,r):
+            if qr<=l or r<=ql:return 0
+            if ql<=l and r<=qr:return self.t[p]
+            self.push(p,l,r);m=(l+r)//2
+            return go(2*p,l,m)+go(2*p+1,m,r)
+        return 0 if ql==qr else go(1,0,self.n)
+
+@@ 15.4 java
+static class LazySum {
+    int n;long[] t,lazy;
+    LazySum(long[] a){
+        n=a.length;t=new long[4*n+4];lazy=new long[t.length];
+        if(n>0)build(1,0,n,a);
+    }
+    void build(int p,int l,int r,long[] a){
+        if(r-l==1){t[p]=a[l];return;}
+        int m=(l+r)/2;build(2*p,l,m,a);build(2*p+1,m,r,a);pull(p);
+    }
+    void pull(int p){t[p]=t[2*p]+t[2*p+1];}
+    void apply(int p,int l,int r,long d){t[p]+=d*(r-l);lazy[p]+=d;}
+    void push(int p,int l,int r){
+        long d=lazy[p];if(d==0||r-l==1)return;
+        int m=(l+r)/2;apply(2*p,l,m,d);apply(2*p+1,m,r,d);lazy[p]=0;
+    }
+    void add(int l,int r,long d){if(l<r)add(1,0,n,l,r,d);}
+    void add(int p,int l,int r,int ql,int qr,long d){
+        if(qr<=l||r<=ql)return;
+        if(ql<=l&&r<=qr){apply(p,l,r,d);return;}
+        push(p,l,r);int m=(l+r)/2;
+        add(2*p,l,m,ql,qr,d);add(2*p+1,m,r,ql,qr,d);pull(p);
+    }
+    long query(int l,int r){return l==r?0:query(1,0,n,l,r);}
+    long query(int p,int l,int r,int ql,int qr){
+        if(qr<=l||r<=ql)return 0;
+        if(ql<=l&&r<=qr)return t[p];
+        push(p,l,r);int m=(l+r)/2;
+        return query(2*p,l,m,ql,qr)+query(2*p+1,m,r,ql,qr);
+    }
+}
+
+@@ 15.5 js
+class SparseMin {
+  constructor(a){
+    const n=a.length;this.logs=Array(n+1).fill(0);this.st=[a.slice()];
+    for(let i=2;i<=n;i++)this.logs[i]=this.logs[Math.floor(i/2)]+1;
+    for(let k=1;2**k<=n;k++){
+      const h=2**(k-1),prev=this.st[k-1];
+      this.st.push(Array.from({length:n-2**k+1},(_,i)=>Math.min(prev[i],prev[i+h])));
+    }
+  }
+  query(l,r){const k=this.logs[r-l];return Math.min(this.st[k][l],this.st[k][r-2**k]);}
+}
+
+@@ 15.5 py
+class SparseMin:
+    def __init__(self,a):
+        n=len(a);self.logs=[0]*(n+1);self.st=[list(a)]
+        for i in range(2,n+1):self.logs[i]=self.logs[i//2]+1
+        k=1
+        while 1<<k<=n:
+            h=1<<(k-1);p=self.st[-1]
+            self.st.append([min(p[i],p[i+h]) for i in range(n-(1<<k)+1)])
+            k+=1
+    def query(self,l,r):
+        k=self.logs[r-l];return min(self.st[k][l],self.st[k][r-(1<<k)])
+
+@@ 15.5 java
+static class SparseMin {
+    int[] logs;long[][] st;
+    SparseMin(long[] a){
+        int n=a.length;logs=new int[n+1];
+        for(int i=2;i<=n;i++)logs[i]=logs[i/2]+1;
+        st=new long[logs[n]+1][];st[0]=a.clone();
+        for(int k=1;k<st.length;k++){
+            int h=1<<(k-1);st[k]=new long[n-(1<<k)+1];
+            for(int i=0;i<st[k].length;i++)st[k][i]=Math.min(st[k-1][i],st[k-1][i+h]);
+        }
+    }
+    long query(int l,int r){int k=logs[r-l];return Math.min(st[k][l],st[k][r-(1<<k)]);}
+}
+
+@@ 15.6 js
+class Fenwick {
+  constructor(n){this.n=n;this.bit=Array(n+1).fill(0);}
+  static from(a){
+    const f=new Fenwick(a.length);f.bit=[0,...a];
+    for(let i=1;i<=f.n;i++){const p=i+(i&-i);if(p<=f.n)f.bit[p]+=f.bit[i];}
+    return f;
+  }
+  add(index,delta){for(let i=index+1;i<=this.n;i+=i&-i)this.bit[i]+=delta;}
+  prefix(end){let s=0;for(let i=end;i>0;i-=i&-i)s+=this.bit[i];return s;}
+  query(l,r){return this.prefix(r)-this.prefix(l);}
+}
+
+@@ 15.6 py
+class Fenwick:
+    def __init__(self,n):self.n=n;self.bit=[0]*(n+1)
+    @classmethod
+    def from_array(cls,a):
+        f=cls(len(a));f.bit=[0]+list(a)
+        for i in range(1,f.n+1):
+            p=i+(i&-i)
+            if p<=f.n:f.bit[p]+=f.bit[i]
+        return f
+    def add(self,index,delta):
+        i=index+1
+        while i<=self.n:self.bit[i]+=delta;i+=i&-i
+    def prefix(self,end):
+        s=0;i=end
+        while i>0:s+=self.bit[i];i-=i&-i
+        return s
+    def query(self,l,r):return self.prefix(r)-self.prefix(l)
+
+@@ 15.6 java
+static class Fenwick {
+    int n;long[] bit;
+    Fenwick(int n){this.n=n;bit=new long[n+1];}
+    Fenwick(long[] a){
+        this(a.length);System.arraycopy(a,0,bit,1,n);
+        for(int i=1;i<=n;i++){int p=i+(i&-i);if(p<=n)bit[p]+=bit[i];}
+    }
+    void add(int index,long delta){for(int i=index+1;i<=n;i+=i&-i)bit[i]+=delta;}
+    long prefix(int end){long s=0;for(int i=end;i>0;i-=i&-i)s+=bit[i];return s;}
+    long query(int l,int r){return prefix(r)-prefix(l);}
+}
+
+@@ 15.7 js
+class RangeFenwick {
+  constructor(n){this.b1=new Fenwick(n+1);this.b2=new Fenwick(n+1);}
+  event(i,d){this.b1.add(i,d);this.b2.add(i,i*d);}
+  add(l,r,d){this.event(l,d);this.event(r,-d);}
+  point(i){return this.b1.prefix(i+1);}
+  prefix(p){return p*this.b1.prefix(p)-this.b2.prefix(p);}
+  query(l,r){return this.prefix(r)-this.prefix(l);}
+}
+
+@@ 15.7 py
+class RangeFenwick:
+    def __init__(self,n):self.b1=Fenwick(n+1);self.b2=Fenwick(n+1)
+    def event(self,i,d):self.b1.add(i,d);self.b2.add(i,i*d)
+    def add(self,l,r,d):self.event(l,d);self.event(r,-d)
+    def point(self,i):return self.b1.prefix(i+1)
+    def prefix(self,p):return p*self.b1.prefix(p)-self.b2.prefix(p)
+    def query(self,l,r):return self.prefix(r)-self.prefix(l)
+
+@@ 15.7 java
+static class RangeFenwick {
+    Fenwick b1,b2;
+    RangeFenwick(int n){b1=new Fenwick(n+1);b2=new Fenwick(n+1);}
+    void event(int i,long d){b1.add(i,d);b2.add(i,i*d);}
+    void add(int l,int r,long d){event(l,d);event(r,-d);}
+    long point(int i){return b1.prefix(i+1);}
+    long prefix(int p){return p*b1.prefix(p)-b2.prefix(p);}
+    long query(int l,int r){return prefix(r)-prefix(l);}
+}
+
+@@ 15.8 js
+function coordinates(a){return [...new Set(a)].sort((a,b)=>a-b);}
+function inversions(a){
+  const xs=coordinates(a),rank=new Map(xs.map((x,i)=>[x,i])),f=new Fenwick(xs.length);
+  let ans=0,seen=0;
+  for(const x of a){const r=rank.get(x);ans+=seen-f.prefix(r+1);f.add(r,1);seen++;}
+  return ans;
+}
+
+@@ 15.8 py
+def coordinates(a):return sorted(set(a))
+def inversions(a):
+    xs=coordinates(a);rank={x:i for i,x in enumerate(xs)};f=Fenwick(len(xs))
+    ans=0
+    for seen,x in enumerate(a):
+        r=rank[x];ans+=seen-f.prefix(r+1);f.add(r,1)
+    return ans
+
+@@ 15.8 java
+// import java.util.*;
+static long[] coordinates(long[] a){return Arrays.stream(a).distinct().sorted().toArray();}
+static long inversions(long[] a){
+    long[] xs=coordinates(a);Fenwick f=new Fenwick(xs.length);
+    long ans=0,seen=0;
+    for(long x:a){int r=Arrays.binarySearch(xs,x);ans+=seen-f.prefix(r+1);f.add(r,1);seen++;}
+    return ans;
+}
+
+@@ 15.9 js
+function kth(f,k){
+  if(k<1||k>f.prefix(f.n))return -1;
+  let step=1,idx=0;while(step*2<=f.n)step*=2;
+  for(;step>0;step=Math.floor(step/2)){
+    const next=idx+step;
+    if(next<=f.n&&f.bit[next]<k){k-=f.bit[next];idx=next;}
+  }
+  return idx;
+}
+
+@@ 15.9 py
+def kth(f,k):
+    if k<1 or k>f.prefix(f.n):return -1
+    step=1;idx=0
+    while step*2<=f.n:step*=2
+    while step:
+        nxt=idx+step
+        if nxt<=f.n and f.bit[nxt]<k:k-=f.bit[nxt];idx=nxt
+        step//=2
+    return idx
+
+@@ 15.9 java
+static int kth(Fenwick f,long k){
+    if(k<1||k>f.prefix(f.n))return -1;
+    int idx=0;
+    for(int step=Integer.highestOneBit(f.n);step>0;step>>=1){
+        int next=idx+step;
+        if(next<=f.n&&f.bit[next]<k){k-=f.bit[next];idx=next;}
+    }
+    return idx;
+}
+
+@@ 15.10 js
+function sweepStats(intervals){
+  const events=new Map();
+  for(const [l,r] of intervals){
+    if(l>=r)continue;
+    events.set(l,(events.get(l)||0)+1);events.set(r,(events.get(r)||0)-1);
+  }
+  const xs=[...events.keys()].sort((a,b)=>a-b);
+  let active=0,peak=0,length=0,prev=xs[0]??0;
+  for(const x of xs){
+    if(active>0)length+=x-prev;
+    active+=events.get(x);peak=Math.max(peak,active);prev=x;
+  }
+  return [peak,length];
+}
+
+@@ 15.10 py
+from collections import defaultdict
+def sweep_stats(intervals):
+    events=defaultdict(int)
+    for l,r in intervals:
+        if l>=r:continue
+        events[l]+=1;events[r]-=1
+    xs=sorted(events);active=peak=length=0;prev=xs[0] if xs else 0
+    for x in xs:
+        if active>0:length+=x-prev
+        active+=events[x];peak=max(peak,active);prev=x
+    return [peak,length]
+
+@@ 15.10 java
+// import java.util.*;
+static long[] sweepStats(long[][] intervals){
+    TreeMap<Long,Integer> events=new TreeMap<>();
+    for(long[] e:intervals){
+        if(e[0]>=e[1])continue;
+        events.merge(e[0],1,Integer::sum);events.merge(e[1],-1,Integer::sum);
+    }
+    long active=0,peak=0,length=0,prev=events.isEmpty()?0:events.firstKey();
+    for(var e:events.entrySet()){
+        long x=e.getKey();
+        if(active>0)length+=x-prev;
+        active+=e.getValue();peak=Math.max(peak,active);prev=x;
+    }
+    return new long[]{peak,length};
+}
+
+@@ 15.11 js
+function rectangleArea(rects){
+  const events=[],ys=new Set();
+  for(const [x1,y1,x2,y2] of rects){
+    if(x1>=x2||y1>=y2)continue;
+    events.push([x1,y1,y2,1],[x2,y1,y2,-1]);ys.add(y1);ys.add(y2);
+  }
+  if(!events.length)return 0;
+  const y=[...ys].sort((a,b)=>a-b),rank=new Map(y.map((v,i)=>[v,i]));
+  const n=y.length-1,cover=Array(4*y.length).fill(0),len=cover.slice();
+  function update(p,l,r,ql,qr,d){
+    if(qr<=l||r<=ql)return;
+    if(ql<=l&&r<=qr)cover[p]+=d;
+    else{const m=Math.floor((l+r)/2);update(2*p,l,m,ql,qr,d);update(2*p+1,m,r,ql,qr,d);}
+    len[p]=cover[p]>0?y[r]-y[l]:r-l===1?0:len[2*p]+len[2*p+1];
+  }
+  events.sort((a,b)=>a[0]-b[0]);
+  let area=0,prev=events[0][0];
+  for(const [x,lo,hi,d] of events){
+    area+=len[1]*(x-prev);update(1,0,n,rank.get(lo),rank.get(hi),d);prev=x;
+  }
+  return area;
+}
+
+@@ 15.11 py
+def rectangle_area(rects):
+    events=[];ys=set()
+    for x1,y1,x2,y2 in rects:
+        if x1>=x2 or y1>=y2:continue
+        events.extend([(x1,y1,y2,1),(x2,y1,y2,-1)]);ys.update([y1,y2])
+    if not events:return 0
+    y=sorted(ys);rank={v:i for i,v in enumerate(y)}
+    n=len(y)-1;cover=[0]*(4*len(y));length=cover.copy()
+    def update(p,l,r,ql,qr,d):
+        if qr<=l or r<=ql:return
+        if ql<=l and r<=qr:cover[p]+=d
+        else:
+            m=(l+r)//2;update(2*p,l,m,ql,qr,d);update(2*p+1,m,r,ql,qr,d)
+        length[p]=y[r]-y[l] if cover[p]>0 else 0 if r-l==1 else length[2*p]+length[2*p+1]
+    events.sort();area=0;prev=events[0][0]
+    for x,lo,hi,d in events:
+        area+=length[1]*(x-prev);update(1,0,n,rank[lo],rank[hi],d);prev=x
+    return area
+
+@@ 15.11 java
+// import java.util.*;
+static class Coverage {
+    long[] y,len;int[] cover;
+    Coverage(long[] y){this.y=y;len=new long[4*y.length];cover=new int[len.length];}
+    void update(int p,int l,int r,int ql,int qr,int d){
+        if(qr<=l||r<=ql)return;
+        if(ql<=l&&r<=qr)cover[p]+=d;
+        else{int m=(l+r)/2;update(2*p,l,m,ql,qr,d);update(2*p+1,m,r,ql,qr,d);}
+        len[p]=cover[p]>0?y[r]-y[l]:r-l==1?0:len[2*p]+len[2*p+1];
+    }
+}
+static long rectangleArea(long[][] rects){
+    List<long[]> events=new ArrayList<>();TreeSet<Long> ys=new TreeSet<>();
+    for(long[] r:rects){
+        if(r[0]>=r[2]||r[1]>=r[3])continue;
+        events.add(new long[]{r[0],r[1],r[3],1});
+        events.add(new long[]{r[2],r[1],r[3],-1});ys.add(r[1]);ys.add(r[3]);
+    }
+    if(events.isEmpty())return 0;
+    long[] y=ys.stream().mapToLong(Long::longValue).toArray();
+    Coverage tree=new Coverage(y);
+    events.sort(Comparator.comparingLong(e->e[0]));
+    long area=0,prev=events.get(0)[0];
+    for(long[] e:events){
+        area+=tree.len[1]*(e[0]-prev);
+        tree.update(1,0,y.length-1,Arrays.binarySearch(y,e[1]),Arrays.binarySearch(y,e[2]),(int)e[3]);
+        prev=e[0];
+    }
+    return area;
+}
+
+@@ 15.12 js
+function mutableSumBrute(nums,ops){
+  const a=nums.slice(),out=[];
+  for(const [type,l,r] of ops){
+    if(type===0)a[l]=r;
+    else{let s=0;for(let i=l;i<r;i++)s+=a[i];out.push(s);}
+  }
+  return out;
+}
+
+@@ 15.12 py
+def mutable_sum_brute(nums,ops):
+    a=list(nums);out=[]
+    for typ,l,r in ops:
+        if typ==0:a[l]=r
+        else:out.append(sum(a[l:r]))
+    return out
+
+@@ 15.12 java
+// import java.util.*;
+static List<Long> mutableSumBrute(long[] nums,int[][] ops){
+    long[] a=nums.clone();List<Long> out=new ArrayList<>();
+    for(int[] op:ops){
+        if(op[0]==0)a[op[1]]=op[2];
+        else{long s=0;for(int i=op[1];i<op[2];i++)s+=a[i];out.add(s);}
+    }
+    return out;
+}
+
+@@ 15.13 js
+function mutableSumPrefix(nums,ops){
+  const a=nums.slice(),out=[];let p=prefixSums(a);
+  for(const [type,l,r] of ops){
+    if(type===0){a[l]=r;p=prefixSums(a);}else out.push(p[r]-p[l]);
+  }
+  return out;
+}
+
+@@ 15.13 py
+def mutable_sum_prefix(nums,ops):
+    a=list(nums);out=[];p=prefix_sums(a)
+    for typ,l,r in ops:
+        if typ==0:a[l]=r;p=prefix_sums(a)
+        else:out.append(p[r]-p[l])
+    return out
+
+@@ 15.13 java
+// import java.util.*; reuse prefixSums.
+static List<Long> mutableSumPrefix(long[] nums,int[][] ops){
+    long[] a=nums.clone(),p=prefixSums(a);List<Long> out=new ArrayList<>();
+    for(int[] op:ops){
+        if(op[0]==0){a[op[1]]=op[2];p=prefixSums(a);}
+        else out.add(p[op[2]]-p[op[1]]);
+    }
+    return out;
+}
+
+@@ 15.14 js
+// Reuse Fenwick from section 4.6.
+function mutableSum(nums,ops){
+  const a=nums.slice(),f=Fenwick.from(nums),out=[];
+  for(const [type,i,x] of ops){
+    if(type===0){f.add(i,x-a[i]);a[i]=x;}
+    else out.push(f.query(i,x));
+  }
+  return out;
+}
+
+@@ 15.14 py
+# Reuse Fenwick from section 4.6.
+def mutable_sum(nums,ops):
+    a=list(nums);f=Fenwick.from_array(a);out=[]
+    for typ,i,x in ops:
+        if typ==0:f.add(i,x-a[i]);a[i]=x
+        else:out.append(f.query(i,x))
+    return out
+
+@@ 15.14 java
+// import java.util.*; reuse Fenwick.
+static List<Long> mutableSum(long[] nums,int[][] ops){
+    long[] a=nums.clone();Fenwick f=new Fenwick(a);List<Long> out=new ArrayList<>();
+    for(int[] op:ops){
+        int i=op[1],x=op[2];
+        if(op[0]==0){f.add(i,x-a[i]);a[i]=x;}
+        else out.add(f.query(i,x));
+    }
+    return out;
+}

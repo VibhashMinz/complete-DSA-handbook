@@ -79,3 +79,19 @@
 .graph-diagram .tree-node.tree-active{outline:3px solid #46a3d4;outline-offset:3px}
 .edge-weight{position:absolute;z-index:2;transform:translate(-50%,-50%);background:#e9f0fc;color:#153454;border:1px solid #8ba8ca;border-radius:4px;padding:2px 5px;font:600 11px/1.1 monospace}
 .weighted-selected{height:4px;background:#1d9f83}
+.interval-scroll{overflow-x:auto;padding:8px 10px 12px}
+.interval-chart{min-width:320px;padding:12px 12px 6px 0}
+.interval-axis{position:relative;margin:0 0 8px 82px;height:20px;border-bottom:1px solid #90a4bf}
+.interval-axis span{position:absolute;transform:translateX(-50%);font:11px monospace;color:var(--muted)}
+.interval-line{display:flex;align-items:center;min-height:31px;gap:8px}
+.interval-line>small{width:74px;flex:0 0 74px;font:12px monospace}
+.interval-track{height:23px;flex:1;position:relative;border-bottom:1px dashed #829ac155}
+.interval-bar{position:absolute;top:3px;height:16px;border-radius:4px;background:#94afcf;border:1px solid #7599c2;min-width:4px}
+.interval-done{background:#60b6a5;border-color:#358b7a}
+.interval-active{background:#f3bd65;border:2px solid #b47a23;height:19px;top:1px;z-index:2}
+.interval-marker{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ef7d44;z-index:3}
+.dp-scroll{overflow-x:auto;margin:8px 0 12px}
+.dp-matrix{width:max-content!important;min-width:245px;border-collapse:separate;border-spacing:4px;font-family:monospace}
+.dp-matrix th,.dp-matrix td{border:1px solid #88a0be55!important;border-radius:5px;text-align:center!important;min-width:30px;padding:8px 10px!important}
+.dp-matrix td.dp-active{background:#f3bd65!important;color:#533a13!important;border:2px solid #b57a21!important}
+.dp-matrix td.dp-dep{background:#c2e9e2!important;color:#143f3e!important;border:1px solid #5aac95!important}

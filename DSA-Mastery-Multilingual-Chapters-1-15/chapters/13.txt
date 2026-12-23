@@ -1,0 +1,343 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Greedy is a correctness strategy, not a synonym for fast
+A greedy algorithm makes a locally attractive choice, commits to it, and solves the remaining subproblem. It avoids enumerating all possibilities only when the choice can be justified as safe: some globally optimal solution includes the chosen action. Without a proof, a plausible heuristic may fail. Greedy often involves sorting, a heap, a monotonic stack, or a single pass, but the data structure is not the proof.
+Optimal substructure means an optimal solution contains optimal subsolutions. Both DP and greedy rely on structure, but greedy additionally needs a safe local choice. Example: choose the maximum number of mutually non-overlapping activities. Finishing earliest leaves largest remaining time, so it can replace the first activity in an optimum without reducing the number chosen. By contrast, choosing highest-profit activity might overlap many smaller profitable activities; weighted interval scheduling needs DP. For coin denominations [1,3,4] and amount 6, largest-first chooses 4+1+1 (3 coins), whereas 3+3 uses two. Fractional knapsack allows taking part of items and density greedy works; 0/1 knapsack does not.
+## 1.2 Engineering example: calendar and resource scheduling
+Calendar availability, reservation windows and background jobs often reduce to interval merge, intersection and resource allocation. Merging overlapping availability intervals normalizes a union of times; selecting earliest-finishing non-overlapping tasks maximizes count when every task has equal value and one resource. A meeting-room allocator allocates reusable resources when a conversation ends. Production calendars must handle time zones, recurrence, multiple simultaneous constraints and explicit boundary semantics; the algorithms below operate on already normalized numeric endpoints.
+## 1.3 Engineering example: prioritization and load
+A dispatcher can maximize the number of unit-duration jobs finished before deadlines using a deadline-aware selection rule. Greedy scheduling may be wrong if tasks have dependencies, different durations, penalties or fairness constraints. Rate-limited job queues and event processing rely on explicit time ordering, and priority queues efficiently choose next eligible task. Understand which objective is being optimized (count, total profit, makespan, overlap) rather than assuming earliest finish always applies.
+# 2. Visual Mental Model
+## 2.1 Interval boundaries change correctness
+```text
+Closed [a,b] contains both endpoints:
+[1,3] and [3,5] share point 3 → intersect.
+
+Half-open [a,b) includes a, excludes b:
+[1,3) and [3,5) do NOT overlap → can share one room.
+
+Time   1   2   3   4   5
+A      [-------)
+B              [-------)
+```
+For scheduling this chapter uses half-open intervals with start<end, allowing back-to-back jobs. For union, intersection, insert and balloon arrows use closed [s,e] with s<=e; point intervals allowed. For merging half-open intervals adjacent intervals may still be coalesced when representing a union (because their union is contiguous), but do not confuse coalescing with overlap conflicts. If input requires different semantics, adjust <= vs < precisely. Reject reversed bounds in caller; code assumes valid intervals.
+## 2.2 Merge intervals: sorted frontier
+@merge13
+Sort closed intervals by start: [1,3],[2,6],[8,10],[9,12]. Keep current merged [1,3], next starts at 2<=3, extend end=max(3,6)=6. Next starts 8>6 => finalize [1,6], start [8,10]. Extend to [8,12]. Invariant: output finalized intervals are sorted and disjoint; current interval is union of all overlapping chain intervals not yet emitted. A nested interval may not extend current end, so take max, not replace.
+## 2.3 Activity selection: earliest finish
+@activity13
+Given A=[1,5), B=[1,3), C=[3,4), D=[4,6), choose earliest end B, then C, then D (3 tasks). Start-earliest would permit A first, blocking others, selecting at most one further compatible task. Proof via exchange: let first selected interval in optimum finish at f*. Greedy finishes at f<=f*, so replacing that first interval with greedy preserves compatibility of all later intervals. Repeat on remaining suffix. The optimality criterion is maximum count, not value or duration.
+## 2.4 Minimum meeting rooms: active count
+@rooms13
+Sort starts and ends. Process next start when start<next end; increment active. Otherwise process next end, decrement active first (tie means prior meeting ends before new one starts). Maximum active equals minimum rooms: simultaneous meetings form a lower bound, and allocating any free room reaches it. Half-open nonempty intervals only. This is a sweep line (Chapter 15 generalizes events).
+## 2.5 Jump Game: coverage frontier
+@jump13
+For [2,3,1,1,4], start reachable prefix ends at 0. Index 0 extends farthest to 2; index 1 extends to 4; all later positions within reach. If i>farthest, no prior reachable position can reach i, so unreachable. For minimum jumps, process reachable indices in layers: currentEnd is farthest reachable with current number of jumps; nextFarthest collects reach of one more jump. Crossing currentEnd commits a jump only when more distance required. Equivalent to BFS on implicit forward jumps, but O(n) without enumerating edges.
+## 2.6 Gas station: discard impossible starts
+@gas13
+Let delta[i]=gas[i]-cost[i]. If total negative, no circuit can succeed. Scan with running tank; if tank<0 at i, every start from candidate through i fails by the first-failure argument. Reset candidate=i+1, tank=0. If total nonnegative, final candidate succeeds including wrap-around; proof in concept section. Greedy is valid due to additive resource and no tank limit.
+## 2.7 Partition labels: expand until all dependencies closed
+@partition13
+Track last occurrence for each character. Start segment, expand end whenever scanned character has later occurrence. When i=end, all characters seen in current segment are fully contained; cutting here cannot prevent any later valid segments and maximizes number of pieces.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Clues and proof methods
+| Problem wording | Candidate greedy | Why / condition |
+|---|---|---|
+| Maximum number of non-overlapping intervals | Sort by finish | Equal-value tasks |
+| Merge or insert intervals | Sort by start / scan | Union of ranges |
+| Minimum arrows to hit intervals | Earliest right endpoint | Closed intervals and point coverage |
+| Minimum simultaneous resources | Active-end heap or sorted sweep | Reuse after end |
+| Max events, each consumes one day | Earliest deadline among available | Unit-time jobs, inclusive day windows |
+| Can reach end / minimum jumps | Farthest frontier | All forward distances up to a[i] allowed |
+| Circular gas feasibility | Reset failed prefix | Additive tank, no cap |
+| Assign limited resources to satisfy requests | Sort and pair smallest feasible | Binary satisfaction, ordered thresholds |
+| Split so each character appears once | Last occurrence frontier | Maximal number of segments |
+| Fractional load allocation | Value density | Divisible items, linear value |
+| Highest profit with durations/dependencies | Usually DP or search | Greedy needs stronger assumptions |
+Proof toolkit: (1) Exchange argument: modify any optimum to agree with greedy choice without cost; recurse. (2) Stays ahead: after k choices greedy finish/reach is no worse than any competitor's kth state. (3) Lower bound + matching construction: prove no algorithm beats bound and exhibit greedy solution attaining it (meeting rooms). (4) Cut/cycle property from MST. (5) Prefix feasibility: eliminate candidates using a necessary condition, e.g. gas tank failure. If none applies, search for counterexample rather than force greedy.
+## 3.2 Constraint-to-complexity
+| Input scale | Target | Decision |
+|---|---|---|
+| n<=20 | O(2^n) oracle possible | Use baseline for proof/testing |
+| n around 10^3 | O(n²) DP may work | Compare greedy only when justified |
+| n around 10^5 to 10^6 | O(n log n) sorting or O(n) scan | Avoid pair comparisons |
+| Already sorted disjoint ranges | O(n+m) merge/intersection | Two pointers |
+| Endpoints up to 10^9 or 10^12 | O(n log n), coordinate/events | Do not allocate by max coordinate |
+| Huge gaps between event days | Jump to next start when heap empty | Avoid per-day scan |
+If unweighted interval selection, O(n log n) for sorting plus O(n) scan, O(n) extra copy/output. Sorted-by-finish input allows O(n) scan. For range union use sort-by-start. Weighted scheduling can still achieve O(n log n) with DP+binary search, so complexity alone doesn't prove greedy. Interview constraints suggest target, but correctness proof determines algorithm. For numeric scheduling sums choose wide integer types (Java long, JS safe integer). Assume integer endpoints and sums within exact representable bounds in this chapter.
+## 3.3 Clarify before coding
+Ask whether endpoints touching conflict, intervals can be empty/points, sorted input, whether output must include chosen intervals or count, whether durations/values differ, whether resources are reusable, and whether input can mutate. Sort a copy when preserving caller data; clone inner intervals when output mutates endpoints. Tie-breaking: precise comparator; equal finish may choose any for unweighted selection, exact order may be specified by tasks. Greedy failure may require DP (Chapter 14), binary search on answer (Chapter 4), heap (Chapter 9) or graph algorithms (Chapters 11–12).
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Greedy matching: assign cookies
+Given children's minimum requirements and cookie sizes, each cookie assigned at most once and each child needs size >= requirement. Maximize satisfied children. Sort both ascending, advance cookie pointer; if cookie fits smallest unsatisfied child, assign and advance child. If doesn't fit that child it fits none remaining. Exchange proof: using smallest feasible cookie for smallest requirement never reduces future flexibility. O(g log g+s log s) time, O(g+s) extra for sorted copies. Empty input returns zero. This is threshold matching, not arbitrary bipartite matching.
+```dart
+int assignCookies(List<int> greed,List<int> sizes){
+  final g=greed.toList()..sort(),s=sizes.toList()..sort();int i=0;
+  for(final cookie in s){if(i<g.length && cookie>=g[i])i++;}
+  return i;
+}
+```
+## 4.2 Merge closed intervals (union)
+Invariant: last merged interval covers all connected overlapping intervals in current run. Sort by start, compare new start to last merged end. If start<=end extend max; else append fresh interval. Output sorted, non-overlapping (strict separation), nested and duplicate intervals handled. O(n log n) time, O(n) space including copies and output. Java snippets are class members with import declarations above class. All examples preserve input unless explicitly stated.
+```dart
+List<List<int>> mergeIntervals(List<List<int>> intervals){
+  final a=intervals.toList()..sort((x,y)=>x[0].compareTo(y[0]));
+  final out=<List<int>>[];
+  for(final e in a){
+    if(out.isEmpty || e[0]>out.last[1]){out.add(e.toList());}
+    else if(e[1]>out.last[1])out.last[1]=e[1];
+  }
+  return out;
+}
+```
+## 4.3 Insert interval into sorted disjoint closed intervals
+Invariant: inputs sorted by start and strictly disjoint (previous end<next start); first emit intervals ending before new start, then merge every overlapping interval (the merged end can expand), then emit remaining intervals. No need to sort again. New interval and input arrays unchanged. O(n) time, O(n) output, O(1) working state excluding output.
+```dart
+List<List<int>> insertInterval(List<List<int>> a,List<int> interval){
+  int s=interval[0],e=interval[1],i=0;
+  final out=<List<int>>[];
+  while(i<a.length && a[i][1]<s){out.add(a[i++].toList());}
+  while(i<a.length && a[i][0]<=e){
+    if(a[i][0]<s)s=a[i][0];if(a[i][1]>e)e=a[i][1];i++;
+  }
+  out.add([s,e]);while(i<a.length){out.add(a[i++].toList());}
+  return out;
+}
+```
+## 4.4 Intersect two sorted disjoint interval lists
+For current A[i], B[j], overlap is [max(starts), min(ends)] if start<=end for closed. Advance the interval that ends first; because opposite list is sorted disjoint, earlier-ending interval cannot overlap further after current pairing. If ends equal advance both. O(n+m) time, O(1) auxiliary excluding output. Half-open intersection requires start<end. This computes intersection of unions, not all pairwise overlaps for arbitrary unsorted overlapping input; normalize first if needed.
+```dart
+List<List<int>> intersectIntervals(List<List<int>> a,List<List<int>> b){
+  final out=<List<int>>[];int i=0,j=0;
+  while(i<a.length && j<b.length){
+    final s=a[i][0]>b[j][0]?a[i][0]:b[j][0];
+    final e=a[i][1]<b[j][1]?a[i][1]:b[j][1];
+    if(s<=e)out.add([s,e]);
+    if(a[i][1]<b[j][1])i++;else if(a[i][1]>b[j][1])j++;else {i++;j++;}
+  }
+  return out;
+}
+```
+## 4.5 Earliest-finish activity selection
+Invariant: after selecting k compatible intervals greedy last finish is no later than end of kth activity of any compatible k-activity schedule (stays ahead). Sort half-open nonempty intervals by end, accept if start>=lastEnd. Use nullable lastEnd rather than zero sentinel (negative times allowed). Return chosen intervals. O(n log n), O(n) copy/output. For minimum removals to eliminate overlaps, answer n-chosen.length. Weighted intervals require DP; earliest finish can select lower value. If closed intervals conflict at equal endpoints, comparison becomes strictly >.
+```dart
+List<List<int>> selectActivities(List<List<int>> intervals){
+  final a=intervals.toList()..sort((x,y)=>x[1].compareTo(y[1]));
+  final chosen=<List<int>>[];int? lastEnd;
+  for(final e in a){
+    if(lastEnd==null || e[0]>=lastEnd){chosen.add(e.toList());lastEnd=e[1];}
+  }
+  return chosen;
+}
+```
+## 4.6 Minimum arrows to hit closed intervals
+Each arrow at coordinate x bursts all closed intervals containing x. Sort by end. Choose arrow at right endpoint of earliest unhit interval; can move any optimal arrow hitting that interval rightward to that end without losing other still-unhit intervals it covered, because those end at >= this end and their start<=old arrow<=new arrow. Invariant: all processed intervals hit; current arrow is rightmost selected point. If next start>arrow, need new arrow; equality is hit. Return count or [] chosen coordinates if witness needed. O(n log n), O(n) sorted copy.
+@arrows13
+```dart
+int minArrows(List<List<int>> intervals){
+  final a=intervals.toList()..sort((x,y)=>x[1].compareTo(y[1]));
+  int? arrow;int count=0;
+  for(final e in a){if(arrow==null || e[0]>arrow){arrow=e[1];count++;}}
+  return count;
+}
+```
+## 4.7 Meeting rooms: endpoint sweep
+Model nonempty half-open intervals. Sort starts and ends separately; if next start<next end then new room active; else process end first (even on equality). Invariant: active count equals intervals begun but not ended at sweep frontier, maximum peak is required rooms. Loop until all starts processed (remaining ends only reduce active). Empty input gives zero without indexing ends. O(n log n) time, O(n) space. Heap alternative from Chapter 9 stores active end times and supports assignment with (end,roomId); for sweep only count needed, two arrays simpler.
+```dart
+int minRoomsSweep(List<List<int>> intervals){
+  final starts=intervals.map((e)=>e[0]).toList()..sort();
+  final ends=intervals.map((e)=>e[1]).toList()..sort();
+  int i=0,j=0,active=0,best=0;
+  while(i<starts.length){
+    if(starts[i]<ends[j]){active++;i++;if(active>best)best=active;}
+    else {active--;j++;}
+  }
+  return best;
+}
+```
+## 4.8 Maximum events attended: heap plus greedy
+Each event [startDay,endDay] has inclusive integer window; attend at most one per day, each event attended once, choose any day in its window. Sort by start, on each step push all available starts, discard deadlines < current day, attend earliest deadline. Exchange: if optimal attends different available event B today and greedy A later, swap A to today, B to later (B starts <=today and ends no earlier than A); if A absent, replace B, preserving count. If optimal idles while available, move an event or add it. When heap empty jump day to next start, avoiding enormous gaps. Reuse Heap from Chapter 9 for Dart/JS; Java and Python standard priority queue. Assume nonnegative days <=1e9; Java day long protects increment. O(n log n) time, O(n) space. Unlike activity selection, event consumes one chosen day, not whole window.
+@events13
+```dart
+int maxEvents(List<List<int>> events){
+  final a=events.toList()..sort((x,y)=>x[0].compareTo(y[0]));
+  final h=Heap<int>((x,y)=>x.compareTo(y));int i=0,day=0,count=0;
+  while(i<a.length || !h.isEmpty){
+    if(h.isEmpty && i<a.length && day<a[i][0])day=a[i][0];
+    while(i<a.length && a[i][0]<=day){h.push(a[i++][1]);}
+    while(!h.isEmpty && h.peek<day){h.pop();}
+    if(!h.isEmpty){h.pop();count++;day++;}
+  }
+  return count;
+}
+```
+## 4.9 Jump Game I and II: reachability and minimum jumps
+Nonnegative a[i] allows any forward jump length 1..a[i]. Invariant for reachability: every index from 0 to farthest is reachable given processed reachable indices, and no processed index reaches beyond farthest. At i>farthest, unreachable. For minimum jumps currentEnd bounds indices reachable with j jumps; nextEnd is max reach of processed vertices within layer. When i==currentEnd, if nextEnd cannot increase then impossible; otherwise commit one jump and move boundary. Stop on reaching n-1; empty array has no destination (false,-1), singleton reachable with 0 jumps. Clamp additions to n-1 by comparing a[i] against remaining distance (avoid overflow). O(n) time O(1) space.
+```dart
+bool canJump(List<int> a){
+  if(a.isEmpty)return false;int far=0;
+  for(int i=0;i<a.length && i<=far;i++){
+    final reach=a[i]>=a.length-1-i?a.length-1:i+a[i];
+    if(reach>far)far=reach;if(far==a.length-1)return true;
+  }
+  return false;
+}
+int minJumps(List<int> a){
+  if(a.isEmpty)return -1;if(a.length==1)return 0;
+  int end=0,far=0,jumps=0;
+  for(int i=0;i<a.length-1;i++){
+    if(i>end)return -1;
+    final reach=a[i]>=a.length-1-i?a.length-1:i+a[i];
+    if(reach>far)far=reach;
+    if(i==end){if(far==end)return -1;jumps++;end=far;if(end==a.length-1)return jumps;}
+  }
+  return -1;
+}
+```
+## 4.10 Gas station: one circular traversal
+Given equal-length arrays gas and cost, start with empty unlimited tank, acquire gas at station before paying cost to next station. Let prefix P[k]=sum delta[0:k], P[0]=0. If total P[n]<0 no solution. Choose candidate immediately after each negative running segment: when tank=P[i+1]-P[start]<0, P[i+1] is a new strict global minimum seen so far (previous candidate already a minimum). Final start at minimum prefix. For suffix start..n all prefix differences nonnegative; wrap-around prefix cost P[n]-P[start]+P[j]>=P[n]>=0 because P[j]>=P[start]. Thus succeeds. If fail from candidate through i, no intermediate starting station can reach past i because accumulated nonnegative before that intermediate makes remaining sum even smaller. Return -1 if empty/no solution; if multiple, any valid candidate. O(n) time and O(1) space. Use wide accumulators.
+```dart
+int gasStart(List<int> gas,List<int> cost){
+  if(gas.isEmpty)return -1;
+  int total=0,tank=0,start=0;
+  for(int i=0;i<gas.length;i++){
+    final delta=gas[i]-cost[i];total+=delta;tank+=delta;
+    if(tank<0){start=i+1;tank=0;}
+  }
+  return total<0?-1:start;
+}
+```
+## 4.11 Partition labels
+Given lowercase ASCII string, split into maximum number of substrings so each character appears in at most one part. Precompute last occurrence. Invariant: current end at least last occurrence of every character seen in active segment; before i=end cannot safely cut because some character must recur. When i=end, cut earliest valid boundary; any valid partition must include at least that prefix in first segment, so earliest cut can match/refine optimum. O(n) time, O(A) map and output. Empty gives [].
+```dart
+List<int> partitionLabels(String s){
+  final last=<String,int>{};
+  for(int i=0;i<s.length;i++){last[s[i]]=i;}
+  final out=<int>[];int start=0,end=0;
+  for(int i=0;i<s.length;i++){
+    if(last[s[i]]!>end)end=last[s[i]]!;
+    if(i==end){out.add(i-start+1);start=i+1;}
+  }
+  return out;
+}
+```
+## 4.12 Fractional knapsack (not 0/1)
+Items [weight,value] with positive integer weights, nonnegative values, divisible arbitrarily; capacity >=0. Maximize value with fractional selections. Sort by value/weight descending. To avoid floating comparison, compare v1*w2 and v2*w1 using exact integer products; assume each <=10^6 so product <=10^12 exact in JS, cast to long Java. Take as much as possible of each item. Exchange proof: if solution uses lower-density weight while higher-density unused, swap equal weight from lower to higher, value cannot decrease. Repeat until greedy solution. O(n log n), O(n) copy. Floating return approximate fractional quantity; do not use exact equality on noninteger total. 0/1 example capacity 50, items (10,60),(20,100),(30,120); ratio picks 10+20 then cannot pick 30, value 160, optimum 20+30 value 220. Fractional optimum 240. DP next chapter.
+@fraction13
+```dart
+double fractionalKnapsack(List<List<int>> items,int capacity){
+  final a=items.toList()..sort((x,y)=>(y[1]*x[0]).compareTo(x[1]*y[0]));
+  int remain=capacity;double value=0;
+  for(final e in a){if(remain==0)break;final take=remain<e[0]?remain:e[0];remain-=take;value+=take*e[1]/e[0];}
+  return value;
+}
+```
+## 4.13 Unit-time job deadlines: maximize profit
+Each job [deadline,profit] takes one unit slot, deadline inclusive and positive; no release time, all available initially, nonnegative profits. Sort by deadline increasing, maintain min-heap of profits of selected jobs. Add each profit; if count>deadline remove smallest profit. Invariant: selected jobs can be scheduled in deadline order (for every prefix number of chosen jobs with deadlines <=d does not exceed d). Adding a job can violate only current/later deadline capacity; remove cheapest among selected, which restores feasibility and retains best possible total for this prefix by exchange. Tie arbitrary; can reconstruct job IDs via heap rather than profit only, sort selected by deadline to schedule. O(n log n), O(n) space. Negative profits should be skipped if allowed. Other approach sort profits descending and place in latest free slot via DSU predecessor, cap slots min(n,maxDeadline). This greedy does not apply to arbitrary durations or release times.
+```dart
+int maxJobProfit(List<List<int>> jobs){
+  final a=jobs.toList()..sort((x,y)=>x[0].compareTo(y[0]));
+  final h=Heap<int>((x,y)=>x.compareTo(y));int total=0;
+  for(final e in a){h.push(e[1]);total+=e[1];if(h.length>e[0])total-=h.pop();}
+  return total;
+}
+```
+## 4.14 Task scheduler cooldown: count formula
+Given uppercase ASCII task types, each takes one unit; identical types separated by at least c idle/other intervals, c>=0; all tasks available initially, reorder freely. Let f=max frequency and m=number of types with frequency f. Total slots at least task count N. Arrange f-1 full blocks width c+1 followed by m most-frequent tasks (minimum span bound (f-1)*(c+1)+m). Why lower bound: the latest first appearance among m max-frequency types occurs no earlier than position m, its fth occurrence >=m+(f-1)*(c+1). Construction: pack other types into gaps of these most-frequent tasks in frequency order, cycling through f-1 blocks before placing additional tasks; no nonmax type has frequency > f-1. When enough tasks fill all gaps, interleave by max remaining frequency in rounds of c+1 distinct tasks; otherwise insert idle slots. This yields max(N, formula). If need actual order, use max-heap plus cooldown queue of next eligible times; schedule most frequent available and jump if idle. Formula only for uniform cooldown/durations and unrestricted order. O(N+A), O(A) counts. Use wide result type.
+@cool13
+```dart
+int leastInterval(List<String> tasks,int cooldown){
+  if(tasks.isEmpty)return 0;
+  final counts=<String,int>{};for(final t in tasks){counts[t]=(counts[t]??0)+1;}
+  int f=0,m=0;
+  for(final x in counts.values){if(x>f){f=x;m=1;}else if(x==f)m++;}
+  final bound=(f-1)*(cooldown+1)+m;
+  return tasks.length>bound?tasks.length:bound;
+}
+```
+## 4.15 Additional greedy reasoning: prefix adjustments, stock and reach
+Unlimited stock trades (one holding at a time, no fees/cooldown): sum each positive adjacent price difference. Any profitable multi-day trade equals sum of all intervening daily changes and cannot exceed sum of positive ones; buy/sell each rising segment to achieve upper bound. With transaction limits, fees or cooldown this breaks (DP).
+Lemonade change: customers pay 5/10/20 for price 5, in given order; for 20 prefer give 10+5 rather than 3 fives, preserving versatile fives needed for future 10s. Maintain counts, never negative. Greedy valid for denominations and exact change, not arbitrary denominations.
+Remove k digits (Chapter 6): monotonically increasing stack removes larger previous digit when smaller arriving and deletions remain; lexicographic smallest prefix dominates. For exactly k, remove remaining from end; leading zeros normalized. This is greedy plus stack. 
+Two-direction local constraints: when each value must satisfy a lower bound induced by neighbors (e.g. larger rating must receive strictly more resource than adjacent smaller rating), compute requirements imposed from each direction separately. Combine with max, not sum, because both are lower bounds on same allocation. A proof should show minimality of each lower bound and feasibility of the combined allocation. This differs from an irreversible single left-to-right choice.
+Variable-duration deadline scheduling: if all tasks initially available, maximize count of jobs completed by inclusive deadlines; order selected jobs by nondecreasing deadline (swapping out-of-order pair cannot make completion later than its own later deadline). Maintain elapsed time while adding tasks; if over deadline, a max-heap of durations identifies the biggest time saving from removing one job, preserving maximum count and least elapsed time for that count. This objective differs from unit-duration maximum-profit selection.
+Refueling and capital selection previews: when capacity grows after taking a reachable resource, sort by position or required capital; push currently eligible rewards into max-heap, choose largest available when needed. For minimum number of refuels, only commit a prior reachable refuel when unable to reach next checkpoint; for maximizing capital with at most k projects, add largest nonnegative available profit. Prove the larger reward cannot reduce future eligibility; if travel costs or eligibility change nonmonotonically, this may fail.
+Weighted interval scheduling preview: sort by end; dp[i]=max(dp[i-1], value[i]+dp[p(i)]), p(i) last interval ending <= start[i], binary search. Why earliest-finish fails: [0,2) value 1 and [2,4) value 1 vs [0,4) value 10. Max count chooses two; max value chooses one. Chapter 14 covers DP.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Non-overlapping Intervals (minimum removals)
+Given half-open nonempty intervals [s,e), remove minimum number so remaining intervals mutually disjoint. Equivalent to maximize count kept, answer n-maxKept. Example [[1,2],[2,3],[3,4],[1,3]] -> remove [1,3], answer 1. Back-to-back endpoints compatible. Duplicate nonempty intervals overlap, at most one kept. Negative endpoints and empty list supported. No weights. Input order irrelevant; don't mutate. Contrast closed intervals: touching conflicts, use strict comparison.
+## 5.2 Brute force: explore choose/skip
+Sort by finish; recursively process index and last kept finish. For each interval skip or keep if compatible. Enumerates every feasible subset; optimum exact because any compatible schedule appears in this finish order. O(2^n) search worst, O(n) recursion/copy. Use only on small n (<=20) to validate optimized solutions. Avoid bitmask width traps. Base case return zero more kept; convert to removals.
+```dart
+int eraseOverlapBrute(List<List<int>> intervals){
+  final a=intervals.toList()..sort((x,y)=>x[1].compareTo(y[1]));
+  int dfs(int i,int? last){
+    if(i==a.length)return 0;
+    int best=dfs(i+1,last);
+    if(last==null||a[i][0]>=last){final take=1+dfs(i+1,a[i][1]);if(take>best)best=take;}
+    return best;
+  }
+  return a.length-dfs(0,null);
+}
+```
+## 5.3 Better: quadratic DP
+Sort end ascending. dp[i] = max compatible schedule ending specifically at interval i. Start dp[i]=1. For each earlier j whose end<=i.start, candidate dp[j]+1. Max across all i gives kept count; empty result 0. O(n²) time + sorting, O(n) extra. Valid for weighted variant if replace 1 with weights and include empty schedule. Can further optimize weighted DP via binary search, but equal-value case allows simpler greedy proof. For n=1e5 quadratic too large.
+```dart
+int eraseOverlapDP(List<List<int>> intervals){
+  final a=intervals.toList()..sort((x,y)=>x[1].compareTo(y[1]));
+  final dp=List.filled(a.length,1);int best=0;
+  for(int i=0;i<a.length;i++){
+    for(int j=0;j<i;j++){if(a[j][1]<=a[i][0] && dp[j]+1>dp[i])dp[i]=dp[j]+1;}
+    if(dp[i]>best)best=dp[i];
+  }
+  return a.length-best;
+}
+```
+## 5.4 Optimal greedy for equal-value intervals
+@erase13
+Sort by earliest finish; choose first compatible interval. Let greedy G finish no later than first interval O in optimal schedule. Replace O with G; all later optimal intervals start >=O.end>=G.end. Equal count, no conflict. Repeat exchange on remaining intervals. Alternatively stays-ahead induction: after k choices greedy finish <= any schedule's kth finish, so if optimum can choose k+1 greedy can too. Therefore greedy maximizes count, n minus count is min removals. Time O(n log n) for sort, O(n) sorted copy; scan O(1) state. If sorted-by-finish, O(n) time and O(1) working space. Sorting-based complexity is the standard approach, not proof that every conceivable restricted endpoint algorithm needs comparison sorting.
+| Sorted interval | Last finish | Decision | Kept |
+|---|---|---|---|
+| [1,2) | none | keep | 1 |
+| [2,3) | 2 | keep (touch allowed) | 2 |
+| [1,3) | 3 | skip | 2 |
+| [3,4) | 3 | keep | 3 |
+Tied end=3 ordering may differ. If [1,3) processed before [2,3), it is skipped after [1,2) anyway. Answer=4-3=1. Alternative sort by start and whenever overlap remove interval with larger end; maintain smaller last finish. This gives equivalent count but careful handling of nested intervals is essential.
+```dart
+int eraseOverlapIntervals(List<List<int>> intervals){
+  final a=intervals.toList()..sort((x,y)=>x[1].compareTo(y[1]));
+  int? lastEnd;int kept=0;
+  for(final e in a){
+    if(lastEnd==null || e[0]>=lastEnd){kept++;lastEnd=e[1];}
+  }
+  return a.length-kept;
+}
+```
+## 5.5 Test matrix and interview narration
+| Intervals | Removals | Reason |
+|---|---|---|
+| [] | 0 | Nothing to remove |
+| [[1,2]] | 0 | Single interval |
+| [[1,2],[2,3],[3,4]] | 0 | Touching allowed |
+| [[1,2],[1,2],[1,2]] | 2 | Duplicate conflicts |
+| [[1,10],[2,3],[3,4],[4,5]] | 1 | Remove long enclosing interval |
+| [[-5,-2],[-2,0],[-1,3]] | 1 | Negative endpoints valid |
+State what is optimized (max count kept), clarify half-open bounds, then present exchange proof before implementation. Compare with choosing earliest start, shortest duration or maximum value; none generally valid for this objective. Dry run nested and equal-end cases, state time/space including copy. 
+# 6. Common Traps & Edge Cases
+## 6.1 Guessing a greedy rule without proof
+Shortest duration or earliest start can fail for activity selection. Example [0,4),[4,8),[3,5): shortest duration [3,5) blocks both others. For coin change with arbitrary denominations and 0/1 knapsack, local rule can fail. Produce tiny counterexamples and identify objective; DP often required.
+## 6.2 Confusing endpoint semantics
+Closed intervals overlap at equality; half-open scheduling permits equality. Merge closed if next start<=current end; arrows if start>arrow need new; activity start>=lastEnd okay; room sweep process ends first at tie. Empty intervals and point intervals have different semantics; don't use nonempty half-open templates on zero-duration tasks.
+## 6.3 Incorrect sort key and mutation
+Merge sorts start; selection/arrows sort finish; event scheduling sorts release followed by deadline heap; fractional knapsack density. Sorting raw JavaScript arrays without numeric comparator lexicographic. Java comparators use Integer.compare/Long.compare to avoid overflow. Clone inner intervals when editing output. On equal keys, needed tie policy depends on task.
+## 6.4 Frontier and heap mistakes
+Jump II commit only when completing current reachable layer, not each reach improvement; detect stuck frontier. Gas reset only when tank strictly negative. Event problems jump over empty days and discard expired deadlines before attending; don't choose future events (not released). Deadline jobs allow one unit per slot, not arbitrary duration.
+## 6.5 Complexity, numeric overflow and objective mismatch
+Account sort and output memory, don't scan a coordinate range if endpoints huge. Use Java long for cumulative gas/profits/cooldown and exact cross-products; JS safe integer bounds, fractional result tolerances. Meeting room count != max selected activities; min removals != union count. If asked for witness/order, preserve chosen IDs and reconstruct, not just count.
+# 7. Active Practice Ladder
+@practice
+Solve the five practice problems in order; explain a proof or counterexample before coding and include touching intervals, nested ranges, duplicates and unreachable cases. Hints only; use the separate worked Non-overlapping Intervals challenge to practice implementation and optimization. For hard patterns, clearly distinguish greedy choice from supporting heap or stack.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 14: Dynamic Programming.

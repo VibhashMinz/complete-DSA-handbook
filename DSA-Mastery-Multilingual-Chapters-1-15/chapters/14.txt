@@ -1,0 +1,473 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Dynamic programming: solve a state once, reuse the answer
+Dynamic programming (DP) replaces repeated exploration of equivalent subproblems with stored answers. A state is the minimum information needed to uniquely define a remaining problem. If two histories lead to the same state, all future choices and their consequences must be equivalent. Example: in House Robber, index i suffices when asking maximum loot obtainable from houses i..n-1 — whether earlier houses were chosen is already encoded by which index we reached. In stock trading, day alone is insufficient; holding/not holding changes allowed actions. In knapsack, item index alone is insufficient; remaining capacity matters.
+Optimal substructure: the optimal answer to a state can be expressed using optimal answers to smaller states. Overlapping subproblems: different branches reach the same state. DP is not limited to optimization: it can count ways, answer feasibility, reconstruct choices, or compute probability. The key is a dependency graph of states with a valid evaluation order (typically a DAG). If dependencies are cyclic, naive memo recursion may loop; transform state/time or use graph relaxation where appropriate.
+Recursion explores a decision tree, memoization caches answers when first encountered (top-down), tabulation fills states in dependency order (bottom-up), and space optimization erases states only after last use. Memoization does not reduce cost if every subproblem unique. Tabulation may compute unused states, but avoids recursion overflow and can compress memory. Time = number of states reached × transition work (sum if varying). Space = stored states + recursion stack + output/reconstruction. A constant-dimensional state is not automatically polynomial: a mask with n bits has 2^n states.
+## 1.2 Production connection: text comparison and diff
+Edit distance measures minimum insertions, deletions and substitutions to transform one sequence into another. A DP table over prefix lengths captures choice and cost; longest common subsequence supports conceptual text-diff/alignment tasks. Production diff tools often use more specialized algorithms to avoid quadratic memory on large files, and may prioritize human-readable changes. The prefix-state and reconstruction principles still apply to content synchronization, spelling suggestions and comparing structured data.
+## 1.3 Production connection: constrained resource planning
+A backend planner might select independent tasks with limited capacity and different benefits (0/1 knapsack), or choose non-overlapping reservations with values (weighted interval scheduling). DP can yield exact optimal plans when capacity or task count is manageable. It may be pseudo-polynomial in numeric capacity, not encoded input length. Real production systems often impose latency or memory limits and use approximations, integer programming, heuristics, or specialized algorithms for large instances. A mobile layout or workflow engine may also cache repeated state computations, but ordinary memoization of a pure function is only DP-like when there is meaningful subproblem structure.
+# 2. Visual Mental Model
+## 2.1 Recursion tree → dependency DAG
+For stairs with 1 or 2 steps, ways(n)=ways(n-1)+ways(n-2), ways(0)=1, ways(1)=1.
+```text
+                 ways(5)
+               /         \
+          ways(4)       ways(3)
+          /     \        /    \
+      ways(3) ways(2) ways(2) ways(1)
+      /   \
+ ways(2) ways(1)
+
+Same state appears repeatedly.
+Memo index:    0  1  2  3  4  5
+Value:         1  1  2  3  5  8
+```
+@memo14
+Each cache slot stores correct answer for its state. Do not use zero as uncomputed marker if zero is a valid answer. Top-down computes on demand; bottom-up starts base cases and computes increasing n. If recurrence only needs previous two values, rolling memory O(1) works. Reconstruction may still require stored decisions or recomputation.
+## 2.2 1D House Robber: take or skip
+@rob14
+Houses [2,7,9,3,1]. State dp[i] = maximum sum from first i houses, no adjacent selections. Base dp[0]=0, dp[1]=max(0,a[0]); transition dp[i]=max(dp[i-1],dp[i-2]+a[i-1]). 
+| i (prefix length) | Take last | Skip last | dp[i] |
+|---|---|---|---|
+| 0 | — | — | 0 |
+| 1 | 2 | 0 | 2 |
+| 2 | 7 | 2 | 7 |
+| 3 | 11 | 7 | 11 |
+| 4 | 10 | 11 | 11 |
+| 5 | 12 | 11 | 12 |
+Take and skip are exhaustive and disjoint for the last house. No greedy rule based solely on largest individual value works (e.g. [2,3,2] best 4 vs taking 3).
+## 2.3 2D and compressed knapsack
+@knap14
+State dp[i][c] = best value using first i items and capacity at most c. Base row zeros, skip uses dp[i-1][c], take uses dp[i-1][c-w]+v if w<=c. Each item once, so compressed 1D must iterate c descending. If iterate ascending, earlier updated dp[c-w] may already include current item, accidentally turning 0/1 into unbounded.
+@coin14
+Unbounded coins can be reused: for combination counting, loop coin outer, amount ascending. This counts multisets once. Amount outer with coin inner counts ordered sequences instead. For minimum number of coins either order can work with appropriate recurrence. Use INF for impossible (not zero) and dp[0]=0 for minimum cost, dp[0]=1 for count.
+## 2.4 Grid and sequence DP: table dependencies
+@grid14
+Grid paths with right/down movement: dp[r][c] from top and left, blocked cell contributes zero, start base one if open. Row compression updates dp[c] from old top and new left. LCS compares prefixes: if matching final characters, 1+diagonal, else max(top,left). The empty row/column is zero; fill increasing i,j. Edit distance mismatch includes all three options (replace diagonal, delete top, insert left). 
+@lcs14
+@edit14
+## 2.5 Interval, tree and subset states
+@interval14
+For interval DP where answer for [l,r] depends on shorter intervals, iterate by increasing length. Burst Balloons chooses last balloon popped inside interval, because its final neighbors are then fixed outside the interval. Choosing first burst would create interacting boundaries. 
+@tree14
+Tree DP returns a fixed summary per child. For tree robbery, take node adds child skip states; skip node adds max(take,skip) from each child. Postorder gives correct dependency order. 
+@mask14
+Assignment DP: mask denotes jobs already assigned; next worker index=popcount(mask). Add an unused job. Base dp[0]=0, final dp[all]=optimal. Mask DAG transitions increase cardinality, numeric mask order works because adding a bit strictly increases mask. Do not include extra index in memo key if determined by mask.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Identify state and transition before coding
+| Clue | State shape | Typical pattern |
+|---|---|---|
+| Choose/skip sequentially, adjacency constraint | Prefix or suffix index | 1D DP |
+| Choose items under capacity or target | Item index, remaining capacity | Knapsack |
+| Make amount with repeated choices | Amount / coin index | Unbounded DP |
+| Two sequences, match/insert/delete | Prefix lengths i,j | LCS/Edit |
+| Path count or minimum right/down grid | Row,column | Grid DP |
+| Buy/sell under constraints | Day, holding, transactions | State-machine DP |
+| Merge/cut/burst ranges | Left,right | Interval DP |
+| Schedule weighted nonoverlapping jobs | Sorted prefix | DP+binary search |
+| Parent choice affects children | Node, selected/not | Tree DP |
+| Visit subset / assignment n<=20 | Mask, optional last vertex | Bitmask DP |
+| Count numbers within bound | Digit position,tight,summary | Digit DP |
+## 3.2 Constraint-to-complexity
+| Constraint | Reasonable state cost | Pitfall |
+|---|---|---|
+| N ~ 10^5 | O(n), O(n log n) | O(n²) usually infeasible |
+| Two strings <=1000 each | O(n*m) | 1M cells memory varies |
+| Grid total cells <=10^6 | O(R*C) | Rows/cols dimension |
+| n<=200 and W<=10^4 | O(nW) | Pseudo-polynomial |
+| n<=500 for interval DP | O(n³) may be high | 125M transitions; optimize if structure |
+| n<=20 | O(n*2^n) maybe feasible | O(n²*2^n) much heavier |
+| Digit length <=18 | O(digits * summary * 10) | Tight state and overflow |
+DP actual runtime depends on number of states and per-state work; n=100k with small fixed state (holding yes/no) feasible. If capacity 10^9, O(nW) infeasible even n small; meet-in-middle or alternate state on value may work. Count outputs can grow exponentially; use modulo 1,000,000,007 only when requested/defined, never modulo min/max costs. This chapter explicitly labels modulo-counting templates. Java long for costs/sums; Python ints arbitrary, JS numbers need exact integer range (<2^53), Dart web similar. Assume finite signed cost/values and accumulated sums magnitude <10^15, INF=10^15, NEG=-INF; guard unreachable before arithmetic. Unless stated, nonnegative weights/values and valid shapes; use 30-bit or narrower masks (assignment <=20). 
+## 3.3 Five-step recurrence derivation
+1. Restate objective: min, max, count, feasibility, witness. Identify what distinguishes future choices.
+2. Define exact state in one sentence: prefix length vs index, at most vs exactly, whether current item used, remaining versus used. Include all information affecting future. 
+3. Derive exhaustive last/next decision and transition. Check no double-counting for counting. For optimal answers prove by considering optimal last choice and replacing subsolution with better one if possible.
+4. Initialize base and impossible states, set evaluation order; dependency must already solved. Choose memo if sparse, tabulation if dense/stack risk.
+5. Locate answer and reconstruct when required; compute complexity and compress only if dependency lifetimes allow. Test n=0, one element, impossible target, duplicates, negative values if allowed, ties.
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Climbing stairs: memoization and tabulation
+State ways(i)=number of ordered sequences of 1/2 steps summing to i. Invariant every sequence ends in 1 or 2, disjoint cases. ways(0)=1 (empty sequence), negative=0. Memo sentinel -1; modulo M=1e9+7. Time O(n), O(n) memo+stack; rolling O(1). Large n use iterative version to avoid stack. Inputs n>=0. Java snippets static class members with imports outside class. 
+```dart
+const int MOD=1000000007,INF=1000000000000000,NEG=-INF;
+int stairsMemo(int n){
+  final memo=List.filled(n+1,-1);
+  int f(int i){
+    if(i<=1)return 1;
+    if(memo[i]!=-1)return memo[i];
+    return memo[i]=(f(i-1)+f(i-2))%MOD;
+  }
+  return f(n);
+}
+int stairsRolling(int n){
+  int a=1,b=1;
+  for(int i=2;i<=n;i++){final c=(a+b)%MOD;a=b;b=c;}
+  return b;
+}
+```
+## 4.2 Decode ways: count valid digit-string parses
+Map 1..26 to letters, no leading zero token. dp[i] counts decodings of prefix length i; add dp[i-1] if final digit not 0, dp[i-2] if final pair between 10 and 26. Disjoint by final token length. Empty string returns 1 mathematical empty decoding, platform may ask 0; adapt contract. Return modulo M here. O(n) time, O(1) rolling; dp[0]=1, dp[1]=0 if initial zero. Numeric digit string assumed.
+```dart
+int decodeWays(String s){
+  if(s.isEmpty)return 1;
+  int a=1,b=s[0]=='0'?0:1;
+  for(int i=1;i<s.length;i++){
+    int c=s[i]=='0'?0:b;
+    final pair=int.parse(s.substring(i-1,i+1));if(pair>=10&&pair<=26)c=(c+a)%MOD;
+    a=b;b=c;
+  }
+  return b;
+}
+```
+## 4.3 Circular House Robber
+First and last adjacent. Any valid solution excludes at least one endpoint. Compute max of linear range [0,n-1) and [1,n); n=1 special. Linear helper invariant prev=best through prior element, prev2=best two behind. Allow selecting none, even negative house values. O(n) time O(1) extra, no slices needed.
+```dart
+int robCircular(List<int> a){
+  if(a.isEmpty)return 0;
+  if(a.length==1)return a[0]>0?a[0]:0;
+  int range(int l,int r){int p=0,q=0;for(int i=l;i<r;i++){final t=p+a[i]>q?p+a[i]:q;p=q;q=t;}return q;}
+  final x=range(0,a.length-1),y=range(1,a.length);return x>y?x:y;
+}
+```
+## 4.4 0/1 knapsack compressed
+Items [weight,value] weight positive, value nonnegative, capacity C>=0. State best[c] max value using items processed so far and weight <=c. Before item, all slots represent previous row. Iterate descending from C to w: dp[c-w] still from previous row, so no reuse. Base every dp[c]=0, empty subset feasible. For exact weight variant initialize dp[0]=0, others NEG and guard dp[c-w]!=NEG; impossible returned separately. Time O(nC), space O(C). Values may exceed Java int use long.
+```dart
+int knapsack01(List<List<int>> items,int capacity){
+  final dp=List.filled(capacity+1,0);
+  for(final e in items){final w=e[0],v=e[1];
+    for(int c=capacity;c>=w;c--){final cand=dp[c-w]+v;if(cand>dp[c])dp[c]=cand;}
+  }
+  return dp[capacity];
+}
+```
+## 4.5 Subset Sum / Equal Partition / Target Sum
+Boolean dp[s] means subset of processed nonnegative items can sum exactly s. Start dp[0]=true. Descend s for each item, update OR. O(nT), O(T). Equal partition iff total even and subsetSum(total/2); empty partition convention true. Target Sum signs count: if sum S and target t, positive subset must sum (S+t)/2; require S>=abs(t) and parity even. Count subsets with descending dp[s]+=dp[s-x] modulo if required; zeros double counts (two signs), unlike boolean feasibility. Negative input values need offset range or sparse map. Compute total with wide integer and check capacity feasible before allocation.
+```dart
+bool subsetSum(List<int> a,int target){
+  if(target<0)return false;
+  final dp=List.filled(target+1,false);dp[0]=true;
+  for(final x in a){for(int s=target;s>=x;s--){dp[s]=dp[s]||dp[s-x];}}
+  return dp[target];
+}
+```
+## 4.6 Unbounded knapsack and minimum coins
+For unbounded value max, iterate items then capacity ascending: dp[c-w] may include current item, desired. Positive weights prevent same-state cycles. For Coin Change minimum, dp[a] minimum number to form exact amount, impossible sentinel INF (here amount+1 suffices since positive integer coins). dp[0]=0. For each amount from 1..A consider any coin <=amount, dp[x-c]+1 from smaller amount, guard impossible. Output -1 if unreachable. O(A*m), O(A). Zero or negative coins not allowed.
+```dart
+int unboundedKnapsack(List<List<int>> items,int capacity){
+  final dp=List.filled(capacity+1,0);
+  for(final e in items){for(int c=e[0];c<=capacity;c++){final v=dp[c-e[0]]+e[1];if(v>dp[c])dp[c]=v;}}
+  return dp[capacity];
+}
+int minCoins(List<int> coins,int amount){
+  final bad=amount+1,dp=List.filled(amount+1,amount+1);dp[0]=0;
+  for(int x=1;x<=amount;x++){for(final c in coins){if(c<=x && dp[x-c]!=bad && dp[x-c]+1<dp[x])dp[x]=dp[x-c]+1;}}
+  return dp[amount]==bad?-1:dp[amount];
+}
+```
+## 4.7 Coin Change II: combinations versus permutations
+State dp[x] count combinations of amount x using denominations processed so far, unlimited each. Initialize dp[0]=1. Coin outer, amount ascending; each multiset has unique canonical denomination order, so no permutation duplicate. Deduplicate denomination values (distinct coins with same value should not count separately). Return modulo M. O(mA), O(A). For ordered sequences (e.g. stairs), reverse loops: amount outer, coin inner. Clarify objective, not just recurrence syntax.
+```dart
+int coinCombinations(List<int> coins,int amount){
+  final dp=List.filled(amount+1,0);dp[0]=1;
+  for(final c in coins.toSet()){for(int x=c;x<=amount;x++){dp[x]=(dp[x]+dp[x-c])%MOD;}}
+  return dp[amount];
+}
+```
+## 4.8 Grid paths with obstacles and minimum path sum
+For obstacle grid 1=blocked, 0=open, count right/down paths modulo M. Rolling dp[c] before update means paths from previous row, dp[c-1] current left; blocked resets to zero. Seed dp[0]=1 before first cell. Empty grid returns 0. Minimum path sum uses numeric grid with valid costs and no blocked cells, initialize row INF except dp[0]=0 before first row; min(top,left)+cost. Negative costs fine because movement DAG, no cycles. O(R*C) time, O(C) space. Use rectangular grid. If movement four directions and cycles possible, shortest path graph algorithm needed.
+```dart
+int gridPaths(List<List<int>> a){
+  if(a.isEmpty||a[0].isEmpty)return 0;
+  final dp=List.filled(a[0].length,0);dp[0]=1;
+  for(final row in a){for(int c=0;c<row.length;c++){if(row[c]==1)dp[c]=0;else if(c>0)dp[c]=(dp[c]+dp[c-1])%MOD;}}
+  return dp.last;
+}
+int minGridSum(List<List<int>> a){
+  if(a.isEmpty||a[0].isEmpty)return 0;
+  final dp=List.filled(a[0].length,INF);dp[0]=0;
+  for(final row in a){for(int c=0;c<row.length;c++){final left=c==0?INF:dp[c-1],prev=dp[c]<left?dp[c]:left;dp[c]=prev+row[c];}}
+  return dp.last;
+}
+```
+## 4.9 Longest common subsequence (LCS) with reconstruction
+Subsequence preserves order but not necessarily contiguous. dp[i][j] = LCS length of a[0:i],b[0:j]. If last equal, can align them and take 1+dp[i-1][j-1]; otherwise at least one last excluded so max(top,left). Base empty prefixes zero. Fill increasing i,j. Reconstruct from bottom-right: if chars equal append and move diagonal; else move to neighbor with equal greatest length. Reverse collected characters. Multiple optimal answers valid. O(nm) time/space (output <=min(n,m)); length alone rolling two rows O(min(n,m)). For longest common substring (contiguous), mismatch resets dp[i][j]=0, match diagonal+1, track max anywhere. ASCII strings in templates; for Unicode use consistent tokenization.
+```dart
+String lcs(String a,String b){
+  final dp=List.generate(a.length+1,(_)=>List.filled(b.length+1,0));
+  for(int i=1;i<=a.length;i++){for(int j=1;j<=b.length;j++){
+    dp[i][j]=a[i-1]==b[j-1]?1+dp[i-1][j-1]:(dp[i-1][j]>dp[i][j-1]?dp[i-1][j]:dp[i][j-1]);
+  }}
+  final out=<String>[];int i=a.length,j=b.length;
+  while(i>0&&j>0){if(a[i-1]==b[j-1]){out.add(a[i-1]);i--;j--;}else if(dp[i-1][j]>=dp[i][j-1])i--;else j--;}
+  return out.reversed.join();
+}
+```
+## 4.10 Edit distance: insert, delete, replace
+dp[i][j] min operations to transform a prefix length i to b prefix length j. Base dp[i][0]=i deletion, dp[0][j]=j insertion. If chars equal diagonal (zero cost); else 1+min(top delete, left insert, diagonal substitute). For equal characters diagonal optimal under unit costs, other paths cannot improve it. Rolling previous row and new row; assign cur[0]=i. O(nm) time, O(m) space (can swap strings to minimize m for symmetric costs). Reconstruction needs full table or recomputation. For weighted asymmetric operations do not blindly swap strings or use equal-char simplification without proof.
+```dart
+int editDistance(String a,String b){
+  var prev=List.generate(b.length+1,(j)=>j);
+  for(int i=1;i<=a.length;i++){
+    final cur=List.filled(b.length+1,0);cur[0]=i;
+    for(int j=1;j<=b.length;j++){
+      if(a[i-1]==b[j-1])cur[j]=prev[j-1];
+      else {int x=prev[j]<cur[j-1]?prev[j]:cur[j-1];if(prev[j-1]<x)x=prev[j-1];cur[j]=1+x;}
+    }
+    prev=cur;
+  }
+  return prev.last;
+}
+```
+## 4.11 Longest increasing subsequence (LIS): O(n²) and O(n log n)
+dp[i] length of best strictly increasing subsequence ending at i, initialized 1, transition 1+max(dp[j] for j<i and a[j]<a[i]), answer max all. O(n²), O(n) including DP, store parent[j] to reconstruct. Faster tails invariant: tails[k] minimum possible tail of increasing subsequence length k+1 in processed prefix. For x, lower_bound first >=x, replace (or append). Smaller tail leaves more room and replacement preserves existence of each length; length grows only when x extends longest. tails itself is not necessarily one actual subsequence. For nondecreasing use upper_bound first >x. Need predecessor/index arrays for witness. O(n log n), O(n).
+@lis14
+```dart
+int lisQuadratic(List<int> a){
+  final dp=List.filled(a.length,1);int best=0;
+  for(int i=0;i<a.length;i++){for(int j=0;j<i;j++){if(a[j]<a[i]&&dp[j]+1>dp[i])dp[i]=dp[j]+1;}if(dp[i]>best)best=dp[i];}
+  return best;
+}
+int lisLength(List<int> a){
+  final tails=<int>[];
+  for(final x in a){int l=0,r=tails.length;
+    while(l<r){final m=l+(r-l)~/2;if(tails[m]>=x)r=m;else l=m+1;}
+    if(l==tails.length)tails.add(x);else tails[l]=x;
+  }
+  return tails.length;
+}
+```
+## 4.12 Longest palindromic subsequence
+Interval dp[l][r] LPS length within inclusive substring; empty interval zero, singleton one. If ends equal, 2+dp[l+1][r-1] (length 2 inner zero), else max(dp[l+1][r],dp[l][r-1]). Fill l descending, r increasing; dependencies smaller ranges. O(n²) time/space, O(n) compressed if careful diagonal tracking. LPS length also equals LCS(s,reverse(s)), but arbitrary LCS witness may not be palindrome; interval reconstruction safer. Distinguish substring: contiguous palindromic substring uses palindrome boolean or center expansion.
+```dart
+int longestPalSubseq(String s){
+  final n=s.length;if(n==0)return 0;
+  final dp=List.generate(n,(_)=>List.filled(n,0));
+  for(int l=n-1;l>=0;l--){dp[l][l]=1;for(int r=l+1;r<n;r++){
+    if(s[l]==s[r])dp[l][r]=2+(r==l+1?0:dp[l+1][r-1]);
+    else dp[l][r]=dp[l+1][r]>dp[l][r-1]?dp[l+1][r]:dp[l][r-1];
+  }}
+  return dp[0][n-1];
+}
+```
+## 4.13 Word break: prefix segmentation
+dp[i] true iff prefix s[0:i] segmented into nonempty dictionary words. For each reachable i, try dictionary words or substring lengths bounded by longest word. Reuse trie approach Chapter 10 for O(S+nL) character transitions. Here set+substring version: dp[0]=true, check each possible last word length <=L with dp[i-len] true; slicing+hashing O(len) so worst O(S+nL²), O(n+S) storage. Empty text true, empty dictionary only empty text possible. Keep predecessor if need one segmentation, count transitions if asking count, enumerate all solutions can be exponential.
+```dart
+bool wordBreakDP(String s,List<String> words){
+  final set=words.where((w)=>w.isNotEmpty).toSet();
+  int maxLen=0;for(final w in set){if(w.length>maxLen)maxLen=w.length;}
+  final dp=List.filled(s.length+1,false);dp[0]=true;
+  for(int i=1;i<=s.length;i++){for(int len=1;len<=maxLen&&len<=i;len++){if(dp[i-len]&&set.contains(s.substring(i-len,i))){dp[i]=true;break;}}}
+  return dp.last;
+}
+```
+## 4.14 Stock DP: finite-state machine, transaction fee and K transactions
+Educational algorithm on artificial integer price array, not trading advice. One holding allowed, no shorting. For unlimited transactions with fee >=0 charged on sell, cash best after day not holding; hold best after day holding. Initial cash=0, hold=NEG impossible. Transition cash=max(prevCash,prevHold+price-fee), hold=max(prevHold,prevCash-price). Use snapshots (not updated same day), guard impossible. Answer cash (completed transactions). For at most k sells, state arrays cash[t],hold[t] for exactly t completed sales; cash[0]=0; all others NEG. Buy keeps t, sell from hold[t-1] increases t. For k>=n/2 unlimited no-fee case sum positive day differences; otherwise O(nk) time O(k) space. Cooldown variant adds resting, holding, justSold states; buy only from rest, so selling yesterday cannot buy today. No actual stock recommendations.
+@stock14
+```dart
+int stockFee(List<int> prices,int fee){
+  int cash=0,hold=NEG;
+  for(final p in prices){
+    final sell=hold==NEG?NEG:hold+p-fee,buy=cash-p;
+    final nc=cash>sell?cash:sell,nh=hold>buy?hold:buy;cash=nc;hold=nh;
+  }
+  return cash;
+}
+int stockK(List<int> prices,int k){
+  if(k==0||prices.isEmpty)return 0;
+  if(k>=prices.length~/2){int total=0;for(int i=1;i<prices.length;i++){if(prices[i]>prices[i-1])total+=prices[i]-prices[i-1];}return total;}
+  var cash=List.filled(k+1,NEG),hold=List.filled(k+1,NEG);cash[0]=0;
+  for(final p in prices){final nc=cash.toList(),nh=hold.toList();
+    for(int t=0;t<=k;t++){
+      if(cash[t]!=NEG&&cash[t]-p>nh[t])nh[t]=cash[t]-p;
+      if(t>0&&hold[t-1]!=NEG&&hold[t-1]+p>nc[t])nc[t]=hold[t-1]+p;
+    }
+    cash=nc;hold=nh;
+  }
+  int best=0;for(final v in cash){if(v>best)best=v;}return best;
+}
+```
+## 4.15 Weighted interval scheduling: DP + binary search
+Jobs [start,end,profit], nonempty half-open intervals, any profit (skip all allowed). Sort by end; dp[i] best among first i jobs. For job j=i-1 binary search count p of earlier jobs ending <= start[j]. Take profit+dp[p], skip dp[i-1]. These are exhaustive. O(n log n) time, O(n) space. Reconstruct by comparing dp[i] to dp[i-1]; on take append job and jump to p. Earliest finish greedy (Chapter 13) maximizes count, not profit.
+```dart
+int weightedSchedule(List<List<int>> jobs){
+  final a=jobs.toList()..sort((x,y)=>x[1].compareTo(y[1])),dp=List.filled(jobs.length+1,0);
+  for(int i=1;i<=a.length;i++){
+    final job=a[i-1];int l=0,r=i-1;
+    while(l<r){final m=l+(r-l)~/2;if(a[m][1]<=job[0])l=m+1;else r=m;}
+    final take=dp[l]+job[2];dp[i]=take>dp[i-1]?take:dp[i-1];
+  }
+  return dp.last;
+}
+```
+## 4.16 Interval DP: Burst Balloons (choose last)
+Padding a with 1 on both sides; dp[l][r] best coins bursting all balloons strictly between boundary indices l,r (boundaries stay intact). Base adjacent boundaries zero. Last k between l,r has remaining neighbors l,r, so gain a[l]*a[k]*a[r]; left/right intervals independent because k separates until last. Transition maximize dp[l][k]+dp[k][r]+product. Fill gap=r-l from 2..n+1. Nonnegative values, product and sum within exact bounds (e.g. each <=100, n<=300). O(n³), O(n²). Matrix Chain Multiplication analogous min split at k with multiplication cost dims[l]*dims[k]*dims[r]. If negatives permitted initialize impossible best NEG; here zeros safe.
+```dart
+int burstBalloons(List<int> nums){
+  final a=[1,...nums,1],n=nums.length+2,dp=List.generate(nums.length+2,(_)=>List.filled(nums.length+2,0));
+  for(int gap=2;gap<n;gap++){for(int l=0;l+gap<n;l++){final r=l+gap;
+    for(int k=l+1;k<r;k++){final v=dp[l][k]+dp[k][r]+a[l]*a[k]*a[r];if(v>dp[l][r])dp[l][r]=v;}
+  }}
+  return dp[0][n-1];
+}
+```
+## 4.17 Palindrome partition minimum cuts
+Precompute pal[l][r] iff s[l]==s[r] and inner range palindrome (length<=2 base); l descending, r ascending. Then pieces[i] min number palindromic pieces covering prefix length i; pieces[0]=0. For every l<i with pal[l][i-1], candidate pieces[l]+1. All singleton chars valid ensures finite. Cuts=pieces[n]-1 for nonempty, empty 0. O(n²) time and O(n²) memory; center expansion can reduce memory with carefully ordered updates. Count partitions or enumerate are different tasks; recursion output exponential.
+```dart
+int minPalindromeCuts(String s){
+  final n=s.length;if(n==0)return 0;
+  final pal=List.generate(n,(_)=>List.filled(n,false));
+  for(int l=n-1;l>=0;l--){for(int r=l;r<n;r++){pal[l][r]=s[l]==s[r]&&(r-l<=1||pal[l+1][r-1]);}}
+  final dp=List.generate(n+1,(i)=>i);
+  for(int i=1;i<=n;i++){for(int l=0;l<i;l++){if(pal[l][i-1]&&dp[l]+1<dp[i])dp[i]=dp[l]+1;}}
+  return dp[n]-1;
+}
+```
+## 4.18 Tree DP: choose/skip per node
+Binary tree node with value and children. Return pair (skip,take) for every subtree. Invariant: skip best when root excluded, take best when included; child states independent because tree has no cycles or shared children. Null returns (0,0), take of null treated zero contribution (no actual selection). Take = value+skip(left)+skip(right), skip=max(left)+max(right). Answer max, empty selection allowed. O(n) time O(h) recursion; for deep skewed trees explicit postorder stack avoids overflow. Reuse convention TreeNode from Chapter 8 or use independent DPNode below. General tree use sums over all children. Rerooting preview: compute subtree sizes and internal distance sums from root; move root across edge u->v, all size[v] nodes become one closer, remaining n-size[v] farther, answer[v]=answer[u]+n-2*size[v]. Two DFS passes O(n). DAG DP uses topological order (Chapter 12).
+```dart
+class DPNode {
+  int val;DPNode? left,right;
+  DPNode(this.val,[this.left,this.right]);
+}
+int robTree(DPNode? root){
+  (int,int) dfs(DPNode? n){
+    if(n==null)return (0,0);
+    final l=dfs(n.left),r=dfs(n.right);
+    final skip=(l.$1>l.$2?l.$1:l.$2)+(r.$1>r.$2?r.$1:r.$2);
+    final take=n.val+l.$1+r.$1;return (skip,take);
+  }
+  final p=dfs(root);return p.$1>p.$2?p.$1:p.$2;
+}
+```
+## 4.19 Bitmask DP: assignment
+n workers and n jobs, cost[i][j] (signed allowed), assign exactly one distinct job per worker minimizing sum. Mask bits for jobs used; worker i=popcount(mask). dp[0]=0, other INF; for every unset j update dp[mask|1<<j] from dp[mask]+cost[i][j]. Invariant every partial matching of first i workers corresponds to a mask; cheapest such assignment sufficient because remaining job set same. Numeric mask order topological. n<=20 (2^20 states), cost sums fit INF. Empty assignment 0. O(n*2^n), O(2^n) memory; precompute popcount or count bits via x&=x-1; both within time. For n much larger use polynomial assignment algorithms (Hungarian), not exponential DP.
+```dart
+int minAssignment(List<List<int>> cost){
+  final n=cost.length;if(n>20)throw ArgumentError('n too large');
+  final size=1<<n,dp=List.filled(1<<n,INF);dp[0]=0;
+  for(int mask=0;mask<size-1;mask++){
+    if(dp[mask]==INF)continue;int x=mask,i=0;
+    while(x!=0){x&=x-1;i++;}
+    for(int j=0;j<n;j++){if((mask&(1<<j))!=0)continue;final next=mask|(1<<j),v=dp[mask]+cost[i][j];if(v<dp[next])dp[next]=v;}
+  }
+  return dp.last;
+}
+```
+## 4.20 Bitmask DP: travelling salesperson tour (Held–Karp)
+Given complete directed cost matrix, find minimum cycle visiting every vertex exactly once starting at 0 and returning to 0. State dp[mask][u] best cost from 0 to u visiting exactly mask. Must include last vertex because future edge costs depend on u. Initialize dp[1][0]=0. For every unused v transition to mask|bit(v),v. Final min(dp[all][u]+cost[u][0]). n=0 or 1 returns 0 by convention, assume n<=15 for memory/time; signed costs allowed complete graph, no missing edges. O(n²2^n) time, O(n2^n) memory; use flat array to avoid millions of row objects. No claim polynomial; masks <=15. For missing edges skip INF and guard final return, return sentinel if impossible.
+```dart
+int tspTour(List<List<int>> cost){
+  final n=cost.length;if(n<=1)return 0;if(n>15)throw ArgumentError('n too large');
+  final size=1<<n,dp=List.filled((1<<n)*n,INF);dp[n]=0;
+  for(int mask=1;mask<size;mask+=2){for(int u=0;u<n;u++){
+    final cur=dp[mask*n+u];if(cur==INF)continue;
+    for(int v=1;v<n;v++){if((mask&(1<<v))!=0)continue;final at=(mask|(1<<v))*n+v,x=cur+cost[u][v];if(x<dp[at])dp[at]=x;}
+  }}
+  int best=INF;for(int u=1;u<n;u++){final x=dp[(size-1)*n+u];if(x!=INF&&x+cost[u][0]<best)best=x+cost[u][0];}
+  return best;
+}
+```
+## 4.21 Digit DP: count bounded numbers with digit sum divisible by k
+Given upper bound as decimal digit string (nonnegative), count integers 0..bound inclusive whose sum of digits divisible by k>0, modulo M. Use states (pos,remainder,tight). Leading zeros harmless because digit sum unchanged, 0 included. tight=1 means equal prefix to bound so next digit <= bound[pos]; tight=0 allows 0..9. Transition next remainder=(rem+digit)%k, next tight true only if previous tight and digit equals bound digit. Base initial [remainder 0,tight 1]=1; after all digits sum both tight outcomes at remainder 0. Rolling states O(k), O(length*k*10) time. For range [L,R], count(R)-count(L-1) with modulo normalization and decimal decrement (not parse huge bound). For no-leading-zero properties add started flag; count zero contract explicit.
+```dart
+int digitSumCount(String bound,int k){
+  var dp=List.generate(k,(_)=>[0,0]);dp[0][1]=1;
+  for(int i=0;i<bound.length;i++){
+    final limit=bound.codeUnitAt(i)-48,next=List.generate(k,(_)=>[0,0]);
+    for(int r=0;r<k;r++){for(int tight=0;tight<2;tight++){for(int d=0;d<=(tight==1?limit:9);d++){
+      final nr=(r+d)%k,nt=tight==1&&d==limit?1:0;next[nr][nt]=(next[nr][nt]+dp[r][tight])%MOD;
+    }}}
+    dp=next;
+  }
+  return (dp[0][0]+dp[0][1])%MOD;
+}
+```
+## 4.22 Advanced optimization and recognition
+State compression: distinguish compressing a dimension (rolling rows) from compressing a set into a bitmask (exponential); only discard historical states when no dependency/reconstruction needs them. In bounded knapsack (item multiplicity limit) use binary splitting into 0/1 bundles (O(log count) per type) or monotone queue optimization. For sparse reachable states use maps; if capacity huge but sum of item values small, swap to dp[value]=minimum weight for exact value. Meet-in-middle split n roughly in half, enumerate partial states O(2^(n/2)) when n ~40 and numeric sums huge. For DP with min/max over windows, monotonic deque can reduce transition from O(k) to O(1) amortized. Divide-and-conquer or Knuth optimization require specific monotonicity/quadrangle conditions; do not apply by keyword. Fenwick/segment trees can optimize LIS variants and range DP (next chapter). 
+Proof pattern for counting: use disjoint partition by last action and unique decomposition; e.g. unordered coin combinations avoid duplicate order. For probability DP use sum of weighted mutually exclusive transitions, not min/max. For witness, store predecessor or choice per state, tie policy explicit. For impossible states choose flag/sentinel, guard before arithmetic. DP on cycles requires different algorithm; Dijkstra/Bellman-Ford are state relaxation strategies (Chapter 12).
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: House Robber
+Given array of integer house values, choose subset of nonadjacent indices to maximize sum. You may choose none (sum 0); empty returns 0, all negative returns 0, singleton max(0,value). Unlike greedy choosing largest item, [2,3,2] gives optimum 4. Assume sums within exact integer bound; Java long. This is maximum-weight independent set on a path. For circular/tree variants see sections 4.3/4.18.
+## 5.2 Brute force: decision tree
+f(i)=best sum from i..end; skip=f(i+1), take=a[i]+f(i+2). Out of bounds returns 0. Every feasible choice either contains i or not. Tree has exponential overlapping paths O(2^n) upper bound (Fibonacci growth), O(n) recursion. Only use small n. Bottleneck: f(i+2) appears through multiple branches, repeated evaluation.
+```dart
+int robBrute(List<int> a){
+  int f(int i){if(i>=a.length)return 0;final skip=f(i+1),take=a[i]+f(i+2);return take>skip?take:skip;}
+  return f(0);
+}
+```
+## 5.3 Better: memoization
+Cache f(i). f(i) always >=0 because skip all valid; -1 uncomputed safe. Cache check after base cases. There are n suffix states, constant work per transition. O(n) time, O(n) cache and recursion. For n=10^5 recursion depth may overflow; tabulation next. Top-down useful when sparse state graph, but all indices reachable here.
+```dart
+int robMemo(List<int> a){
+  final memo=List.filled(a.length,-1);
+  int f(int i){
+    if(i>=a.length)return 0;if(memo[i]!=-1)return memo[i];
+    final skip=f(i+1),take=a[i]+f(i+2);return memo[i]=take>skip?take:skip;
+  }
+  return f(0);
+}
+```
+## 5.4 Tabulation: change to prefix lengths, reconstruct
+dp[i] maximum for first i houses. Base dp[0]=0, dp[1]=max(0,a[0]) if nonempty. For i>=2 choose skip dp[i-1], take dp[i-2]+a[i-1]. Fill left to right. Reconstruct from i=n: if dp[i]==dp[i-1], skip (ties choose skip); otherwise take i-1 then i-=2 (for i=1 subtract to negative and loop ends). Return chosen indices in ascending order and total. O(n) time/space; output O(n). Prefix and suffix formulations both correct, do not mix indices.
+```dart
+({int value,List<int> indices}) robTable(List<int> a){
+  final dp=List.filled(a.length+1,0);
+  for(int i=1;i<=a.length;i++){final take=a[i-1]+(i>=2?dp[i-2]:0);dp[i]=take>dp[i-1]?take:dp[i-1];}
+  final out=<int>[];int i=a.length;
+  while(i>0){if(dp[i]==dp[i-1])i--;else {out.add(i-1);i-=2;}}
+  return (value:dp.last,indices:out.reversed.toList());
+}
+```
+## 5.5 Optimal value-only: rolling two states
+@rolling14
+Only dp[i-1] and dp[i-2] needed. Initialize p=0,q=0 representing virtual empty states before first item. For each x, next=max(q,p+x); shift p=q, q=next only after computing next. Invariant after processing i elements q=dp[i], p=dp[i-1] (for i=0 interpret dp[-1]=0). Answer q. O(n) time O(1) auxiliary; input reading lower bound O(n), no witness from two scalars. For selected indices use tabulation above. 
+| Read x | p before | q before | next | p,q after |
+|---|---|---|---|---|
+| 2 | 0 | 0 | 2 | 0,2 |
+| 7 | 0 | 2 | 7 | 2,7 |
+| 9 | 2 | 7 | 11 | 7,11 |
+| 3 | 7 | 11 | 11 | 11,11 |
+| 1 | 11 | 11 | 12 | 11,12 |
+```dart
+int rob(List<int> nums){
+  int p=0,q=0;
+  for(final x in nums){
+    // Compute before overwriting either old state.
+    final next=q>p+x?q:p+x;
+    p=q;q=next;
+  }
+  return q;
+}
+```
+## 5.6 Test cases and interview narration
+| Input | Expected | Reason |
+|---|---|---|
+| [] | 0 | Empty selection |
+| [5] | 5 | Single |
+| [-5,-1] | 0 | Skip all |
+| [2,3,2] | 4 | Greedy counterexample |
+| [2,7,9,3,1] | 12 | Choose 2,9,1 |
+| [1,2,3,1] | 4 | Choose 1,3 |
+| [0,0,0] | 0 | All zero |
+Say: "State dp[i] is best sum over first i houses. Last house is either skipped or taken; taking forbids previous, so consider dp[i-2]+a[i-1]. Base empty zero. Dependencies smaller prefixes, fill in order; only two prior values needed. If witness requested I retain table." Explain why time lower bound linear to inspect arbitrary input and why negative inputs still allow zero.
+# 6. Common Traps & Edge Cases
+## 6.1 Ambiguous or incomplete state
+Define exact objective, index meaning, constraints and answer location. Stock day alone insufficient; TSP mask alone lacks last vertex; exact capacity differs from at-most. Include state needed for future and remove redundant dimensions only when determined by others.
+## 6.2 Invalid base and impossible states
+Counting empty combination is usually 1; min coins amount 0 is 0; impossible INF or NEG not zero. Memo marker must not collide with valid value. Guard sentinel arithmetic; use wide sums and modulo only for specified counts. Decode "0" invalid but "10" valid.
+## 6.3 Wrong transition order or reuse
+0/1 knapsack descending; unbounded ascending. Coin combinations denomination outer; ordered ways amount outer. Interval DP shorter ranges first. Grid old top/new left. Stock updates need previous-day snapshot. Do not compress if reconstruction still needs table.
+## 6.4 Wrong counting and reconstruction
+Verify disjoint choices avoid double counting. Distinct sequence positions versus distinct values different (zero subset count doubles). LIS tails not witness. For edit/LCS keep table or reconstruct carefully. Ties can yield multiple valid witnesses, validate objective and constraints, not one exact sequence.
+## 6.5 Incorrect complexity or recursion depth
+Count states × transition cost; copying substrings, sorting, heap and output matter. O(nC) pseudo-polynomial; O(n2^n) exponential. Dense DP table memory may be infeasible even if time okay; rolling or sparse map. Python/JS/Java/Dart recursion depth can be much smaller than n; prefer bottom-up for deep linear states. Recognize when greedy or graph algorithm gives better complexity with proof.
+# 7. Active Practice Ladder
+@practice
+Solve in order: articulate state in plain language, derive transition and base on paper, draw small table, compute complexity, then write code. For hard practice, write a brute-force oracle on tiny cases before optimizing, and test impossible states/empty input/ties. Hints intentionally do not include full solutions; worked House Robber challenge is separate.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 15: Advanced Interview Patterns.
