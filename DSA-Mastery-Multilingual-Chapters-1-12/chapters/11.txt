@@ -1,0 +1,426 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Graphs represent relationships, not just hierarchies
+A graph G=(V,E) consists of vertices (entities) and edges (relationships). A directed edge u->v can be followed only from u to v. An undirected edge {u,v} represents a symmetric link. A weighted graph associates a cost with each edge; this chapter focuses on unweighted graphs (every step costs one). Unlike trees, general graphs can have cycles, multiple paths to vertices, and disconnected regions. A tree is a connected undirected graph with no cycles. A directed acyclic graph (DAG) may have multiple parents and multiple paths but no directed cycle.
+A walk can repeat vertices; a simple path cannot. Reachable means there is a path from source to target. An undirected connected component is a maximal set of mutually reachable vertices. In directed graphs, weak connectivity ignores direction, while strong connectivity requires mutual reachability following directions. Degree counts incident edges in undirected graphs; indegree and outdegree count incoming and outgoing edges in directed graphs. A self-loop connects a vertex to itself; parallel edges connect the same pair multiple times. Unless noted, the undirected templates assume a simple graph (no self-loops or parallel edges); directed edge lists may contain duplicates or self-loops. Explicitly clarify the graph model.
+## 1.2 Production example: build systems and service dependencies
+A build system may model a module or task as a vertex, with edges prerequisite -> dependent. A topological ordering determines a valid execution sequence. A dependency cycle prevents such a sequence; production tools may report a cycle and schedule independent ready tasks concurrently. The ordering alone is not a resource-aware scheduler, and runtime service-call graphs can have cycles even when an initialization dependency graph must be acyclic.
+## 1.3 Production example: network reachability and user relationships
+A service topology, communication network or social graph can be explored by BFS to discover every vertex reachable within a hop budget. Nearby connections in an unweighted relationship graph can be found by distance layers. An actual request-routing system normally has latency, capacity and reliability constraints; shortest hops does not necessarily mean minimum time. Weighted shortest paths come in Chapter 12. A graph is also an implicit state space: maze cells, puzzle boards, word transformations, or a pair (state, resource usage) where actions define edges.
+# 2. Visual Mental Model
+## 2.1 Edge list, adjacency list, adjacency matrix
+```text
+Undirected graph: vertices 0..5
+      0 --- 1
+      |     |
+      2 --- 3 --- 4      5 (isolated)
+
+Edge list: [(0,1),(0,2),(1,3),(2,3),(3,4)]
+Adjacency list:
+0: [1,2]   1: [0,3]   2: [0,3]
+3: [1,2,4] 4: [3]     5: []
+
+Adjacency matrix (row source, column destination):
+    0 1 2 3 4 5
+0   0 1 1 0 0 0
+1   1 0 0 1 0 0
+2   1 0 0 1 0 0
+3   0 1 1 0 1 0
+4   0 0 0 1 0 0
+5   0 0 0 0 0 0
+```
+An edge list is convenient for algorithms that iterate edges. An adjacency list stores neighbors by vertex, uses O(V+E) space (two entries for each undirected edge), and enumerates neighbors in O(deg(v)). A matrix uses O(V²) space and tests edge existence in O(1); traversing all neighbors costs O(V). Prefer lists for sparse graphs and matrices for dense graphs or frequent constant-time edge existence (when memory feasible). Hash-set neighbors can provide expected constant membership with higher overhead. Vertex IDs need not be contiguous in real systems; compress labels to 0..n-1 or use maps.
+@repr11
+## 2.2 BFS: concentric distance layers
+@bfs11
+Start from 0. Mark when enqueued, not when dequeued. Queue holds discovered but unexpanded vertices in nondecreasing distance order.
+| Event | Queue | Distances discovered |
+|---|---|---|
+| Enqueue 0 | [0] | d(0)=0 |
+| Expand 0 | [1,2] | d(1)=1,d(2)=1 |
+| Expand 1 | [2,3] | d(3)=2 |
+| Expand 2 | [3] | 3 already discovered |
+| Expand 3 | [4] | d(4)=3 |
+| Expand 4 | [] | done |
+Vertex 5 stays unreachable. First discovery gives minimum edge count: every shorter distance layer was expanded first. For a target, stop on first discovery if only one shortest distance/path is needed. If all shortest paths are requested, collect every predecessor with distance exactly one smaller, and remember output can be exponential.
+## 2.3 DFS: follow a branch and backtrack
+@dfs11
+Recursive DFS marks a vertex, recursively visits each still-unseen neighbor, then returns. The active call stack is the path being explored, while visited records all already-discovered vertices. An iterative stack avoids call stack overflow, but naive push-all-neighbors order can differ from recursive DFS. If entry/exit events or exact DFS-tree behavior matter, keep a frame (vertex,next neighbor index). DFS determines reachability but does not guarantee shortest paths. In directed graphs, a previously visited vertex might be finished rather than currently on the call stack.
+## 2.4 Components and cycle detection
+@components11
+Start traversals from each unseen vertex, incrementing a counter only at the beginning of a new traversal. For undirected graphs, each traversal exactly covers one connected component, including isolated vertices. For a simple undirected graph, a seen neighbor other than the parent indicates a cycle. Directed cycles require active (gray) versus finished (black) status: an edge to gray is a back edge to an ancestor.
+@cycle11
+## 2.5 Topological ordering: prerequisite counts
+@topo11
+Sample dependencies 0->1,0->2,1->3,2->3. Initial indegrees [0,1,1,2]. Start queue [0]. Remove 0, decrement indegrees of 1 and 2 to zero; remove 1, 3 still needs one prerequisite; remove 2, now 3 ready; then remove 3. Result [0,1,2,3], but [0,2,1,3] also valid. If fewer than V vertices can be processed, remaining graph contains a cycle. Topological order applies only to directed acyclic graphs.
+## 2.6 Bipartite and multi-source BFS
+@color11
+A graph is bipartite iff its vertices can be colored using two colors so that endpoints of every edge differ (equivalently an undirected graph has no odd cycle). Start each component with color 0; assign opposite color to every uncolored neighbor. A same-color edge is a contradiction. Isolated vertices can receive either color.
+@multi11
+Multiple simultaneous sources all have distance 0. Enqueue every source before expanding any. The resulting distance is minimum distance from ANY source. In grid infection-style questions each layer corresponds to one synchronous round; don't run a separate BFS for each source.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Recognize graph models
+| Clue or question | Pattern | Critical assumption |
+|---|---|---|
+| Reachable, connected, groups, islands | DFS/BFS components | Undirected connectivity |
+| Minimum moves, unweighted shortest path | BFS | Every move has equal cost |
+| Nearest source, simultaneous spread | Multi-source BFS | All sources start together |
+| Word transformations, lock combinations | Implicit graph BFS | State includes all relevant history |
+| Prerequisites, dependencies, build order | Topological sort | Directed edges, DAG needed |
+| Can finish all tasks? | Directed cycle detection | Gray/black or Kahn |
+| Redundant edge, undirected cycle | Parent-aware DFS/BFS | Parallel edges need edge IDs |
+| Two teams, no same-group edges | Bipartite coloring | Undirected constraints |
+| Mutually reachable groups | SCC | Directed graph |
+## 3.2 Constraints-to-complexity
+| Constraint | Target | Reason |
+|---|---|---|
+| V,E <= 10^5 or 2*10^5 | O(V+E) adjacency list | Matrix V² too large |
+| V <= 500, dense graph | O(V²) traversal may work | Matrix ~250k slots |
+| Grid R*C <= 10^6 | O(R*C) visited | At most 4 or 8 neighbors per cell |
+| Shortest path unweighted | O(V+E) BFS | No heap required |
+| All simple paths, V <= 20 | Exponential may be unavoidable | Output size can be huge |
+| Directed dependencies | O(V+E) topological | Each edge processed once |
+Never infer feasible memory solely from n: E can be up to O(V²); explicit input reading already costs O(E). With implicit graphs, bound reachable state count and neighbors per state, not just input bytes. For a state (cell, remaining obstacle eliminations), visited may require O(R*C*K) states; using visited only by cell can incorrectly prune a better future path. Pure BFS is valid for equal nonnegative step costs, not arbitrary weighted graphs. Edges of weight 0 or 1 need deque-based 0-1 BFS (Chapter 12); positive unequal costs need Dijkstra.
+## 3.3 Interview checklist before writing
+Clarify directed vs undirected edges and orientation; zero-based IDs or labels; edge weights; disconnected vertices; whether self-loops/parallel edges count; grid 4 or 8 adjacency and whether mutation is allowed; path vs distance vs order output; whether all possible orders are requested; and whether recursion depth can reach V. State the time bound with representation, not just O(n). For traversal across all components, start from every unvisited vertex. Use adjacency-list append, not expensive per-edge sorting unless required.
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Build adjacency list from edge pairs
+Invariant: after processing j edges, every processed directed edge appears once in its source list; for undirected each edge appears in both endpoint lists. Allocate all n lists even for isolated vertices. Inputs endpoints in 0..n-1; invalid IDs rejected by caller. O(V+E) time and storage. Every list must be distinct; shared inner arrays are a classic bug. Java code snippets are static members of a class; put imports above it. Dart/JS/Python/Java templates assume integer vertices.
+```dart
+List<List<int>> buildGraph(int n,List<List<int>> edges,{bool directed=false}) {
+  final g=List.generate(n,(_)=><int>[]);
+  for(final e in edges){
+    final u=e[0],v=e[1];g[u].add(v);
+    if(!directed)g[v].add(u);
+  }
+  return g;
+}
+```
+## 4.2 BFS with distance and shortest-path reconstruction
+Invariant: every enqueued vertex has its final shortest distance and is enqueued once; parent points to an edge from preceding layer. Return empty list if target unreachable; source==target returns [source]. Queue with head index (Dart/JS) retains O(V) entries; Python deque/Java ArrayDeque remove efficiently. O(V+E) time and O(V) auxiliary space. Vertex order depends on neighbor list order. The choice of parent selects one shortest path, not all.
+```dart
+List<int> shortestPath(List<List<int>> g,int source,int target) {
+  final dist=List.filled(g.length,-1),parent=List.filled(g.length,-1);
+  final q=<int>[source];dist[source]=0;int head=0;
+  while(head<q.length){
+    final u=q[head++];
+    if(u==target)break;
+    for(final v in g[u]){
+      if(dist[v]!=-1)continue;
+      dist[v]=dist[u]+1;parent[v]=u;q.add(v);
+    }
+  }
+  if(dist[target]==-1)return [];
+  final path=<int>[];
+  for(int u=target;u!=-1;u=parent[u]){path.add(u);}
+  return path.reversed.toList();
+}
+```
+## 4.3 DFS recursive and iterative frame pattern
+Invariant: seen is set on entry, not after recursing. Each call/frame explores only unseen outgoing neighbors. Recursive depth can be V; iterative frames preserve precise entry and exit order and use O(V) explicit stack. Entry order useful for reachability; exit order is critical to DFS topological sort and Kosaraju SCC. A simpler stack that marks on push is fine for reachability, but may not reproduce recursive entry/exit order. O(V+E) time and space O(V). Starts at one valid source.
+```dart
+List<int> dfsRecursive(List<List<int>> g,int source){
+  final seen=List.filled(g.length,false),order=<int>[];
+  void visit(int u){
+    seen[u]=true;order.add(u);
+    for(final v in g[u]){if(!seen[v])visit(v);}
+  }
+  visit(source);return order;
+}
+List<int> dfsIterative(List<List<int>> g,int source){
+  final seen=List.filled(g.length,false),order=<int>[source];
+  final stack=<List<int>>[[source,0]];seen[source]=true;
+  while(stack.isNotEmpty){
+    final f=stack.last,u=f[0];
+    if(f[1]==g[u].length){stack.removeLast();continue;}
+    final v=g[u][f[1]++];
+    if(!seen[v]){seen[v]=true;order.add(v);stack.add([v,0]);}
+  }
+  return order;
+}
+```
+## 4.4 Undirected connected components
+Invariant: each new outer-loop start is in an undiscovered component; the traversal marks precisely all vertices in that component. Assign component label at push, so every vertex enters stack only once. Empty graph has zero components; isolated vertices each contribute one. O(V+E) time O(V) auxiliary space. The labels array can answer future connectivity queries O(1). This is not SCC in a directed graph.
+```dart
+List<int> componentIds(List<List<int>> g){
+  final id=List.filled(g.length,-1);int c=0;
+  for(int s=0;s<g.length;s++){
+    if(id[s]!=-1)continue;
+    final stack=<int>[s];id[s]=c;
+    while(stack.isNotEmpty){
+      final u=stack.removeLast();
+      for(final v in g[u]){if(id[v]==-1){id[v]=c;stack.add(v);}}
+    }
+    c++;
+  }
+  return id;
+}
+```
+## 4.5 Grid as implicit graph: Number of Islands
+Every land cell is a vertex, four-direction moves form undirected edges; water is absent. Scan all cells, start flood fill at each unseen land cell. Invariant: stack holds discovered land in current island, marked immediately. Rectangular grid of 0/1 integers; don't mutate input, use separate visited. Empty grid returns 0. O(R*C) time and space. If input may mutate, mark land as water on discovery and avoid separate seen storage, but stack still O(R*C). Diagonal adjacency changes answers.
+```dart
+int numIslands(List<List<int>> grid){
+  if(grid.isEmpty||grid[0].isEmpty)return 0;
+  final r=grid.length,c=grid[0].length,seen=List.generate(grid.length,(_)=>List.filled(grid[0].length,false));
+  const dr=[-1,1,0,0],dc=[0,0,-1,1];int count=0;
+  for(int i=0;i<r;i++){for(int j=0;j<c;j++){
+    if(grid[i][j]!=1||seen[i][j])continue;
+    count++;seen[i][j]=true;final stack=<List<int>>[[i,j]];
+    while(stack.isNotEmpty){
+      final p=stack.removeLast();
+      for(int k=0;k<4;k++){
+        final x=p[0]+dr[k],y=p[1]+dc[k];
+        if(x<0||x>=r||y<0||y>=c||grid[x][y]!=1||seen[x][y])continue;
+        seen[x][y]=true;stack.add([x,y]);
+      }
+    }
+  }}
+  return count;
+}
+```
+## 4.6 Multi-source BFS: nearest marked vertex
+Seed all distinct valid sources with distance zero. Invariant: queue nondecreasing distances from source set, first discovery minimizes distance to any source (equivalent to a virtual super-source with equal one-step edges, minus one). Sources can include duplicates; no sources returns all -1. For grid 01 Matrix, seed all zeros and traverse all cells. For Rotting Oranges, seed all rotten cells, traverse fresh cells only, largest infection distance is time; if any fresh remains unreachable answer -1, if no fresh answer 0. O(V+E), or O(R*C). Never add a source after processing begins if simultaneous semantics intended.
+```dart
+List<int> nearestSource(List<List<int>> g,List<int> sources){
+  final dist=List.filled(g.length,-1),q=<int>[];
+  for(final s in sources){if(dist[s]==-1){dist[s]=0;q.add(s);}}
+  int head=0;
+  while(head<q.length){
+    final u=q[head++];
+    for(final v in g[u]){if(dist[v]==-1){dist[v]=dist[u]+1;q.add(v);}}
+  }
+  return dist;
+}
+```
+## 4.7 Undirected cycle detection (parent-aware BFS)
+For a simple undirected graph, each discovered vertex has a parent in spanning forest. Every edge back to its own parent is the reverse of discovery edge, not a cycle. A neighbor already seen and not parent means an extra edge connects two vertices already connected by forest paths, forming a cycle. Mark when enqueued. Start each component. Time O(V+E), space O(V). Self-loop is a cycle by this code. If parallel edges allowed, use explicit per-edge IDs and skip only the exact edge used to reach vertex, not every edge to parent; two parallel edges form a length-two multigraph cycle. The following assumes simple graph.
+```dart
+bool undirectedCycle(List<List<int>> g){
+  final seen=List.filled(g.length,false);
+  for(int s=0;s<g.length;s++){
+    if(seen[s])continue;
+    final q=<List<int>>[[s,-1]];seen[s]=true;int head=0;
+    while(head<q.length){
+      final p=q[head++],u=p[0],parent=p[1];
+      for(final v in g[u]){
+        if(!seen[v]){seen[v]=true;q.add([v,u]);}
+        else if(v!=parent)return true;
+      }
+    }
+  }
+  return false;
+}
+```
+## 4.8 Directed cycle detection: 3 colors and true DFS frames
+White=0 (unseen), gray=1 (on active DFS path), black=2 (finished). Invariant: gray vertices exactly active stack frames. A directed edge to gray produces a directed cycle; an edge to black is safe because it points to an already-completed branch. Diamond DAG 0->1,0->2,1->3,2->3 illustrates why a single visited check is insufficient. A self-loop reaches gray immediately. Recursive equivalent sets gray on entry, returns cycle for gray neighbor, recurses white, marks black on exit. Explicit stack avoids recursion depth. O(V+E), O(V).
+```dart
+bool directedCycle(List<List<int>> g){
+  final color=List.filled(g.length,0);
+  for(int s=0;s<g.length;s++){
+    if(color[s]!=0)continue;
+    color[s]=1;final stack=<List<int>>[[s,0]];
+    while(stack.isNotEmpty){
+      final f=stack.last,u=f[0];
+      if(f[1]==g[u].length){color[u]=2;stack.removeLast();continue;}
+      final v=g[u][f[1]++];
+      if(color[v]==1)return true;
+      if(color[v]==0){color[v]=1;stack.add([v,0]);}
+    }
+  }
+  return false;
+}
+```
+## 4.9 Topological sort with DFS finish order
+Invariant: in a DAG, a vertex finishing after all outgoing descendants means every outgoing edge points to an earlier finish (or descendants finish earlier). Reverse finish order places prerequisite before dependent. Must detect directed back edges; otherwise a cyclic graph can yield an invalid order. Return null/None for cycle, [] for valid empty graph. Explicit frames preserve finish times and prevent overflow. O(V+E) time and O(V) auxiliary space.
+```dart
+List<int>? topoDFS(List<List<int>> g){
+  final color=List.filled(g.length,0),out=<int>[];
+  for(int s=0;s<g.length;s++){
+    if(color[s]!=0)continue;
+    final stack=<List<int>>[[s,0]];color[s]=1;
+    while(stack.isNotEmpty){
+      final f=stack.last,u=f[0];
+      if(f[1]==g[u].length){color[u]=2;out.add(u);stack.removeLast();continue;}
+      final v=g[u][f[1]++];
+      if(color[v]==1)return null;
+      if(color[v]==0){color[v]=1;stack.add([v,0]);}
+    }
+  }
+  return out.reversed.toList();
+}
+```
+## 4.10 Kahn's algorithm: topological sorting by indegree
+Invariant: indegree[v] counts edges from unprocessed vertices; queue contains exactly discovered unprocessed zero-indegree vertices. Initially compute all indegrees. After processing vertex, decrement each outgoing edge, enqueue neighbor when count reaches exactly zero. If remaining graph nonempty and has no zero-indegree vertex, following incoming edges must eventually revisit some vertex, proving cycle. Conversely every directed cycle retains at least one incoming edge per member while none are processed. Return null if impossible. O(V+E), O(V) auxiliary. Duplicate directed edges are fine if counted and decremented consistently. If lexicographically smallest order requested, replace queue with min heap O(E+V log V). To test uniqueness, if queue ever has >1 candidate, multiple choices exist (for a DAG). To calculate earliest round under unlimited parallelism, freeze queue size each round.
+```dart
+List<int>? topoKahn(List<List<int>> g){
+  final indeg=List.filled(g.length,0);
+  for(final neighbors in g){for(final v in neighbors){indeg[v]++;}}
+  final q=<int>[];
+  for(int u=0;u<g.length;u++){if(indeg[u]==0)q.add(u);}
+  for(int head=0;head<q.length;head++){
+    final u=q[head];
+    for(final v in g[u]){if(--indeg[v]==0)q.add(v);}
+  }
+  return q.length==g.length?q:null;
+}
+```
+## 4.11 Bipartite coloring across components
+Invariant: assigned colors satisfy every inspected edge, and each discovered neighbor receives opposite expected color. If same-color edge encountered, tree paths from common ancestor plus edge form odd cycle. If algorithm finishes, all edges tested and valid two-color partition exists. Return colors or null (conflict). Directed edges interpreted as undirected constraints require building both directions first; the template assumes undirected adjacency. Empty graph is bipartite. O(V+E), O(V).
+```dart
+List<int>? bipartiteColors(List<List<int>> g){
+  final color=List.filled(g.length,-1);
+  for(int s=0;s<g.length;s++){
+    if(color[s]!=-1)continue;
+    final q=<int>[s];color[s]=0;
+    for(int head=0;head<q.length;head++){
+      final u=q[head];
+      for(final v in g[u]){
+        if(color[v]==-1){color[v]=1-color[u];q.add(v);}
+        else if(color[v]==color[u])return null;
+      }
+    }
+  }
+  return color;
+}
+```
+## 4.12 Strongly connected components: Kosaraju
+In directed graphs collapse every maximal mutual-reachability set into one SCC. The condensation graph is always a DAG: a directed cycle between components would make all of them mutually reachable. First pass DFS produces finish order; for any condensation edge A->B, maximum finish time in A exceeds maximum finish time in B. Reverse all edges. Process vertices in descending finish times on reversed graph, exploring only unlabelled vertices. The next highest-finish SCC has no outgoing edges to unprocessed SCCs in reversed graph, so one traversal labels exactly that SCC. O(V+E) time and O(V+E) extra for transpose, stacks, orders and labels. Tarjan's alternative uses DFS discovery/low-link and an active stack in one pass; do not confuse SCC low-link with undirected bridge low-link.
+```dart
+List<int> sccIds(List<List<int>> g){
+  final n=g.length,seen=List.filled(g.length,false),finish=<int>[];
+  final rev=List.generate(n,(_)=><int>[]);
+  for(int u=0;u<n;u++){for(final v in g[u]){rev[v].add(u);}}
+  for(int s=0;s<n;s++){
+    if(seen[s])continue;
+    seen[s]=true;final st=<List<int>>[[s,0]];
+    while(st.isNotEmpty){
+      final f=st.last,u=f[0];
+      if(f[1]==g[u].length){finish.add(u);st.removeLast();continue;}
+      final v=g[u][f[1]++];if(!seen[v]){seen[v]=true;st.add([v,0]);}
+    }
+  }
+  final id=List.filled(n,-1);int c=0;
+  for(final s in finish.reversed){
+    if(id[s]!=-1)continue;
+    final st=<int>[s];id[s]=c;
+    while(st.isNotEmpty){final u=st.removeLast();for(final v in rev[u]){if(id[v]==-1){id[v]=c;st.add(v);}}}
+    c++;
+  }
+  return id;
+}
+```
+## 4.13 Clone graph using identity map
+Graph node objects may repeat values, so mapping by payload corrupts topology. Invariant: every discovered original node has exactly one distinct clone allocated before processing its neighbors. BFS visits all reachable nodes; for each original edge append corresponding clone neighbor (preserving duplicates/order). Map by object identity, not label. Input null returns null, cycles and self loops are supported; isolated source gets one clone. O(V+E) time, O(V) auxiliary map/queue plus O(V+E) output. For entire disconnected graph, seed all components.
+```dart
+class GraphNode {
+  final int val;
+  final List<GraphNode> neighbors=[];
+  GraphNode(this.val);
+}
+GraphNode? cloneGraph(GraphNode? root){
+  if(root==null)return null;
+  final copies=Map<GraphNode,GraphNode>.identity();
+  copies[root]=GraphNode(root.val);final q=<GraphNode>[root];
+  for(int head=0;head<q.length;head++){
+    final u=q[head];
+    for(final v in u.neighbors){
+      if(!copies.containsKey(v)){copies[v]=GraphNode(v.val);q.add(v);}
+      copies[u]!.neighbors.add(copies[v]!);
+    }
+  }
+  return copies[root];
+}
+```
+## 4.14 Advanced unweighted variants and pitfalls
+Bidirectional BFS: if source and target known and graph undirected (or reverse edges available), search both ends. Maintain independent distances, expand one entire frontier layer at a time (prefer smaller frontier), and detect intersections with the opposite visited set. A meeting gives sum of distances; finish the current layer and take minimum candidate. Use a proven termination condition (e.g. the sum of next unexpanded layer depths cannot beat best) if searches are not synchronized; don't alternate arbitrary single vertices and stop at the first overlap. Worst-case O(V+E), often fewer explored vertices in branching graphs. For directed graphs target-side must follow reverse edges. Word Ladder is a common implicit graph example: neighbor generation by replacing one letter O(L*A) candidates, but string creation/hashing adds O(L) cost per candidate. Use a dictionary set and mark on enqueue.
+State-space BFS skeleton: initialize queue with initial state, visited includes entire state identity; pop, test goal, enumerate valid next states, mark new state before enqueue; return shortest distance or unreachable. For obstacles budget, state (r,c,kRemaining) matters, as reaching a cell with more remaining budget may enable a path previously blocked. A dominance optimization can track max remaining budget seen per cell when expansion is in nondecreasing steps, but only when dominance is actually valid.
+Bridge/articulation point preview: undirected DFS discovery time tin[u] and low[u]=minimum discovery time reachable via descendants and one back edge. Skip exact parent edge ID in a multigraph. For tree edge u->v, low[v]>tin[u] implies bridge. Nonroot u is articulation if child v has low[v]>=tin[u]; root needs at least two DFS children. Update low with child low after recursion, or neighbor tin for back edge. This requires correct entry/exit frames, not a generic seen stack. Complexity O(V+E). Distinguish from directed SCC; advanced graph problems may also need Euler tours or union-find (Chapter 12).
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Course Schedule
+Given n courses 0..n-1 and prerequisites [course, prerequisite], decide if every course can be completed. Edge goes prerequisite -> course. A course can be completed only when all its prerequisites finished. If any directed cycle exists, impossible. n=0 with no prerequisites is true (vacuous), disconnected courses are fine, duplicate prerequisite edges must be consistently handled, and self prerequisite is impossible. Invalid endpoints outside [0,n) are excluded by contract. A valid order may be nonunique.
+## 5.2 Brute force: repeatedly recompute blocked courses
+At each round, scan every edge; mark a course blocked if any prerequisite unfinished. Select one unfinished unblocked course. If none exists before completing n, impossible. Invariant: every finished course was eligible at completion. Worst O(V*(V+E)) time; O(V) auxiliary. Works but rescans unchanged constraints.
+```dart
+bool canFinishBrute(int n,List<List<int>> prerequisites){
+  final done=List.filled(n,false);
+  for(int step=0;step<n;step++){
+    final blocked=List.filled(n,false);
+    for(final e in prerequisites){if(!done[e[1]])blocked[e[0]]=true;}
+    int ready=-1;
+    for(int u=0;u<n;u++){if(!done[u]&&!blocked[u]){ready=u;break;}}
+    if(ready==-1)return false;
+    done[ready]=true;
+  }
+  return true;
+}
+```
+## 5.3 Better: maintain indegrees, scan for next ready course
+Build adjacency prerequisite->dependent and indegrees once. Every processed vertex decrements only outgoing edges. Still scan all V vertices to find zero indegree: O(V²+E) time, O(V+E) space. Set processed indegree to -1 sentinel (no future incoming edge possible from remaining vertex if it was ready). Invariant: nonnegative indegree is number of unfinished prerequisites. Avoiding the repeated whole-edge scan helps dense graphs.
+```dart
+bool canFinishScan(int n,List<List<int>> prerequisites){
+  final g=List.generate(n,(_)=><int>[]),indeg=List.filled(n,0);
+  for(final e in prerequisites){g[e[1]].add(e[0]);indeg[e[0]]++;}
+  for(int step=0;step<n;step++){
+    int u=-1;
+    for(int i=0;i<n;i++){if(indeg[i]==0){u=i;break;}}
+    if(u==-1)return false;
+    indeg[u]=-1;for(final v in g[u]){indeg[v]--;}
+  }
+  return true;
+}
+```
+## 5.4 Optimal: Kahn's algorithm with a ready queue
+@course11
+Instead of scanning for zero indegree, enqueue exactly when count becomes zero. Each vertex enqueued and popped at most once; each edge decremented once. O(V+E) time, O(V+E) total graph and queue storage, O(V) auxiliary after building adjacency. This matches worst-case input reading. DFS three-color detection is also O(V+E), not an inferior asymptotic solution; Kahn often avoids recursion and easily yields order.
+| State | Ready queue | Indegrees | Processed |
+|---|---|---|---|
+| Initial | [0] | [0,1,1,2] | 0 |
+| Process 0 | [1,2] | [0,0,0,2] | 1 |
+| Process 1 | [2] | [0,0,0,1] | 2 |
+| Process 2 | [3] | [0,0,0,0] | 3 |
+| Process 3 | [] | [0,0,0,0] | 4 |
+If add prerequisite [0,3], initially all four vertices have positive indegree, so queue empty, processed 0, false. In other cyclic cases some vertices may be processed; count must equal n, not simply check whether queue ever held a vertex.
+```dart
+bool canFinish(int n,List<List<int>> prerequisites){
+  final g=List.generate(n,(_)=><int>[]),indeg=List.filled(n,0);
+  for(final e in prerequisites){
+    final course=e[0],pre=e[1];g[pre].add(course);indeg[course]++;
+  }
+  final q=<int>[];
+  for(int u=0;u<n;u++){if(indeg[u]==0)q.add(u);}
+  for(int head=0;head<q.length;head++){
+    final u=q[head];
+    for(final v in g[u]){if(--indeg[v]==0)q.add(v);}
+  }
+  return q.length==n;
+}
+```
+## 5.5 Test matrix and interview narration
+| n | Prerequisites | Expected | Reason |
+|---|---|---|---|
+| 2 | [[1,0]] | true | 0 before 1 |
+| 2 | [[1,0],[0,1]] | false | directed cycle |
+| 4 | [[1,0],[2,0],[3,1],[3,2]] | true | diamond DAG |
+| 5 | [[1,0],[3,2],[2,3]] | false | disconnected cycle |
+| 1 | [[0,0]] | false | self loop |
+| 3 | [[1,0],[1,0]] | true | duplicates counted consistently |
+| 0 | [] | true | empty graph |
+Narrate invariant: indegree tracks unfinished prerequisites. Queue holds only ready courses. Processing removes exactly one prerequisite contribution per outgoing edge. If queue drains too early, a cycle remains; if all courses processed, queue order itself is a valid witness. Explain why DFS seen-only is insufficient on the diamond DAG. Discuss memory for n plus edges and why array shift can make JS queue quadratic.
+# 6. Common Traps & Edge Cases
+## 6.1 Wrong direction, missing vertices and representation
+Interpret prerequisite pair correctly (p->c); reversing every edge preserves cycle existence but gives backwards dependency ordering and invalid path semantics. Include isolated vertices and every component. Allocate independent adjacency lists. An adjacency matrix is often infeasible for sparse graphs with 10^5 vertices.
+## 6.2 Marking too late and expensive queues
+Mark on enqueue/push to avoid duplicate frontier entries. BFS shortest paths rely on FIFO and first discovery with equal edge costs. Avoid removeAt(0)/shift. Recursion depth may be V; explicit frames preserve DFS entry/exit.
+## 6.3 Directed versus undirected cycles
+Parent-aware test works for simple undirected graphs, not directed graphs. Directed visited alone gives false positives on cross edges; use gray/black or indegree. Self-loops and multigraph edge identity need explicit contracts. Do not use a global finished marker as active-stack state.
+## 6.4 Grid bounds and state identity
+Check bounds before indexing, distinguish rows from columns and 4 vs 8 neighbors. Preserve input unless mutation permitted. Do not collapse states with different resources; no need to backtrack visited for ordinary reachability, but enumeration of simple paths must undo path-local visited. Empty grids and no-source cases require explicit answer.
+## 6.5 Topological and coloring subtleties
+Process zero indegree vertices even if isolated; success only if processed==V. Multiple valid orders are normal. If lexicographically smallest required, use priority queue. Bipartite coloring starts at every component and fails on same-color edge; not all cycles are odd. Distinguish SCC from connected components, and count all sources before multi-source BFS.
+# 7. Active Practice Ladder
+@practice
+Start with simple reachability, then dependencies and coloring. For hard problems identify a graph state or the DFS entry/exit invariant before coding. For each problem write an adjacency representation, justify visited timing, and state complexity in vertices and edges. Practice hints intentionally omit complete solutions.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 12: Graphs Part 2.

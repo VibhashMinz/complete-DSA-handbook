@@ -1,0 +1,368 @@
+# 1. Intuition & Real-World Engineering Connection
+## 1.1 Weighted graphs: cost matters more than hops
+In Chapter 11, BFS treated all edges as costing one. Real systems have edges with unequal cost: latency, travel distance, processing time, or monetary/resource cost. A weighted graph stores (from, to, weight). A path's additive cost is the sum of its edge weights. A shortest path minimizes this cost, not necessarily the number of edges. If 0->1 costs 10 but 0->2->1 costs 2+3=5, BFS prefers one hop while shortest path must prefer the two-hop route. For directed graphs, an edge need not exist in reverse. A negative edge can decrease a route cost. A reachable negative-weight cycle can be repeated arbitrarily, so vertices reachable from that cycle have no finite minimum walk cost. A disconnected negative cycle does not affect a source that cannot reach it.
+This chapter distinguishes three problems: shortest paths (optimize route from source or between pairs), connectivity (are two vertices in same undirected component?), and minimum spanning tree (connect every vertex with minimum total edge weight). They are not interchangeable. A shortest path tree from one source can have greater total edge weight than an MST; an MST need not give shortest individual paths. For disconnected undirected graphs the corresponding object is a minimum spanning forest.
+## 1.2 Production examples
+Routing or dependency planning: a network can model measured communication costs as nonnegative edge weights; Dijkstra finds minimum additive cost paths from a node. Practical routing protocols additionally handle changing metrics, failures, policies and distributed computation. Weighted shortest paths can also model state transitions with costs, e.g. minimum number of edits or effort to move between states; define cost composition precisely.
+Connectivity and infrastructure: an undirected network design problem can choose links that connect all sites at minimum installation cost. A spanning tree gives a minimal-edge connected structure without cycles; MST optimizes total cost, but actual engineering may require redundancy and capacity. DSU efficiently handles incremental grouping, such as merging equivalent records or tracking connected components as links are added. Arbitrary edge removal is not supported by basic DSU; dynamic connectivity requires a different offline/online strategy.
+# 2. Visual Mental Model
+## 2.1 Relaxation: the fundamental operation
+```text
+  0 --10--> 1
+  |         ^
+  2         | 3
+  v         |
+  2 --------+
+d[0]=0, d[1]=10, d[2]=2
+Relax 2->1 (3): min(10,2+3) = 5.
+```
+A tentative distance d[v] represents best cost of a concrete discovered walk from source, or INF if none. Relax edge (u,v,w): if d[u] finite and d[u]+w<d[v], update d[v] and parent[v]=u. This is not always final; different algorithms decide when and how to repeat relaxation. Never add a sentinel INF to a negative or positive weight. Parent updates on strict improvements avoid arbitrary equal-distance rewrites.
+@relax12
+## 2.2 Dijkstra: extract minimum tentative distance
+@dijkstra12
+Use min priority queue keyed by distance. When pop (d,u), skip if d!=dist[u] (stale entry). With nonnegative weights, the first valid extraction of u finalizes dist[u]: if a shorter undiscovered path existed, its first unsettled vertex would have a smaller/equal tentative distance than u, contradicting min extraction and nonnegative remaining cost. Example 0->1 (10), 0->2 (2), 2->1 (3), 1->3 (1), 2->3 (9). Start [0,∞,∞,∞]. Relax 0 -> [0,10,2,∞]. Pop 2 -> [0,5,2,11]. Pop 1 at 5 -> [0,5,2,6]. Pop 3 at 6; stale entries 10 and 11 ignored. Negative weight invalidates the proof.
+## 2.3 Bellman-Ford: number of edges used
+@bellman12
+With no reachable negative cycle affecting target, shortest walk can be made simple (at most V-1 edges), removing nonnegative cycles. Synchronous pass k computes the minimum cost of walks using at most k edges from previous pass. All distances start INF except source=0. After V-1 passes, a further strict improvement from any reachable edge proves a reachable negative cycle. Mark every relaxable destination, then traverse outgoing edges to propagate impact; those vertices have distance -INF (unbounded below). Unreachable vertices stay INF. This extra step is required to distinguish affected from unaffected vertices.
+## 2.4 Floyd-Warshall: allowed intermediate vertices
+@floyd12
+Start matrix D[i][j] with direct edge minimum, INF for no edge, diagonal zero except negative self-loop. For each intermediate k, update D[i][j]=min(D[i][j],D[i][k]+D[k][j]) only if both reachable. Invariant after k processed: optimal walks without negative cycles using intermediate vertices from 0..k. Loop order k outermost is essential. Negative cycle iff some D[k][k]<0; pair (i,j) is unbounded if i reaches such k and k reaches j. All-pairs algorithm uses O(V³) time, O(V²) space.
+## 2.5 Union-Find (DSU): forest of representatives
+@dsu12
+Every node starts parent[x]=x and size[x]=1. find follows links to root; union joins two distinct roots, attaching smaller tree under larger, updating root size and component count. Path compression rewires each traversed node to root, making future finds shorter. The representation is not original graph edges: parent links only encode membership. Never infer a graph path from parent array. Union of nodes already sharing root changes nothing and can detect a redundant undirected edge. With union by size/rank plus compression, a sequence of operations costs amortized O(alpha(V)) per operation (inverse Ackermann, effectively tiny), not a literal worst-case O(1).
+## 2.6 MST: two greedy views
+@kruskal12
+Kruskal sorts edges by weight, adding an edge iff endpoints belong to different DSU sets. Each accepted edge joins two components, so forest stays acyclic; after V-1 joins on connected graph it spans all vertices. Cut property: a lightest edge crossing a cut that respects current forest is safe to include in some MST. Equal weights may yield multiple valid MSTs.
+@prim12
+Prim starts a tree and repeatedly adds minimum-weight edge from visited vertices to outside. It grows one connected component, unlike Kruskal's many components. A heap of frontier edges implements efficient selection; stale edges whose destination is already visited are skipped. Both algorithms work with negative edge weights because the cut property depends on comparisons, not nonnegative distance assumptions.
+# 3. How to Spot This Pattern in an Interview
+## 3.1 Pattern selection clues
+| Wording / input | Algorithm | Assumption |
+|---|---|---|
+| Minimum hops, all costs equal positive | BFS | Equal edge cost |
+| Costs only 0 or 1 | 0-1 BFS | Deque |
+| Nonnegative weighted shortest path | Dijkstra | No negative weights |
+| Negative edge, reachable negative cycles | Bellman-Ford | O(VE) feasible |
+| Weighted DAG (even negative) | Topological DP | Acyclic |
+| Many all-pairs queries, small V | Floyd-Warshall | O(V³), O(V²) feasible |
+| Cheapest flight with at most K stops | Layered Bellman-Ford or expanded state | Bound edges |
+| Minimum maximum edge cost along path | Minimax Dijkstra | Monotonic bottleneck objective |
+| Merge groups, redundant edge, accounts | DSU | Incremental undirected connectivity |
+| Connect all nodes at smallest total cost | MST (Kruskal/Prim) | Undirected graph |
+## 3.2 Constraints-to-complexity
+| Constraint | Recommended target | Key tradeoff |
+|---|---|---|
+| V,E ~ 10^5, nonnegative | Heap Dijkstra O((V+E) log(V+E+1)) | Lazy heap can have O(E) entries |
+| Edge weights 0/1, sparse | O(V+E) 0-1 BFS | Avoid heap |
+| V<=500, dense nonnegative single source | O(V²+E) dense selection | Heap overhead may be unnecessary |
+| V<=400, all pairs | O(V³) Floyd-Warshall | 400³ ~64 million iterations |
+| V~1000,E~5000, negatives | O(VE) Bellman-Ford | 5 million edge relaxations |
+| V,E ~10^5, connectivity | O((V+E) alpha(V)) DSU | No deletion |
+| E ~10^5, undirected MST | O(E log(E+1)+V) Kruskal (plus near-linear DSU) | Sorting input |
+Dense graph E can approach V²; choose representations and account input size. Priority queue decrease-key with indexed heap yields O((V+E) log(V+1)); lazy duplicates allow log(E+1) factor, which is O(log V) for simple graphs with V>=2. For many sparse nonnegative source queries, repeated Dijkstra may beat Floyd; for negative edges with no negative cycles, Johnson's reweighting is an advanced alternative. All-pairs output already requires O(V²). Constraints are guidelines, not guarantees of runtime in a particular language.
+## 3.3 Numeric and API contract
+All templates use zero-based valid endpoints and integer edge weights. Assume n<=200,000, |w|<=10^9, and bounded sums/answers (finite simple path and MST cost magnitude <10^15). Limit Floyd to small n for time and space. INF=10^15 denotes unreachable; -INF denotes negative-cycle impact where explicitly returned. Java uses long distances and accumulators; JS Number integers stay exact within 2^53; Dart native int works for these bounds and web compilation must stay within exact integers. Python arbitrary integers still use same sentinel convention for consistency. Guard sentinel before addition. Dijkstra and 0-1 BFS assume appropriate weights; reject invalid weights or choose different algorithm. Bellman-Ford uses snapshots rather than in-place passes to bound edge counts. Floyd clamps underflow to -INF for negative cycles and propagates negative-cycle effects only after closure. For actual tasks with other bounds choose sentinel and arithmetic accordingly.
+# 4. The Complete Concept Map (Basic → Advanced)
+## 4.1 Weighted adjacency and priority queue foundation
+Store each edge as [u,v,w]; neighbor entry [v,w]. Build O(V+E). For undirected add both directions. Invariant: every processed input edge represented with same weight and direction. Dart and JS use Heap from Chapter 9 section 4.1 (paste that reusable class before the snippets; Heap comparator negative means earlier priority). This chapter references that class consistently; Python heapq and Java PriorityQueue are standard. Java methods are class members, imports outside class. Define shared INF and graph helper once.
+```dart
+const int INF=1000000000000000;
+List<List<List<int>>> weightedGraph(int n,List<List<int>> edges,{bool undirected=false}){
+  final g=List.generate(n,(_)=><List<int>>[]);
+  for(final e in edges){
+    final u=e[0],v=e[1],w=e[2];g[u].add([v,w]);
+    if(undirected)g[v].add([u,w]);
+  }
+  return g;
+}
+```
+## 4.2 Dijkstra with lazy min-heap and path reconstruction
+Invariant: every finite tentative distance comes from discovered path; valid minimum popped is final under nonnegative weights. Relax outgoing edges once per finalized vertex; outdated heap records ignored. Parent returns predecessor; reconstruct target backwards until source. For unreachable target return empty path. Source valid. This template returns distances and parents (Dart record, Java result object); O(V+E+(E+1)log(E+2)) time, O(V+E) auxiliary worst case including lazy heap, graph input separate. Dense O(V²) variant in section 5. Strict improvement avoids zero-cycle parent loops. Stop when target is popped valid if only that target needed.
+```dart
+({List<int> dist,List<int> parent}) dijkstra(List<List<List<int>>> g,int source){
+  final dist=List.filled(g.length,INF),parent=List.filled(g.length,-1);
+  // Heap from Chapter 9, entry [distance, vertex].
+  final h=Heap<List<int>>((a,b)=>a[0].compareTo(b[0]));
+  dist[source]=0;h.push([0,source]);
+  while(!h.isEmpty){
+    final e=h.pop(),d=e[0],u=e[1];if(d!=dist[u])continue;
+    for(final edge in g[u]){
+      final v=edge[0],w=edge[1]; // All weights nonnegative.
+      if(d+w<dist[v]){dist[v]=d+w;parent[v]=u;h.push([dist[v],v]);}
+    }
+  }
+  return (dist:dist,parent:parent);
+}
+List<int> restorePath(List<int> dist,List<int> parent,int target){
+  if(dist[target]==INF)return [];
+  final path=<int>[];
+  for(int u=target;u!=-1;u=parent[u]){path.add(u);}
+  return path.reversed.toList();
+}
+```
+## 4.3 0-1 BFS: deque for weights 0 and 1
+@zero12
+Invariant: deque records are ordered by tentative distance apart from obsolete records; distance d extraction can create distance d (push front) or d+1 (push back). With nonnegative weights, first valid extraction finalizes that vertex; skip stale entries. Marking seen on enqueue would be wrong because another zero-cost edge may improve a distance. Store distance with vertex. O(V+E) time, O(V+E) worst auxiliary (lazy records). Dart ListQueue, Python deque, Java ArrayDeque; JS Map indexed deque uses expected O(1) insert/removal, no shifting. If all weights equal 1, standard BFS simpler.
+```dart
+import 'dart:collection';
+List<int> zeroOneBFS(List<List<List<int>>> g,int source){
+  final d=List.filled(g.length,INF),q=ListQueue<List<int>>();
+  d[source]=0;q.add([0,source]);
+  while(q.isNotEmpty){
+    final e=q.removeFirst(),du=e[0],u=e[1];if(du!=d[u])continue;
+    for(final edge in g[u]){
+      final v=edge[0],w=edge[1];
+      if(du+w<d[v]){d[v]=du+w;if(w==0){q.addFirst([d[v],v]);}else{q.addLast([d[v],v]);}}
+    }
+  }
+  return d;
+}
+```
+## 4.4 Bellman-Ford with reachable negative-cycle impact
+Invariant after round k: best walks using <=k edges, obtained by previous snapshot (not same-round updates). Early stop if no improvement. After n-1 rounds scan all edges; any reachable strict improvement implies affected vertex. Propagate impact via adjacency BFS, label -INF. Unreachable negative cycles leave INF. For example 0->1 (1),1->2 (-3),2->1 (1),2->3 (2): source 0 is finite 0, vertices 1,2,3 are unbounded below. For path reconstruction only finite targets are meaningful; track parents with consistent pass-specific reconstruct or use tight edges d[u]+w=d[v] and DFS/BFS to construct a finite simple shortest path. O(V*(V+E)) worst due to snapshots plus propagation; for nonempty E connected cases usual O(VE), space O(V+E). If sparse isolated n dominates, in-place BF is common and avoids copy overhead, but snapshots make edge limit explicit. No source for n=0; valid source required.
+```dart
+List<int> bellmanFord(int n,List<List<int>> edges,int source){
+  var d=List.filled(n,INF);d[source]=0;
+  for(int k=1;k<n;k++){
+    final next=d.toList();bool changed=false;
+    for(final e in edges){final u=e[0],v=e[1],w=e[2];
+      if(d[u]!=INF && d[u]+w<next[v]){next[v]=d[u]+w;changed=true;}
+    }
+    d=next;if(!changed)break;
+  }
+  final g=weightedGraph(n,edges),bad=List.filled(n,false),q=<int>[];
+  for(final e in edges){final u=e[0],v=e[1],w=e[2];
+    if(d[u]!=INF && d[u]+w<d[v] && !bad[v]){bad[v]=true;q.add(v);}
+  }
+  for(int head=0;head<q.length;head++){for(final edge in g[q[head]]){
+    final v=edge[0];if(!bad[v]){bad[v]=true;q.add(v);}
+  }}
+  for(int i=0;i<n;i++){if(bad[i])d[i]=-INF;}
+  return d;
+}
+```
+## 4.5 Floyd-Warshall with negative-cycle pair labeling
+Invariant under absence of relevant negative cycles: after k, all paths may use intermediate 0..k. k must outermost, i/j order may swap. Parallel edges take min, diagonal zero with negative self-loop retained. To avoid extreme values from repeated negative cycles, clamp any candidate below -INF (allowed finite simple paths far above -INF). After matrix closure collect negative diagonal nodes; label exactly pairs that can reach and leave one. Marking -INF does not change reachability predicate (only INF means unreachable). Complexity O(V³), O(V²); with paths needed maintain next-hop for strict improvements, but never reconstruct negative-affected or unreachable pairs. A negative edge in undirected graph gives a negative walk by going back and forth.
+```dart
+List<List<int>> floydWarshall(int n,List<List<int>> edges){
+  final d=List.generate(n,(i)=>List.generate(n,(j)=>i==j?0:INF));
+  for(final e in edges){if(e[2]<d[e[0]][e[1]])d[e[0]][e[1]]=e[2];}
+  for(int k=0;k<n;k++){for(int i=0;i<n;i++){
+    if(d[i][k]==INF)continue;
+    for(int j=0;j<n;j++){
+      if(d[k][j]==INF)continue;
+      final sum=d[i][k]+d[k][j],candidate=sum < -INF ? -INF : sum;
+      if(candidate<d[i][j])d[i][j]=candidate;
+    }
+  }}
+  final neg=<int>[];
+  for(int k=0;k<n;k++){if(d[k][k]<0)neg.add(k);}
+  for(final k in neg){for(int i=0;i<n;i++){if(d[i][k]==INF)continue;
+    for(int j=0;j<n;j++){if(d[k][j]!=INF)d[i][j]=-INF;}
+  }}
+  return d;
+}
+```
+## 4.6 Weighted DAG shortest paths
+Invariant: each vertex processed only after all predecessors; every incoming edge already relaxed, so reachable d[u] final even when weights negative. Topological queue from Chapter 11. Decrement indegree for all edges even if u unreachable, but relax only finite d[u]. Return null for graph containing any directed cycle (including unreachable), since whole graph must be DAG. O(V+E) time, O(V+E) storage including adjacency. Longest path on DAG uses max and negative infinity instead; longest simple path in arbitrary graphs is not solved this way.
+```dart
+List<int>? dagShortest(int n,List<List<int>> edges,int source){
+  final g=weightedGraph(n,edges),indeg=List.filled(n,0),d=List.filled(n,INF),q=<int>[];
+  for(final e in edges){indeg[e[1]]++;}
+  for(int u=0;u<n;u++){if(indeg[u]==0)q.add(u);}
+  d[source]=0;
+  for(int head=0;head<q.length;head++){
+    final u=q[head];
+    for(final e in g[u]){final v=e[0],w=e[1];
+      if(d[u]!=INF && d[u]+w<d[v])d[v]=d[u]+w;
+      if(--indeg[v]==0)q.add(v);
+    }
+  }
+  return q.length==n?d:null;
+}
+```
+## 4.7 Cheapest route with bounded number of edges
+@bound12
+For at most K intermediate stops, allow K+1 edges (if source==target, zero edges allowed). A usual dist[v] alone cannot preserve edge budget when using Dijkstra: reaching v cheaply with too many edges can block later extension. Use previous snapshot each round, computing best at most e edges. Here maxEdges>=0, nonnegative flight costs, valid source/target, return -1 if unreachable. O(maxEdges*(V+E)) time, O(V) auxiliary. With negative costs, return a sentinel or nullable result rather than -1, which could be valid. For nonnegative weights, cap budget at V-1 for distinct vertices since shortest path can be simple; snapshot respects stop limit exactly.
+```dart
+int cheapestBounded(int n,List<List<int>> edges,int source,int target,int maxEdges){
+  var d=List.filled(n,INF);d[source]=0;
+  for(int step=0;step<maxEdges && step<n-1;step++){
+    final next=d.toList();
+    for(final e in edges){final u=e[0],v=e[1],w=e[2];
+      if(d[u]!=INF && d[u]+w<next[v])next[v]=d[u]+w;
+    }
+    d=next;
+  }
+  return d[target]==INF?-1:d[target];
+}
+```
+## 4.8 Minimax path (minimum effort / bottleneck)
+@minimax12
+Instead of sum, path cost is maximum edge weight on path; minimize this maximum. For nonnegative weights start 0; relaxation candidate=max(d[u],w). Monotonicity: extending path never decreases bottleneck, so Dijkstra's minimum-extraction proof holds. For grid Minimum Effort Path edges weight absolute height difference; generate neighbors rather than build explicit edges. Return -1 if unreachable; source==target gives 0. Same heap bounds as Dijkstra. Alternative for undirected graph: sort edges, union until source and target connected; current edge weight is smallest threshold allowing connectivity. Binary search threshold plus BFS also valid.
+```dart
+int minimaxPath(List<List<List<int>>> g,int source,int target){
+  final d=List.filled(g.length,INF);
+  final h=Heap<List<int>>((a,b)=>a[0].compareTo(b[0]));
+  d[source]=0;h.push([0,source]);
+  while(!h.isEmpty){
+    final e=h.pop(),cost=e[0],u=e[1];if(cost!=d[u])continue;
+    if(u==target)return cost;
+    for(final edge in g[u]){final v=edge[0],w=edge[1],candidate=cost>w?cost:w;
+      if(candidate<d[v]){d[v]=candidate;h.push([candidate,v]);}
+    }
+  }
+  return -1;
+}
+```
+## 4.9 DSU: find, path compression, union by size
+Invariant: parent links form rooted forest; root parent equals itself, size[root] is number of nodes in component, components counts roots. Sizes at non-roots may be stale and must not be consulted. Find first walks to root, then compresses path. Union checks roots; if same return false, else attach smaller root to larger and decrement components. Without compression, union-by-size limits depth to O(log V) because each time a node's depth increases its component size at least doubles. With compression and size, amortized O(alpha(V)) per operation for sequences, space O(V). Initialization O(V). Rank alternative approximates height and increments only on equal ranks; ranks not actual compressed heights. DSU ignores directions and cannot recover original graph paths.
+```dart
+class DSU{
+  final List<int> parent,size;
+  int components;
+  DSU(int n):parent=List.generate(n,(i)=>i),size=List.filled(n,1),components=n;
+  int find(int x){
+    int root=x;
+    while(parent[root]!=root){root=parent[root];}
+    while(parent[x]!=x){final p=parent[x];parent[x]=root;x=p;}
+    return root;
+  }
+  bool union(int a,int b){
+    int x=find(a),y=find(b);if(x==y)return false;
+    if(size[x]<size[y]){final t=x;x=y;y=t;}
+    parent[y]=x;size[x]+=size[y];components--;return true;
+  }
+  bool same(int a,int b)=>find(a)==find(b);
+  int componentSize(int x)=>size[find(x)];
+}
+```
+## 4.10 Redundant edge and incremental connectivity
+Process undirected edges in arrival order; reject first edge whose endpoints are already connected because adding it creates a cycle. Invariant: DSU partitions exactly components of processed edges, including rejected cycle edges (which change nothing). Return null when all edges merge different components. Self-loops and parallel edges count as cycles in multigraph. For Redundant Connection (tree plus one edge) this is the one redundant edge with required ordering; adjust IDs from 1-based if problem uses them. O(V+E alpha(V)), O(V). For counting components after every addition, record dsu.components after union. For merges of string identities (Accounts Merge), map email->representative account index, union accounts sharing email, then group emails by root and sort; names themselves are not unique identity keys. Number of Islands II maps cell to id, activates only new land and unions with active neighbors. Neither template should union inactive water.
+```dart
+List<int>? firstRedundant(int n,List<List<int>> edges){
+  final dsu=DSU(n);
+  for(final e in edges){if(!dsu.union(e[0],e[1]))return e.toList();}
+  return null;
+}
+```
+## 4.11 Kruskal: minimum spanning forest with selected edges
+Invariant: accepted edges form acyclic forest, and there exists an MST (or minimum spanning forest) containing current selection. For lightest edge connecting distinct DSU components, cut across one component is respected; exchange argument: adding edge to an optimal tree forms cycle, remove a crossing edge of >= weight, preserving optimality. Reject edges within component. Sort copy to not mutate input. Return total cost, selected edges, components; tree exists iff components<=1 (empty forest convention). Handles self loops, parallel edges, negative weights. O(E log(E+1)+V+E alpha(V)), O(V+E) including copy/output. If graph already connected and n-1 accepted, may stop early.
+```dart
+({int cost,List<List<int>> chosen,int components}) kruskal(int n,List<List<int>> edges){
+  final a=edges.toList()..sort((x,y)=>x[2].compareTo(y[2]));
+  final dsu=DSU(n),chosen=<List<int>>[];int cost=0;
+  for(final e in a){
+    if(dsu.union(e[0],e[1])){chosen.add(e.toList());cost+=e[2];}
+    if(dsu.components<=1)break;
+  }
+  return (cost:cost,chosen:chosen,components:dsu.components);
+}
+```
+## 4.12 Prim: minimum spanning forest using frontier heap
+Invariant: visited vertices in active component connected by current chosen tree; heap contains candidate edges crossing from visited to unvisited plus stale internal edges. Minimum live edge crossing cut safe by cut property. Seed each unvisited vertex with virtual zero-cost entry (parent=-1); do not count virtual edge. On pop if visited skip; otherwise mark, add real edge, enqueue outgoing edges to unseen vertices. Repeat from isolated/unvisited components. Graph adjacency undirected, use weightedGraph(...,undirected=true). Return cost, selected edges and number of components. O(V+E log(E+1)) time, O(V+E) heap and graph. Dense Prim O(V²) without heap useful for complete graphs of points (distance computed on demand, O(V) memory).
+```dart
+({int cost,List<List<int>> chosen,int components}) prim(List<List<List<int>>> g){
+  final seen=List.filled(g.length,false),chosen=<List<int>>[];
+  final h=Heap<List<int>>((a,b)=>a[0].compareTo(b[0]));
+  int cost=0,components=0;
+  for(int s=0;s<g.length;s++){
+    if(seen[s])continue;components++;h.push([0,s,-1]);
+    while(!h.isEmpty){
+      final e=h.pop(),w=e[0],u=e[1],p=e[2];
+      if(seen[u])continue;seen[u]=true;
+      if(p!=-1){cost+=w;chosen.add([p,u,w]);}
+      for(final edge in g[u]){if(!seen[edge[0]])h.push([edge[1],edge[0],u]);}
+    }
+  }
+  return (cost:cost,chosen:chosen,components:components);
+}
+```
+## 4.13 Advanced patterns: rollback DSU, threshold connectivity and reweighting
+Rollback DSU supports offline add/remove intervals: avoid path compression (each rewiring would need undo), union by size gives O(log V) find, push changes (child root, former parent-root size, old component count) onto history stack for successful unions. Snapshot = stack length; rollback unwinds to snapshot. With segment tree over time, assign each edge active interval to O(log Q) nodes, union on entry, answer connectivity at leaf, rollback on exit. This is a conceptual preview; Chapter 15 covers segment trees.
+Offline threshold queries: sort undirected edges by weight, queries by limit; add all edges <= limit before answering same(u,v). Each edge added once. Strict thresholds use < instead. Connectivity is monotonic in threshold. This is useful for minimum bottleneck routes and checking paths below edge limits.
+Johnson reweighting: for sparse all-pairs with negative edges but no negative cycles, add super-source with zero edges to all, Bellman-Ford yields potentials h[v]. Reweight w'(u,v)=w(u,v)+h[u]-h[v]>=0 by shortest-path inequality. Along a path reweighted cost telescopes to original+h[source]-h[target], preserving ordering for fixed endpoints. Run Dijkstra per source and undo potentials. If BF detects negative cycle, Johnson not applicable. Conceptual preview; not required for most senior interviews.
+# 5. Brute Force → Better → Optimal Progression
+## 5.1 Classic problem: Network Delay Time
+Given n>=1 vertices labeled 0..n-1, directed edges [u,v,w] with w>=0, and source s, signal travels along edges; it can follow all routes concurrently. Return time when all vertices receive signal = maximum of shortest distances from source, or -1 if any unreachable. n=1 returns 0, zero weights allowed, parallel edges take best, isolated nodes cause -1. This normalized zero-based contract differs from some platforms using 1..n; convert IDs before calling. Negative weights invalid for this task. Bounds from section 3.
+## 5.2 Baseline relaxation with bounded passes
+Compute shortest distances via V-1 snapshot rounds as in BF, no negative-cycle handling needed because nonnegative. If no update break early. O(V*(V+E)) worst including copies; O(V) auxiliary. Correct but repeatedly examines edges whose source distance cannot improve or is unreachable. Extract max if all finite.
+```dart
+int networkDelayBrute(int n,List<List<int>> edges,int source){
+  var d=List.filled(n,INF);d[source]=0;
+  for(int k=1;k<n;k++){
+    final next=d.toList();bool changed=false;
+    for(final e in edges){final u=e[0],v=e[1],w=e[2];
+      if(d[u]!=INF && d[u]+w<next[v]){next[v]=d[u]+w;changed=true;}
+    }
+    d=next;if(!changed)break;
+  }
+  int answer=0;
+  for(final x in d){if(x==INF)return -1;if(x>answer)answer=x;}
+  return answer;
+}
+```
+## 5.3 Better: dense Dijkstra without heap
+Repeatedly scan all unsettled vertices for minimum tentative distance. If no finite vertex remains stop. Finalize chosen vertex, relax outgoing edges. Same Dijkstra correctness proof; O(V²+E) time, O(V+E) space including graph. More efficient than repeated relaxation for dense graphs and often acceptable for n small; for sparse n=100k, scanning n² impossible. The next step avoids scanning by min-heap.
+```dart
+int networkDelayDense(int n,List<List<int>> edges,int source){
+  final g=weightedGraph(n,edges),d=List.filled(n,INF),done=List.filled(n,false);
+  d[source]=0;
+  for(int step=0;step<n;step++){
+    int u=-1;
+    for(int i=0;i<n;i++){if(!done[i] && (u==-1 || d[i]<d[u]))u=i;}
+    if(u==-1||d[u]==INF)break;
+    done[u]=true;
+    for(final e in g[u]){final v=e[0],w=e[1];if(d[u]+w<d[v])d[v]=d[u]+w;}
+  }
+  int ans=0;for(final x in d){if(x==INF)return -1;if(x>ans)ans=x;}return ans;
+}
+```
+## 5.4 Heap-based Dijkstra for sparse graphs
+@delay12
+Use min priority queue and stale entry guard from 4.2. Every accepted relaxation pushes a record; pop only processes when agrees with current distance. For sample 0->1 (10),0->2 (2),2->1 (3),1->3 (1),2->3 (9), source 0:
+| Valid extraction | Distances [0,1,2,3] | Reason |
+|---|---|---|
+| 0 at 0 | [0,10,2,INF] | Relax neighbors |
+| 2 at 2 | [0,5,2,11] | Improve 1 and discover 3 |
+| 1 at 5 | [0,5,2,6] | Improve 3 |
+| 3 at 6 | [0,5,2,6] | All final |
+| Stale entries at 10 and 11 | unchanged | Skip |
+Maximum 6. Time O(V+E+(E+1)log(E+2)), space O(V+E). Dense Dijkstra remains competitive for dense graph; heap is not universally optimal for all constraints (0-1 BFS faster for binary weights). Use graph helper and Dijkstra from section 4.2 in these reusable templates. The JS challenge runner supplies Heap, INF, weightedGraph and dijkstra if not defined by learner.
+```dart
+int networkDelay(int n,List<List<int>> edges,int source){
+  final result=dijkstra(weightedGraph(n,edges),source);
+  int ans=0;
+  for(final d in result.dist){if(d==INF)return -1;if(d>ans)ans=d;}
+  return ans;
+}
+```
+## 5.5 Test matrix
+| Input | Source | Expected |
+|---|---|---|
+| n=4, [[0,1,10],[0,2,2],[2,1,3],[1,3,1],[2,3,9]] | 0 | 6 |
+| n=3, [[0,1,1]] | 0 | -1 |
+| n=1, [] | 0 | 0 |
+| n=3, [[0,1,0],[1,2,0]] | 0 | 0 |
+| n=2, [[0,1,10],[0,1,2]] | 0 | 2 |
+| n=3, [[1,0,4],[1,2,1]] | 1 | 4 |
+In interview narrate: choose Dijkstra because weights nonnegative, use min distance (not vertex), strict relaxation only, skip stale records, finalize when valid pop. Signal reaches every vertex at its own shortest time; last arrival maximum. An unreachable vertex means failure.
+# 6. Common Traps & Edge Cases
+## 6.1 Wrong algorithm for edge weights
+BFS minimizes hops only for equal step cost; Dijkstra assumes nonnegative weights; 0-1 BFS only binary costs. Bellman-Ford detects source-reachable negative cycles, not arbitrary disconnected ones unless super-source added. MST can use negative edges; shortest-path constraints do not carry over to MST.
+## 6.2 Stale heap entries and premature visited
+Do not mark Dijkstra visited on push or return target when first discovered. A cheaper route may arrive later. Compare popped distance against current d[u]; finalize only valid pop. Use strict improvement, not <=, avoiding duplicate equal records and zero-cycle loops.
+## 6.3 Infinity, arithmetic, loop order and budget
+Never relax from INF, choose sentinel larger than valid finite sums; Java use long and safe comparator, JS safe integer bounds. Floyd k outermost; initialize diagonal and parallel edges correctly. In bounded flights copy previous round to prevent chaining multiple edges in one pass. Source==target yields zero for nonnegative cost.
+## 6.4 DSU roots and component sizes
+Union roots, never arbitrary vertices; decrement count only on successful merge. Read size at representative, not stale child. DSU does not handle directed reachability, paths or arbitrary deletion. Path compression interacts with rollback: omit for rollback variant unless tracking every change.
+## 6.5 MST vs shortest paths and disconnected inputs
+MST minimizes total tree cost, not distance from source. Kruskal rejects cycles; Prim selects minimum edge crossing current cut, not cumulative distance. A connected nonempty graph needs n-1 accepted edges; disconnected returns forest and component count, not pretend spanning tree. Multiple MSTs okay with ties; test cost and connectivity rather than exact order.
+# 7. Active Practice Ladder
+@practice
+Start with DSU connectivity, then shortest paths and MST. The Easy exercise deliberately revisits Chapter 11 reachability with a different method; its completion status is shared in the practice tracker. Hard tasks combine state/cost monotonicity or offline connectivity; state invariants before coding. For each practice problem, include a disconnected or unreachable case, duplicates or parallel edges, and largest representable cost. Hints only; the worked Network Delay challenge is available in the playground.
+## Knowledge assessment
+@quiz
+## Chapter mastery checklist
+@mastery
+Type 'Next Chapter' when you're ready for Chapter 13: Greedy Algorithms & Intervals.
